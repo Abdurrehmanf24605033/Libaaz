@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- Include the filter component -->
+{% include "store/filter.html" %}
+
+<!--=============== MAIN ===============-->
+<main class="main">
+    <!--=============== BREADCRUMB ===============-->
+    <section class="breadcrumb">
+        <ul class="breadcrumb__list flex container">
+            <li><a href="{% url 'home' %}" class="breadcrumb__link">Home</a></li>
+            <li><span class="breadcrumb__link">></span></li>
+            <li><span class="breadcrumb__link">Shop</span></li>
+        </ul>
+    </section>
+
+    <!--=============== PRODUCTS ===============-->
+    <section class="products container section--lg">
+        <div class="products__header">
+            <div>
+                <p class="total__products">
+                    We found <span>{{ product_count }}</span> items for you!
+                </p>
+            </div>
+            <button class="filter-toggle" id="filterToggle">
+                <i class="fas fa-align-left"></i> Filters
+            </button>
+        </div>
+
+        <div class="products__container grid">
+            {% for product in products %}
+            <div class="product__item">
+                <div class="product__banner">
+                    <a href="{{ product.get_url }}" class="product__images">
+                        <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" />
+                        <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"/>
+                    </a>
+
+                    <div class="product__actions">
+                        <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
+                            <i class="fi fi-rs-eye"></i>
+                        </a>
+                        <a href="{% url 'wishlist' product.id %}" class="action__btn" aria-label="Add to Wishlist">
+                            <i class="fi fi-rs-heart"></i>
+                        </a>
+                        <a href="#" class="action__btn" aria-label="Compare">
+                            <i class="fi fi-rs-shuffle"></i>
+                        </a>
+                    </div>
+
+                    {% if not product.is_available %}
+                        <div class="product__badge light-red">Sold Out</div>
+                    {% elif product.stock <= 10 %}
+                        <div class="product__badge light-orange">Low Stock</div>
+                    {% elif product.averageReview >= 4.5 %}
+                        <div class="product__badge light-pink">Top Rated</div>
+                    {% else %}
+                        <div class="product__badge light-blue">Hot</div>
+                    {% endif %}
+                </div>
+
+                <div class="product__content">
+                    <span class="product__category">
+                        {{ product.category.category_name }}
+                    </span>
+
+                    <a href="{{ product.get_url }}">
+                        <h3 class="product__title">
+                            {{ product.product_name }}
+                        </h3>
+                    </a>
+
+                    <div class="product__rating">
+                        {% with rating=product.averageReview %}
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= rating %}
+                                <i class="fi fi-rs-star"></i>
+                            {% else %}
+                                <i class="fi fi-rs-star empty"></i>
+                            {% endif %}
+                        {% endfor %}
+                        <span class="rating-count">
+                            ({{ product.countReview }})
+                        </span>
+                        {% endwith %}
+                    </div>
+
+                    <div class="product__price flex">
+                        <span class="new__price">
+                            ${{ product.price }}
+                        </span>
+                    </div>
+
+                    {% if product.stock <= 0 or not product.is_available %}
+                        <a href="#" class="action__btn cart__btn"
+                           style="background-color:#dc3545"
+                           aria-label="Out of Stock">
+                            <i class="fi fi-rs-ban"></i>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'add_cart' product.id %}"
+                           class="action__btn cart__btn"
+                           aria-label="Add To Cart">
+                            <i class="fi fi-rs-shopping-bag-add"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="no-products"
+                 style="grid-column:1/-1;text-align:center;padding:60px 20px;">
+                <h3 style="color:#666;margin-bottom:20px;">
+                    No products found
+                </h3>
+                <p style="color:#888;">
+                    Try adjusting your filters or search criteria
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if products.has_other_pages %}
+        <ul class="pagination">
+            {% if products.has_previous %}
+            <li>
+                <a href="?page={{ products.previous_page_number }}"
+                   class="pagination__link icon">
+                    <i class="fi-rs-angle-double-small-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for i in products.paginator.page_range %}
+                {% if products.number == i %}
+                <li>
+                    <a href="#" class="pagination__link active">
+                        {{ i }}
+                    </a>
+                </li>
+                {% else %}
+                <li>
+                    <a href="?page={{ i }}" class="pagination__link">
+                        {{ i }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if products.has_next %}
+            <li>
+                <a href="?page={{ products.next_page_number }}"
+                   class="pagination__link icon">
+                    <i class="fi-rs-angle-double-small-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+        {% endif %}
+    </section>
+
+    <!--=============== NEWSLETTER ===============-->
+    <section class="newsletter section">
+        <div class="newsletter__container container grid">
+            <h3 class="newsletter__title flex">
+                <img src="{% static 'img/icon-email.svg' %}"
+                   class="newsletter__icon" />
+                       Sign in to Newsletter
+            </h3>
+
+            <p class="newsletter__description">
+                ...and receive $25 coupon for first shopping.
+            </p>
+            <form method="POST" class="newsletter__form">
+                {% csrf_token %}
+                <input type="email"
+                       name="email"
+                       placeholder="Enter Your Email"
+                       class="newsletter__input"
+                       required />
+                <button type="submit" class="newsletter__btn">
+                    Subscribe
+                </button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+
+{% endblock %}

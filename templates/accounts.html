@@ -1,0 +1,189 @@
+{% extends "base.html" %} 
+{% load static %}
+
+{% block content %}
+    <!--=============== MAIN ===============-->
+    <main class="main">
+      <!--=============== BREADCRUMB ===============-->
+      <section class="breadcrumb">
+        <ul class="breadcrumb__list flex container">
+          <li><a href="{% url 'home' %}" class="breadcrumb__link">Home</a></li>
+          <li><span class="breadcrumb__link">></span></li>
+          <li><span class="breadcrumb__link">Account</span></li>
+        </ul>
+      </section>
+
+      <!--=============== ACCOUNTS ===============-->
+      <section class="accounts section--lg">
+        <div class="accounts__container container grid">
+          <div class="account__tabs">
+            <a href="{% url 'dashboard' %}" class="account__tab {% if request.path == '/accounts/dashboard/' or request.path == '/accounts/' %}active-tab{% endif %}" data-target="#dashboard">
+              <i class="fi fi-rs-settings-sliders"></i> Dashboard
+            </a>
+            <a href="{% url 'my_orders' %}" class="account__tab {% if request.path == '/accounts/my_orders/' %}active-tab{% endif %}" data-target="#orders">
+              <i class="fi fi-rs-shopping-bag"></i> Orders
+            </a>
+            <a href="{% url 'edit_profile' %}" class="account__tab {% if request.path == '/accounts/edit_profile/' %}active-tab{% endif %}" data-target="#update-profile">
+              <i class="fi fi-rs-user"></i> Update Profile
+            </a>
+            <a href="{% url 'change_password' %}" class="account__tab {% if request.path == '/accounts/change_password/' %}active-tab{% endif %}" data-target="#change-password">
+              <i class="fi fi-rs-settings-sliders"></i> Change Password
+            </a>
+            <a href="{% url 'logout' %}" class="account__tab"><i class="fi fi-rs-exit"></i> Logout</a>
+          </div>
+          <div class="tabs__content">
+            <div class="tab__content active-tab" id="dashboard">
+              <h3 class="tab__header">Hello {{ user.first_name }} {{ user.last_name }}</h3>
+              <div class="tab__body">
+                <div class="dashboard__info grid">
+                  <div class="dashboard__card">
+                    <i class="fi fi-rs-user dashboard__icon"></i>
+                    <h4 class="dashboard__title">Account Info</h4>
+                    <p class="dashboard__text"><strong>Email:</strong> {{ user.email }}</p>
+                    <p class="dashboard__text"><strong>Phone:</strong> {{ user.phone_number }}</p>
+                  </div>
+                  <div class="dashboard__card">
+                    <i class="fi fi-rs-shopping-bag dashboard__icon"></i>
+                    <h4 class="dashboard__title">Total Orders</h4>
+                    <p class="dashboard__count">{{ orders_count }}</p>
+                    <a href="{% url 'my_orders' %}" class="dashboard__link">View Orders</a>
+                  </div>
+                </div>
+                <p class="tab__description">
+                  From your account dashboard. you can easily check & view your
+                  recent order, manage your shipping and billing addresses and
+                  edit your password and account details
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!--=============== NEWSLETTER ===============-->
+      <section class="newsletter section">
+        <div class="newsletter__container container grid">
+          <h3 class="newsletter__title flex">
+            <img
+              src="{% static 'img/icon-email.svg' %}"
+              alt=""
+              class="newsletter__icon"
+            />
+            Sign in to Newsletter
+          </h3>
+          <p class="newsletter__description">
+            ...and receive $25 coupon for first shopping.
+          </p>
+          <form action="" class="newsletter__form">
+            <input
+              type="text"
+              placeholder="Enter Your Email"
+              class="newsletter__input"
+            />
+            <button type="submit" class="newsletter__btn">Subscribe</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!--=============== FOOTER ===============-->
+    <footer class="footer container">
+      <div class="footer__container grid">
+        <div class="footer__content">
+          <a href="{% url 'home' %}" class="footer__logo">
+            <img src="{% static 'img/logo.svg' %}" alt="" class="footer__logo-img" />
+          </a>
+          <h4 class="footer__subtitle">Contact</h4>
+          <p class="footer__description">
+            <span>Address:</span> 13 Tlemcen Road, Street 32, Beb-Wahren
+          </p>
+          <p class="footer__description">
+            <span>Phone:</span> +01 2222 365 /(+91) 01 2345 6789
+          </p>
+          <p class="footer__description">
+            <span>Hours:</span> 10:00 - 18:00, Mon - Sat
+          </p>
+          <div class="footer__social">
+            <h4 class="footer__subtitle">Follow Me</h4>
+            <div class="footer__links flex">
+              <a href="#">
+                <img
+                  src="{% static 'img/icon-facebook.svg' %}"
+                  alt=""
+                  class="footer__social-icon"
+                />
+              </a>
+              <a href="#">
+                <img
+                  src="{% static 'img/icon-twitter.svg' %}"
+                  alt=""
+                  class="footer__social-icon"
+                />
+              </a>
+              <a href="#">
+                <img
+                  src="{% static 'img/icon-instagram.svg' %}"
+                  alt=""
+                  class="footer__social-icon"
+                />
+              </a>
+              <a href="#">
+                <img
+                  src="{% static 'img/icon-pinterest.svg' %}"
+                  alt=""
+                  class="footer__social-icon"
+                />
+              </a>
+              <a href="#">
+                <img
+                  src="{% static 'img/icon-youtube.svg' %}"
+                  alt=""
+                  class="footer__social-icon"
+                />
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="footer__content">
+          <h3 class="footer__title">Address</h3>
+          <ul class="footer__links">
+            <li><a href="#" class="footer__link">About Us</a></li>
+            <li><a href="#" class="footer__link">Delivery Information</a></li>
+            <li><a href="#" class="footer__link">Privacy Policy</a></li>
+            <li><a href="#" class="footer__link">Terms & Conditions</a></li>
+            <li><a href="#" class="footer__link">Contact Us</a></li>
+            <li><a href="#" class="footer__link">Support Center</a></li>
+          </ul>
+        </div>
+        <div class="footer__content">
+          <h3 class="footer__title">My Account</h3>
+          <ul class="footer__links">
+            <li><a href="{% url 'login' %}" class="footer__link">Sign In</a></li>
+            <li><a href="{% url 'cart' %}" class="footer__link">View Cart</a></li>
+            <li><a href="#" class="footer__link">My Wishlist</a></li>
+            <li><a href="{% url 'my_orders' %}" class="footer__link">Track My Order</a></li>
+            <li><a href="#" class="footer__link">Help</a></li>
+            <li><a href="{% url 'my_orders' %}" class="footer__link">Order</a></li>
+          </ul>
+        </div>
+        <div class="footer__content">
+          <h3 class="footer__title">Secured Payed Gateways</h3>
+          <img
+            src="{% static 'img/payment-method.png' %}"
+            alt=""
+            class="payment__img"
+          />
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <p class="copyright">&copy; 2024 Evara. All right reserved</p>
+        <span class="designer">Designer by Crypticalcoder</span>
+      </div>
+    </footer>
+
+    <!--=============== SWIPER JS ===============-->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <!--=============== MAIN JS ===============-->
+    <script src="{% static 'js/main.js' %}"></script>
+{% endblock %}

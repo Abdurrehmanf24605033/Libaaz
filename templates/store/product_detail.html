@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<!--=============== MAIN ===============-->
+<main class="main">
+
+  <!--=============== BREADCRUMB ===============-->
+  <section class="breadcrumb">
+    <ul class="breadcrumb__list flex container">
+      <li><a href="{% url 'home' %}" class="breadcrumb__link">Home</a></li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li><a href="{% url 'store' %}" class="breadcrumb__link">Shop</a></li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li>
+        <a href="{{ single_product.category.get_url }}"
+           class="breadcrumb__link">
+           {{ single_product.category.category_name }}
+        </a>
+      </li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li>
+        <span class="breadcrumb__link">
+          {{ single_product.product_name }}
+        </span>
+      </li>
+    </ul>
+  </section>
+
+  <!--=============== DETAILS ===============-->
+  <section class="details section--lg">
+    <div class="details__container container grid">
+
+      <!-- Images -->
+      <div class="details__group">
+        <img src="{{ single_product.images.url }}"
+             alt="{{ single_product.product_name }}"
+             class="details__img" />
+
+        <div class="details__small-images grid">
+          {% if product_gallery %}
+            {% for image in product_gallery %}
+            <img src="{{ image.image.url }}"
+                 alt="{{ single_product.product_name }}"
+                 class="details__small-img" />
+            {% endfor %}
+          {% else %}
+            <img src="{{ single_product.images.url }}"
+                 alt="{{ single_product.product_name }}"
+                 class="details__small-img" />
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="details__group">
+        <h3 class="details__title">
+          {{ single_product.product_name }}
+        </h3>
+
+        <p class="details__brand">
+          Brand: <span>{{ single_product.brand|default:"GreatKart" }}</span>
+        </p>
+
+        <div class="details__price flex">
+          <span class="new__price">${{ single_product.price }}</span>
+        </div>
+
+        <p class="short__description">
+          {{ single_product.description }}
+        </p>
+
+        <ul class="products__list">
+          <li class="list__item flex">
+            <i class="fi-rs-crown"></i> 1 Year GreatKart Warranty
+          </li>
+          <li class="list__item flex">
+            <i class="fi-rs-refresh"></i> 30 Days Return Policy
+          </li>
+          <li class="list__item flex">
+            <i class="fi-rs-credit-card"></i> Cash on Delivery available
+          </li>
+          <li class="list__item flex">
+            <i class="fi-rs-truck"></i> Free Shipping on orders above $50
+          </li>
+        </ul>
+
+        <!-- Add to Cart -->
+        <form action="{% url 'add_cart' single_product.id %}" method="POST">
+          {% csrf_token %}
+
+          <div class="details__action">
+            {% if single_product.stock <= 0 %}
+              <a href="#"
+                 class="btn btn--sm"
+                 style="background:#dc3545;color:#fff;cursor:not-allowed;">
+                Out of Stock
+              </a>
+            {% else %}
+              {% if in_cart %}
+                <a href="{% url 'cart' %}"
+                   class="btn btn--sm"
+                   style="background:#28a745;color:#fff;">
+                   ✓ Added to Cart
+                </a>
+              {% else %}
+                <button type="submit" class="btn btn--sm">
+                  Add To Cart
+                </button>
+              {% endif %}
+            {% endif %}
+
+            <a href=""
+               class="details__action-btn">
+              <i class="fi fi-rs-heart"></i>
+            </a>
+          </div>
+        </form>
+
+        <ul class="details__meta">
+          <li class="meta__list flex">
+            <span>Availability:</span>
+            {% if single_product.stock > 0 %}
+              {{ single_product.stock }} Items in Stock
+            {% else %}
+              Out of Stock
+            {% endif %}
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!--=============== TABS ===============-->
+  <section class="details__tab container">
+    <div class="detail__tabs">
+      <span class="detail__tab active-tab" data-target="#info">
+        Additional Info
+      </span>
+      <span class="detail__tab" data-target="#reviews">
+        Reviews ({{ single_product.countReview }})
+      </span>
+    </div>
+
+    <div class="details__tabs-content">
+
+      <!-- Info -->
+      <div class="details__tab-content active-tab" id="info">
+        <table class="info__table">
+          <tr><th>Product</th><td>{{ single_product.product_name }}</td></tr>
+          <tr><th>Category</th><td>{{ single_product.category.category_name }}</td></tr>
+          <tr><th>Price</th><td>${{ single_product.price }}</td></tr>
+          <tr><th>Stock</th><td>{{ single_product.stock }}</td></tr>
+        </table>
+      </div>
+
+      <!-- Reviews -->
+      <div class="details__tab-content" id="reviews">
+
+        {% if reviews %}
+        <div class="reviews__container grid">
+          {% for review in reviews %}
+          <div class="review__single">
+            <h4 class="review__title">
+              {{ review.user.first_name }} {{ review.user.last_name }}
+            </h4>
+
+            <div class="review__rating">
+              {% for i in "12345" %}
+                {% if forloop.counter <= review.rating %}
+                  <i class="fi fi-rs-star"></i>
+                {% else %}
+                  <i class="fi fi-rs-star empty"></i>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            <p class="review__description">{{ review.review }}</p>
+            <span class="review__date">
+              {{ review.created_at|date:"F d, Y" }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <p style="text-align:center;">No reviews yet.</p>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+        <form action="{% url 'submit_review' single_product.id %}"
+              method="POST"
+              class="form grid">
+          {% csrf_token %}
+
+          <div class="rate__product">
+            {% for i in "54321" %}
+              <input type="radio" name="rating"
+                     value="{{ i }}" required>
+              <i class="fi fi-rs-star"></i>
+            {% endfor %}
+          </div>
+
+          <textarea name="review"
+                    class="form__input textarea"
+                    placeholder="Write your review..."
+                    required></textarea>
+
+          <button type="submit" class="btn">
+            Submit Review
+          </button>
+        </form>
+        {% else %}
+          <p style="text-align:center;">
+            Please <a href="{% url 'login' %}?next={{ request.path }}">login</a>
+            to submit a review.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  <br>
+  <br>
+<!--=============== NEWSLETTER ===============-->
+  <section class="newsletter section">
+        <div class="newsletter__container container grid">
+            <h3 class="newsletter__title flex">
+                <img src="{% static 'img/icon-email.svg' %}"
+                     class="newsletter__icon" />
+                Sign in to Newsletter
+            </h3>
+            <p class="newsletter__description">
+                ...and receive $25 coupon for first shopping.
+            </p>
+            <form method="POST" class="newsletter__form">
+                {% csrf_token %}
+                <input type="email"
+                       name="email"
+                       placeholder="Enter Your Email"
+                       class="newsletter__input"
+                       required />
+                <button type="submit" class="newsletter__btn">
+                    Subscribe
+                </button>
+            </form>
+        </div>
+    </section>
+</main>
+{% endblock %}
