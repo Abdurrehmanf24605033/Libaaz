@@ -20,3 +20,10 @@ media/
 
 # Django
 *.log
+
+# IDE
+.idea/
+
+# Large binaries / archives
+*.tar.gz
+*.zip

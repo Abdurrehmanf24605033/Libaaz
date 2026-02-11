@@ -28,124 +28,113 @@
   {% else %}
 
   <!--=============== CART ===============-->
-  <section class="cart section--lg container">
+  <section class="cart section--lg container cart-page">
+    <h1 class="cart-page__title">Cart</h1>
 
-    <div class="table__container">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Image</th>
-            <th>Product</th>
-            <th>Price</th>
-            <th>Quantity</th>
-            <th>Subtotal</th>
-            <th>Remove</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {% for cart_item in cart_items %}
-          <tr>
-            <td>
-              <img src="{{ cart_item.product.images.url }}"
-                   class="table__img"
-                   alt="{{ cart_item.product.product_name }}">
-            </td>
-
-            <td>
-              <h3 class="table__title">
-                {{ cart_item.product.product_name }}
-              </h3>
-
-              {% if cart_item.variations.all %}
-              <p class="table__description">
-                {% for item in cart_item.variations.all %}
-                  {{ item.variation_category|capfirst }} :
-                  {{ item.variation_value|capfirst }}<br>
-                {% endfor %}
-              </p>
-              {% endif %}
-            </td>
-
-            <td>
-              <span class="table__price">
-                ${{ cart_item.product.price }}
-              </span>
-            </td>
-
-            <td>
-              <div class="quantity__box">
-                <a href="{% url 'remove_cart' cart_item.product.id cart_item.id %}"
-                   class="quantity__minus">
-                  <i class="fi fi-rs-minus"></i>
+    <div class="cart-page__layout">
+      <div class="table__container cart-page__table-wrap">
+        <table class="table cart-page__table">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Product</th>
+              <th>Price</th>
+              <th>Quantity</th>
+              <th>Subtotal</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cart_item in cart_items %}
+            <tr>
+              <td class="cart-page__cell-image">
+                <a href="{% url 'product_detail' cart_item.product.category.slug cart_item.product.slug %}">
+                  <img src="{{ cart_item.product.images.url }}" class="table__img cart-page__img" alt="{{ cart_item.product.product_name }}">
                 </a>
-
-                <input type="text"
-                       value="{{ cart_item.quantity }}"
-                       class="quantity__input"
-                       readonly>
-
-                <a href="{% url 'add_cart' cart_item.product.id %}"
-                   class="quantity__plus">
-                  <i class="fi fi-rs-plus"></i>
+              </td>
+              <td class="cart-page__cell-product">
+                <a href="{% url 'product_detail' cart_item.product.category.slug cart_item.product.slug %}" class="table__title cart-page__product-name">{{ cart_item.product.product_name }}</a>
+                {% if cart_item.variations.all %}
+                <p class="table__description cart-page__variations">
+                  {% for item in cart_item.variations.all %}
+                    {{ item.variation_category|capfirst }}: {{ item.variation_value|capfirst }}{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                </p>
+                {% endif %}
+              </td>
+              <td class="cart-page__cell-price">
+                <span class="table__price">${{ cart_item.product.price }}</span>
+              </td>
+              <td class="cart-page__cell-quantity">
+                <div class="quantity__box">
+                  <form method="post" action="{% url 'decrease_cart_quantity' cart_item.id %}" class="quantity__form">
+                    {% csrf_token %}
+                    <button type="submit" class="quantity__btn quantity__minus" title="Decrease quantity" aria-label="Decrease quantity">
+                      <i class="fi fi-rs-minus" aria-hidden="true"></i>
+                      <span class="quantity__minus-text" aria-hidden="true">−</span>
+                    </button>
+                  </form>
+                  <input type="text" value="{{ cart_item.quantity }}" class="quantity__input" readonly aria-label="Quantity">
+                  <a href="{% url 'add_cart' cart_item.product.id %}" class="quantity__btn quantity__plus" title="Increase quantity" aria-label="Increase quantity">
+                    <i class="fi fi-rs-plus" aria-hidden="true"></i>
+                    <span class="quantity__plus-text" aria-hidden="true">+</span>
+                  </a>
+                </div>
+              </td>
+              <td class="cart-page__cell-subtotal">
+                <span class="subtotal cart-page__subtotal">${{ cart_item.sub_total }}</span>
+              </td>
+              <td class="cart-page__cell-remove">
+                <a href="{% url 'remove_cart_item' cart_item.product.id cart_item.id %}" class="cart-page__remove" title="Remove item" aria-label="Remove item">
+                  <span class="cart-page__remove-x">×</span>
                 </a>
-              </div>
-            </td>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
 
-            <td>
-              <span class="subtotal">
-                ${{ cart_item.sub_total }}
-              </span>
-            </td>
-
-            <td>
-              <a href="{% url 'remove_cart_item' cart_item.product.id cart_item.id %}"
-                 class="table__trash">
-                <i class="fi fi-rs-trash"></i>
-              </a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!--=============== CART TOTAL ===============-->
-    <div class="cart__group grid">
-
-      <div></div>
-
-      <div class="cart__total">
-        <h3 class="section__title">Cart Totals</h3>
-
+      <aside class="cart-page__totals">
+        <h3 class="cart-page__totals-title">Cart totals</h3>
         <table class="cart__total-table">
           <tr>
             <td><span class="cart__total-title">Subtotal</span></td>
             <td><span class="cart__total-price">${{ total }}</span></td>
           </tr>
+          {% if applied_coupon %}
+          <tr>
+            <td><span class="cart__total-title">Coupon ({{ applied_coupon.code }})</span></td>
+            <td><span class="cart__total-price cart-page__discount">− ${{ discount }}</span></td>
+          </tr>
+          {% endif %}
           <tr>
             <td><span class="cart__total-title">Tax (2%)</span></td>
             <td><span class="cart__total-price">${{ tax }}</span></td>
           </tr>
           <tr>
-            <td><span class="cart__total-title">Grand Total</span></td>
-            <td>
-              <span class="cart__total-price">
-                ${{ grand_total }}
-              </span>
-            </td>
+            <td><span class="cart__total-title">Total</span></td>
+            <td><span class="cart__total-price cart-page__total">${{ grand_total }}</span></td>
           </tr>
         </table>
-
-        <a href="{% url 'checkout' %}" class="btn flex btn--md">
-          <i class="fi fi-rs-box-alt"></i> Proceed To Checkout
-        </a>
-
-        <a href="{% url 'store' %}" class="btn flex btn--md"
-           style="margin-top:10px;">
-          <i class="fi fi-rs-shopping-bag"></i> Continue Shopping
-        </a>
-      </div>
+        <p class="cart-page__coupon-label">Have a coupon?</p>
+        <div class="coupon__box cart-page__coupon-box">
+          {% if applied_coupon %}
+          <p class="cart-page__coupon-applied">Applied: <strong>{{ applied_coupon.code }}</strong></p>
+          <a href="{% url 'remove_coupon' %}" class="btn btn--sm cart-page__remove-coupon">Remove coupon</a>
+          {% else %}
+          <form method="post" action="{% url 'apply_coupon' %}" class="cart-page__coupon-form">
+            {% csrf_token %}
+            <input type="text" name="code" placeholder="Coupon code" class="form__input cart-page__coupon-input">
+            <button type="submit" class="btn btn--sm">Apply</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="cart-page__action-btns">
+          <a href="{% url 'checkout' %}" class="btn btn--sm cart-page__checkout-btn">Proceed to checkout</a>
+          <a href="{% url 'store' %}" class="btn btn--sm cart-page__continue">Continue shopping</a>
+        </div>
+      </aside>
     </div>
   </section>
   {% endif %}
@@ -176,4 +165,3 @@
 
 </main>
 {% endblock %}
-

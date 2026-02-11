@@ -1,19 +1,29 @@
 Django==4.2.7
 Pillow==10.0.1
 django-sslserver==0.22
+Django==4.2.7
+Pillow==10.0.1
+django-sslserver==0.22
 djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.1
 django-crispy-forms==2.1
 crispy-bootstrap5==0.7
 django-ckeditor==6.7.0
 six==1.16.0
 stripe==7.5.0
 python-decouple==3.8
-django-admin-honeypot-blag==1.2.0  # Updated package name
+django-admin-honeypot-blag==1.2.0
 django-phonenumber-field==7.1.0
 phonenumbers==8.13.18
 django-allauth==0.58.2
-django-otp==1.5.4  # Updated version
+django-otp==1.5.4
 reportlab==4.0.8
 PyPDF2==3.0.1
 html5lib==1.1
 defusedxml==0.7.1
+django-session-timeout==0.1.0
+gunicorn==21.2.0
+whitenoise==6.6.0
+psycopg2-binary==2.9.9
+django-cors-headers==4.3.1
+django-ratelimit==4.1.0

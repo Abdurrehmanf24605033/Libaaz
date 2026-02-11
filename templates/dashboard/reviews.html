@@ -1,0 +1,80 @@
+{% extends "dashboard/base_admin.html" %}
+{% load store_extras %}
+{% block header_title %}Reviews{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search</label>
+        <input type="text" name="search" value="{{ search_query }}" placeholder="Subject, review, product..." class="form-control" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All</option>
+          <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+          <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>User</th>
+          <th>Rating</th>
+          <th>Subject</th>
+          <th>Review</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+        <tr>
+          <td><a href="{% url 'product_detail' r.product.category.slug r.product.slug %}">{{ r.product.product_name|truncatewords:5 }}</a></td>
+          <td>{{ r.user.get_full_name|default:r.user.email }}</td>
+          <td>
+            <span title="{{ r.rating }} out of 5">
+              {% for i in "12345" %}
+                {% if forloop.counter <= r.rating|filled_stars %}<i class="bx bxs-star text-warning"></i>{% else %}<i class="bx bx-star text-muted"></i>{% endif %}
+              {% endfor %}
+            </span>
+            <small class="text-muted">({{ r.rating }})</small>
+          </td>
+          <td>{{ r.subject|truncatewords:4 }}</td>
+          <td>{{ r.review|truncatewords:8 }}</td>
+          <td>
+            {% if r.status %}
+              <span class="badge bg-success">Approved</span>
+            {% else %}
+              <span class="badge bg-warning">Pending</span>
+            {% endif %}
+          </td>
+          <td>{{ r.created_at|date:"M d, Y" }}</td>
+          <td>
+            {% if not r.status %}
+              <a href="{% url 'dashboard:review_approve' r.id %}" class="btn btn-sm btn-success">Approve</a>
+              <a href="{% url 'dashboard:review_reject' r.id %}" class="btn btn-sm btn-outline-danger">Reject</a>
+            {% else %}
+              <a href="{% url 'dashboard:review_reject' r.id %}" class="btn btn-sm btn-outline-danger">Reject</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center py-4 text-muted">No reviews found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

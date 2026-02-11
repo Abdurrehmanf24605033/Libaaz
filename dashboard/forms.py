@@ -1,0 +1,141 @@
+from django import forms
+
+from accounts.models import Account
+from category.models import Category
+from core.models import Coupon, Setting
+from orders.models import Order as OrderModel
+from store.models import Deal, Product
+
+from .models import DeliveryBoy
+
+
+def _add_bootstrap_classes(form, select_class="form-select"):
+    """Add form-control / form-select to all form widgets."""
+    for name, field in form.fields.items():
+        if field.widget.__class__.__name__ in ("Select", "NullBooleanSelect"):
+            field.widget.attrs.setdefault("class", select_class)
+        else:
+            field.widget.attrs.setdefault("class", "form-control")
+
+
+class ProductForm(forms.ModelForm):
+    """Admin-facing form for creating/updating products."""
+
+    class Meta:
+        model = Product
+        fields = [
+            "product_name",
+            "slug",
+            "description",
+            "price",
+            "images",
+            "stock",
+            "is_available",
+            "category",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ["category_name", "slug", "description", "cat_image"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+
+class DealForm(forms.ModelForm):
+    class Meta:
+        model = Deal
+        fields = [
+            "title",
+            "slug",
+            "deal_type",
+            "product",
+            "headline",
+            "badge_text",
+            "description",
+            "discount_percent",
+            "is_active",
+            "start_date",
+            "end_date",
+        ]
+        widgets = {
+            "start_date": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "end_date": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+
+class UserAdminForm(forms.ModelForm):
+    class Meta:
+        model = Account
+        fields = ["first_name", "last_name", "email", "phone_number", "role", "is_active", "is_staff"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+
+class OrderAdminForm(forms.ModelForm):
+    class Meta:
+        model = OrderModel
+        fields = ["status"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+
+class CouponForm(forms.ModelForm):
+    class Meta:
+        model = Coupon
+        fields = [
+            "code",
+            "discount_type",
+            "value",
+            "min_purchase",
+            "expiry_date",
+            "usage_limit",
+            "is_active",
+        ]
+        widgets = {
+            "expiry_date": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+
+class DeliveryBoyForm(forms.ModelForm):
+    class Meta:
+        model = DeliveryBoy
+        fields = [
+            "name",
+            "phone",
+            "picture",
+            "id_card_cnic",
+            "vehicle",
+            "license",
+            "current_lat",
+            "current_lng",
+            "is_online",
+            "is_active",
+        ]
+        widgets = {
+            "current_lat": forms.NumberInput(attrs={"step": "any", "placeholder": "e.g. 31.5204"}),
+            "current_lng": forms.NumberInput(attrs={"step": "any", "placeholder": "e.g. 74.3587"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)

@@ -1,0 +1,154 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Order Details{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="mb-0">Order #{{ order.order_number }}</h5>
+      <div class="text-muted" style="font-size: 13px;">
+        Created: {{ order.created_at|date:"M d, Y H:i" }}
+        · Status: <strong>{{ order.status }}</strong>
+        · Paid: <strong>{% if order.is_ordered %}Yes{% else %}No{% endif %}</strong>
+      </div>
+    </div>
+    <div>
+      <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-secondary me-2">Back</a>
+      <a href="{% url 'dashboard:order_edit' order.id %}" class="btn btn-sm btn-primary">Edit Status</a>
+    </div>
+  </div>
+
+  <!-- Stats / analytics cards (certificate style) -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100 bg-primary text-white">
+        <div class="card-body text-center py-3">
+          <div class="small opacity-90">Total Price</div>
+          <div class="h5 mb-0">Rs {{ order.order_total|floatformat:0 }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100 bg-success text-white">
+        <div class="card-body text-center py-3">
+          <div class="small opacity-90">Items</div>
+          <div class="h5 mb-0">{{ items|length }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100 bg-info text-white">
+        <div class="card-body text-center py-3">
+          <div class="small opacity-90">Order #</div>
+          <div class="h6 mb-0">{{ order.order_number }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100 bg-secondary text-white">
+        <div class="card-body text-center py-3">
+          <div class="small opacity-90">Delivery QR</div>
+          {% if scan_url %}
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data={{ scan_url|urlencode }}" alt="Scan to deliver" width="60" height="60" class="d-block mx-auto" />
+          {% else %}
+          <span class="small">—</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header"><strong>Customer & Shipping</strong></div>
+        <div class="card-body" style="font-size: 14px;">
+          <div><strong>Name:</strong> {{ order.full_name }}</div>
+          <div><strong>Email:</strong> {{ order.email }}</div>
+          <div><strong>Phone:</strong> {{ order.phone }}</div>
+          <hr>
+          <div><strong>Address:</strong></div>
+          <div>{{ order.address_line_1 }}</div>
+          {% if order.address_line_2 %}<div>{{ order.address_line_2 }}</div>{% endif %}
+          <div>{{ order.city }}, {{ order.state }}</div>
+          <div>{{ order.country }}</div>
+          {% if order.order_note %}
+            <hr>
+            <div><strong>Note:</strong> {{ order.order_note }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <strong>Ordered Products</strong>
+          <span class="text-muted" style="font-size: 13px;">
+            Items: {{ items|length }}
+          </span>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th style="width:70px;">Image</th>
+                <th>Product</th>
+                <th style="width:110px;">Price</th>
+                <th style="width:90px;">Qty</th>
+                <th style="width:130px;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <td>
+                  {% if item.product.images %}
+                    <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}"
+                         style="width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;">
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="font-weight: 700;">{{ item.product.product_name }}</div>
+                  {% if item.variations.all %}
+                    <div class="text-muted" style="font-size: 12px;">
+                      {% for v in item.variations.all %}
+                        {{ v.variation_category|capfirst }}: {{ v.variation_value|capfirst }}{% if not forloop.last %}, {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>Rs {{ item.product_price }}</td>
+                <td>{{ item.quantity }}</td>
+                <td><strong>Rs {{ item.product_price|floatformat:0 }}</strong></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">
+                  No ordered products found for this order yet.
+                  (This happens if the order is not finalized into OrderProduct rows.)
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th colspan="4" class="text-end">Subtotal</th>
+                <th>Rs {{ subtotal|floatformat:0 }}</th>
+              </tr>
+              <tr>
+                <th colspan="4" class="text-end">Tax</th>
+                <th>Rs {{ order.tax|floatformat:0 }}</th>
+              </tr>
+              <tr>
+                <th colspan="4" class="text-end">Grand Total</th>
+                <th>Rs {{ order.order_total|floatformat:0 }}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+

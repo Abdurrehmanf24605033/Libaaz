@@ -1,209 +1,246 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
 {% block content %}
 
+<main class="main">
 
-<section class="section-content padding-y bg">
-	<div class="container">
+  <!--=============== BREADCRUMB ===============-->
+  <section class="breadcrumb">
+    <ul class="breadcrumb__list flex container">
+      <li><a href="{% url 'home' %}" class="breadcrumb__link">Home</a></li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li><span class="breadcrumb__link">Payment</span></li>
+    </ul>
+  </section>
 
-		<!-- ============================ COMPONENT 1 ================================= -->
-		<h4 class="text-center mb-20">Review Your Order and Make Payment</h4>
-		<div class="row">
+  <!--=============== PAYMENT / REVIEW ===============-->
+  <section class="checkout section--lg">
+    <div class="checkout__container container grid">
 
-			<aside class="col-lg-8">
-				<div class="card">
-					<h5 class="card-header">Billing Address</h5>
-					<div class="card-body">
-						<p class="card-text mb-0">{{order.full_name}}</p>
-						<p class="card-text mb-0">{{order.full_address}}</p>
-						<p class="card-text mb-0">{{order.city}}, {{order.state}}</p>
-						<p class="card-text mb-0">{{order.country}}</p>
-						<p class="card-text mb-0">{{order.email}}</p>
-						<p class="card-text mb-0">{{order.phone}}</p>
-						{% if order.order_note %}
-						<b>Order Note: </b> {{order.order_note}}
-						{% endif %}
+      <!-- ================= BILLING & SHIPPING ================= -->
+      <div class="checkout__group">
+        <h3 class="section__title">Billing & Shipping</h3>
 
+        <div class="form grid">
 
-					</div>
-				</div>
-				<div class="card">
-					<h5 class="card-header">Payment Method</h5>
-					<div class="card-body">
-						<p class="card-text">PayPal</p>
+          <div>
+            <strong>Name:</strong>
+            <p>{{ order.full_name }}</p>
+          </div>
 
-					</div>
-				</div>
-				<div class="card">
-					<h5 class="card-header">Review Products</h5>
-					<div class="card-body">
-						<table class="table table-borderless table-shopping-cart">
-							<thead class="text-muted">
-								<tr class="small text-uppercase">
-									<th scope="col">Product</th>
-									<th scope="col" width="120">Quantity</th>
-									<th scope="col" width="120">Price</th>
+          <div>
+            <strong>Email:</strong>
+            <p>{{ order.email }}</p>
+          </div>
 
-								</tr>
-							</thead>
-							<tbody>
+          <div>
+            <strong>Phone:</strong>
+            <p>{{ order.phone }}</p>
+          </div>
 
-								{% for cart_item in cart_items %}
-								<tr>
-									<td>
-										<figure class="itemside align-items-center">
-											<div class="aside"><img src="{{ cart_item.product.images.url }}" class="img-sm"></div>
-											<figcaption class="info">
-												<a href="{{ cart_item.product.get_url }}" class="title text-dark">{{ cart_item.product.product_name }}</a>
-												<p class="text-muted small">
-													{% if cart_item.variations.all %}
-													{% for item in cart_item.variations.all %}
-													{{ item.variation_category | capfirst }} : {{ item.variation_value | capfirst }} <br>
-													{% endfor %}
-													{% endif %}
-												</p>
-											</figcaption>
-										</figure>
-									</td>
-									<td>
-										<!-- col.// -->
-										<label for="">{{cart_item.quantity}}</label>
-									</td>
-									<td>
-										<div class="price-wrap">
-											<var class="price">$ {{ cart_item.sub_total }}</var>
-											<small class="text-muted"> $ {{ cart_item.product.price }} each </small>
-										</div> <!-- price-wrap .// -->
-									</td>
+          <div>
+            <strong>Address:</strong>
+            <p>
+              {{ order.address_line_1 }},
+              {{ order.address_line_2 }}<br>
+              {{ order.city }}, {{ order.state }}<br>
+              {{ order.country }}
+            </p>
+          </div>
 
-								</tr>
-								{% endfor %}
+          {% if order.order_note %}
+          <div>
+            <strong>Order Note:</strong>
+            <p>{{ order.order_note }}</p>
+          </div>
+          {% endif %}
 
-							</tbody>
-						</table>
+        </div>
+      </div>
 
-					</div>
-				</div>
+      <!-- ================= ORDER SUMMARY ================= -->
+      <div class="checkout__group">
+        <h3 class="section__title">Order Summary</h3>
 
-			</aside> <!-- col.// -->
-			<aside class="col-lg-4">
+        <table class="order__table">
+          <thead>
+            <tr>
+              <th colspan="2">Product</th>
+              <th>Total</th>
+            </tr>
+          </thead>
 
-				<div class="card">
-					<div class="card-body">
-						<dl class="dlist-align">
-							<dt>Total price:</dt>
-							<dd class="text-right">$ {{total}}</dd>
-						</dl>
-						<dl class="dlist-align">
-							<dt>Tax:</dt>
-							<dd class="text-right"> $ {{tax}}</dd>
-						</dl>
-						<dl class="dlist-align">
-							<dt>Grand Total:</dt>
-							<dd class="text-right text-dark b"><strong>$ {{grand_total}}</strong></dd>
-						</dl>
-						<hr>
-						<p class="text-center mb-3">
-							<img src="{% static './images/misc/payments.png' %}" height="26">
-						</p>
+          <tbody>
+            {% for item in cart_items %}
+            <tr>
+              <td>
+                <img src="{{ item.product.images.url }}"
+                     class="order__img" />
+              </td>
 
+              <td>
+                <h3 class="table__title">
+                  {{ item.product.product_name }}
+                </h3>
+                <p class="table__quantity">
+                  x {{ item.quantity }}
+                </p>
 
-						<div id="paypal-button-container">
-							<!-- PayPal Button Will Load -->
-						</div>
+                {% if item.variations.all %}
+                <small>
+                  {% for v in item.variations.all %}
+                    {{ v.variation_category|capfirst }} :
+                    {{ v.variation_value|capfirst }}<br>
+                  {% endfor %}
+                </small>
+                {% endif %}
+              </td>
 
-					</div> <!-- card-body.// -->
-				</div> <!-- card.// -->
-				<div class="alert alert-danger" role="alert">
-				  <b>Please Note: </b>This is a demo website. Do not try to make real payments.
-				</div>
-			</aside> <!-- col.// -->
+              <td>
+                <span class="table__price">
+                  Rs {{ item.sub_total }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
 
+            <tr>
+              <td><span class="order__subtitle">Subtotal</span></td>
+              <td colspan="2">
+                <span class="table__price">Rs {{ total }}</span>
+              </td>
+            </tr>
 
-		</div> <!-- row.// -->
+            <tr>
+              <td><span class="order__subtitle">Tax</span></td>
+              <td colspan="2">
+                <span class="table__price">Rs {{ order.tax }}</span>
+              </td>
+            </tr>
 
-		<!-- ============================ COMPONENT 1 END .// ================================= -->
+            <tr>
+              <td><span class="order__subtitle">Grand Total</span></td>
+              <td colspan="2">
+                <span class="order__grand-total">
+                  Rs {{ order.order_total }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-	</div> <!-- container .//  -->
-</section>
-<!-- ========================= SECTION CONTENT END// ========================= -->
+        <!-- ================= PAYMENT METHOD ================= -->
+        <div class="payment__methods">
+          <h3 class="checkout__title payment__title">Payment Method</h3>
+          <div class="payment__option flex">
+            <input type="radio" checked disabled>
+            <label>{{ payment_method }}</label>
+          </div>
+        </div>
 
+        <!-- ================= PAY BUTTONS ================= -->
+        {% if payment_method == "PAYPAL" %}
+          {% if paypal_redirect_url %}
+          <a href="{{ paypal_redirect_url }}?order_number={{ order.order_number }}&amount={{ order.order_total }}" id="paypalRedirect" class="btn btn--md" style="width:100%; display:block; text-align:center; background:#003087; color:#fff;">Redirect to PayPal</a>
+          {% else %}
+          <button id="payNowBtn" class="btn btn--md" style="width:100%; background:#003087; color:#fff;">Pay with PayPal (Complete payment)</button>
+          {% endif %}
+        {% elif payment_method == "EASYPAISA" %}
+          {% if easy_paisa_redirect_url %}
+          <a href="{{ easy_paisa_redirect_url }}?order_number={{ order.order_number }}&amount={{ order.order_total }}" id="easyPaisaRedirect" class="btn btn--md" style="width:100%; display:block; text-align:center; background:#00a651; color:#fff;">Redirect to EasyPaisa</a>
+          {% else %}
+          <button id="easyPaisaBtn" class="btn btn--md" style="width:100%; background:#00a651; color:#fff;">Complete with EasyPaisa (Demo)</button>
+          {% endif %}
+        {% else %}
+          <p style="color:#6b7280;">Payment method: {{ payment_method }}</p>
+        {% endif %}
+
+      </div>
+
+    </div>
+  </section>
+
+  <!--=============== NEWSLETTER ===============-->
+  <section class="newsletter section">
+    <div class="newsletter__container container grid">
+      <h3 class="newsletter__title flex">
+        <img src="{% static 'img/icon-email.svg' %}"
+             class="newsletter__icon" />
+        Sign in to Newsletter
+      </h3>
+
+      <p class="newsletter__description">
+        ...and receive $25 coupon for first shopping.
+      </p>
+
+      <form method="POST" class="newsletter__form">
+        {% csrf_token %}
+        <input type="email"
+               name="email"
+               placeholder="Enter Your Email"
+               class="newsletter__input"
+               required />
+        <button type="submit"
+                class="newsletter__btn">
+          Subscribe
+        </button>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<script src="{% static 'js/main.js' %}"></script>
 <script>
+  function finalizePayment(paymentMethod) {
+    const payload = {
+      orderID: "{{ order.order_number }}",
+      transID: paymentMethod + "-" + Date.now(),
+      payment_method: paymentMethod,
+      status: "Completed",
+    };
+    return fetch("{% url 'payments' %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": "{{ csrf_token }}",
+      },
+      body: JSON.stringify(payload),
+    }).then(r => r.json());
+  }
 
-	function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-            const cookie = cookies[i].trim();
-            // Does this cookie string begin with the name we want?
-            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
+  const payBtn = document.getElementById("payNowBtn");
+  if (payBtn) {
+    payBtn.addEventListener("click", async () => {
+      payBtn.disabled = true;
+      payBtn.textContent = "Processing...";
+      const data = await finalizePayment("PAYPAL");
+      if (data.order_number && data.transID) {
+        window.location.href = `/orders/order_complete/?order_number=${data.order_number}&payment_id=${data.transID}`;
+      } else {
+        payBtn.disabled = false;
+        payBtn.textContent = "Pay with PayPal (Complete payment)";
+        alert("Payment failed. Please try again.");
+      }
+    });
+  }
 
-	var amount = "{{ grand_total }}"
-	var url = "{% url 'payments' %}"
-	var csrftoken = getCookie('csrftoken');
-	var orderID = "{{order.order_number}}"
-	var payment_method = 'PayPal'
-	var redirect_url = "{% url 'order_complete' %}"
-	// Render the PayPal button into #paypal-button-container
-	paypal.Buttons({
-
-		style: {
-			color: 'blue',
-			shape: 'rect',
-			label: 'pay',
-			height: 40
-		},
-
-		// Set up the transaction
-		createOrder: function(data, actions) {
-			return actions.order.create({
-				purchase_units: [{
-					amount: {
-						value: amount,
-					}
-				}]
-			});
-		},
-
-		// Finalize the transaction
-		onApprove: function(data, actions) {
-			return actions.order.capture().then(function(details) {
-				// Show a success message to the buyer
-				console.log(details);
-				sendData();
-				function sendData(){
-					fetch(url, {
-						method : "POST",
-						headers: {
-							"Content-type": "application/json",
-							"X-CSRFToken": csrftoken,
-						},
-						body: JSON.stringify({
-							orderID: orderID,
-							transID: details.id,
-							payment_method: payment_method,
-							status: details.status,
-						}),
-					})
-				  .then((response) => response.json())
-				  .then((data) => {
-						window.location.href = redirect_url + '?order_number='+data.order_number+'&payment_id='+data.transID;
-					});
-				}
-			});
-		}
-
-
-	}).render('#paypal-button-container');
+  const easyPaisaBtn = document.getElementById("easyPaisaBtn");
+  if (easyPaisaBtn) {
+    easyPaisaBtn.addEventListener("click", async () => {
+      easyPaisaBtn.disabled = true;
+      easyPaisaBtn.textContent = "Processing...";
+      const data = await finalizePayment("EASYPAISA");
+      if (data.order_number && data.transID) {
+        window.location.href = `/orders/order_complete/?order_number=${data.order_number}&payment_id=${data.transID}`;
+      } else {
+        easyPaisaBtn.disabled = false;
+        easyPaisaBtn.textContent = "Complete with EasyPaisa (Demo)";
+        alert("Payment failed. Please try again.");
+      }
+    });
+  }
 </script>
 
 {% endblock %}

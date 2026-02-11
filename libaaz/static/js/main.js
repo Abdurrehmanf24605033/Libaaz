@@ -38,8 +38,8 @@ let swiperCategories = new Swiper(".categories__container", {
   spaceBetween: 24,
   loop: true,
   navigation: {
-    nextEl: ".swiper-button-next",
-    prevEl: ".swiper-button-prev",
+    nextEl: ".categories__nav .swiper-button-next",
+    prevEl: ".categories__nav .swiper-button-prev",
   },
 
   breakpoints: {
@@ -71,8 +71,8 @@ let swiperProducts = new Swiper(".new__container", {
   spaceBetween: 24,
   loop: true,
   navigation: {
-    nextEl: ".swiper-button-next",
-    prevEl: ".swiper-button-prev",
+    nextEl: ".new__nav .swiper-button-next",
+    prevEl: ".new__nav .swiper-button-prev",
   },
 
   breakpoints: {

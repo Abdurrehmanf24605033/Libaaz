@@ -1,0 +1,103 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Category Dashboard{% endblock %}
+
+{% block content %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Categories</h6>
+          <h4 class="mb-0">{{ categories|length }}</h4>
+          <a href="{% url 'dashboard:categories' %}" class="btn btn-sm btn-outline-primary mt-2">Manage</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Products</h6>
+          <h4 class="mb-0">{{ total_products }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Revenue</h6>
+          <h4 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">Products per Category</h5>
+        </div>
+        <div class="card-body">
+          <canvas id="categoryChart" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">Revenue by Category</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Revenue (Rs)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in revenue_by_cat %}
+              <tr>
+                <td>{{ r.product__category__category_name|default:"—" }}</td>
+                <td>{{ r.revenue|floatformat:0 }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="2" class="text-center text-muted">No revenue data.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var labels = [{% for c in categories %}"{{ c.category_name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var data = [{% for c in categories %}{{ c.product_count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    if (document.getElementById('categoryChart') && typeof Chart !== 'undefined') {
+      var ctx = document.getElementById('categoryChart').getContext('2d');
+      var g = ctx.createLinearGradient(0, 0, 0, 300);
+      g.addColorStop(0, 'rgba(105, 108, 255, 0.85)');
+      g.addColorStop(1, 'rgba(105, 108, 255, 0.35)');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{ label: 'Products', data: data, backgroundColor: g, borderRadius: 8, borderSkipped: false }]
+        },
+        options: {
+          responsive: true,
+          animation: { duration: 1200 },
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }, x: { grid: { display: false } } }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

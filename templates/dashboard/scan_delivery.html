@@ -1,0 +1,33 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Scan Delivery{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">Delivery confirmation</h5>
+        </div>
+        <div class="card-body">
+          {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            <a href="{% url 'dashboard:orders' %}" class="btn btn-outline-secondary">Back to Orders</a>
+          {% elif order %}
+            <p class="mb-2"><strong>Order:</strong> #{{ order.order_number }}</p>
+            <p class="mb-2"><strong>Customer:</strong> {{ order.full_name }}</p>
+            <p class="mb-2"><strong>Address:</strong> {{ order.address_line_1 }}, {{ order.city }}, {{ order.country }}</p>
+            <p class="mb-3"><strong>Total:</strong> Rs {{ order.order_total|floatformat:0 }}</p>
+            {% if can_mark_delivered %}
+              <form method="post" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success">Mark as Delivered</button>
+              </form>
+            {% endif %}
+            <a href="{% url 'dashboard:order_detail' order.id %}" class="btn btn-outline-secondary">View order</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

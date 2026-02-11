@@ -18,15 +18,94 @@
     />
 
     <!--=============== CSS ===============-->
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=12" />
+    <!-- No border on product action circles (wishlist, compare, quick view, add to cart) - light green fill only -->
+    <style>
+      .product__item .action__btn,
+      .product__item .action__btn.cart__btn,
+      .product__actions .action__btn,
+      .product__content .action__btn {
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      .product__item .action__btn:hover,
+      .product__item .action__btn:focus,
+      .product__item .action__btn:active,
+      .product__item .action__btn.cart__btn:hover,
+      .product__item .action__btn.cart__btn:focus,
+      .product__item .action__btn.cart__btn:active {
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+    </style>
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <title>GreatKart - One Stop Shop for Everything</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon-green.svg' %}" />
+    <title>{% block title %}Libaaz{% endblock %}</title>
+    {% block extra_css %}{% endblock %}
   </head>
   <body>
 
     <!-- Navbar -->
     {% include "includes/navbar.html" %}
+
+    <!-- Toast notifications (right side, modern style with progress bar) -->
+    <div id="toast-container" style="position:fixed; right:16px; top:88px; z-index:9999; display:flex; flex-direction:column; gap:10px; align-items:flex-end;"></div>
+    <style>
+      .toast {
+        width: 300px; max-width: calc(100vw - 32px);
+        background: #fff;
+        border-radius: 28px;
+        padding: 8px 10px 0;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transform: translateX(120%);
+        opacity: 0;
+        transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.25s ease;
+        overflow: hidden;
+        position: relative;
+      }
+      .toast-show { transform: translateX(0); opacity: 1; }
+      .toast-content { display: flex; align-items: center; gap: 8px; margin-bottom: 0; }
+      .toast-icon {
+        width: 28px; height: 28px; border-radius: 14px;
+        background: #01796F; color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+      }
+      .toast-icon i { font-size: 12px; }
+      .toast-body { flex: 1; min-width: 0; }
+      .toast-title { font-weight: 700; font-size: 13px; color: #1e293b; margin-bottom: 0; }
+      .toast-msg { font-size: 12px; color: #1e293b; line-height: 1.25; margin-bottom: 2px; }
+      .toast-hint { font-size: 10px; color: #64748b; }
+      .toast-hint .toast-stop { font-weight: 600; color: #01796F; cursor: pointer; }
+      .toast-close { position: absolute; top: 6px; right: 6px; background: none; border: none; color: #64748b; cursor: pointer; padding: 4px; font-size: 18px; line-height: 1; }
+      .toast-progress-track {
+        position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px;
+        background: #e2e8f0;
+        border-bottom-left-radius: 28px;
+        border-bottom-right-radius: 28px;
+        overflow: hidden;
+      }
+      .toast-progress-fill {
+        height: 100%; background: #01796F; width: 100%;
+        transition: width 0.05s linear;
+        border-bottom-left-radius: 28px;
+      }
+      .toast-success .toast-icon { background: #01796F; }
+      .toast-error .toast-icon { background: #dc3545; }
+      .toast-info .toast-icon { background: #0ea5e9; }
+    </style>
+    {% if messages %}
+      <script>
+        window.__DJANGO_TOASTS__ = [
+          {% for message in messages %}
+            {type: "{{ message.tags|default:'info' }}", text: {{ message|stringformat:"s"|escapejs|safe|add:"''" }} },
+          {% endfor %}
+        ];
+      </script>
+    {% endif %}
 
     <!-- Main Content -->
     {% block content %}
@@ -35,10 +114,25 @@
     <!-- Footer -->
     {% include "includes/footer.html" %}
 
+    
     <!--=============== SWIPER JS ===============-->
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 
     <!--=============== MAIN JS ===============-->
     <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/cart_ajax.js' %}"></script>
+    <script>
+      // Render Django messages as toasts
+      (function () {
+        const items = window.__DJANGO_TOASTS__ || [];
+        if (!items.length) return;
+        const mapType = (t) => (t.includes("error") || t.includes("danger")) ? "error" : (t.includes("success") ? "success" : "info");
+        items.forEach((m) => {
+          if (typeof showToast === "function") showToast(mapType(m.type || ""), m.text || "");
+        });
+        window.__DJANGO_TOASTS__ = [];
+      })();
+    </script>
+    {% block extra_js %}{% endblock %}
   </body>
 </html>

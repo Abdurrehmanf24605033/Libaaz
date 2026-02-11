@@ -1,0 +1,31 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Product Reports{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Top products by quantity sold</h5>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Total sold</th>
+            <th>Revenue (Rs)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in top_products %}
+          <tr>
+            <td>{{ p.product__product_name }}</td>
+            <td>{{ p.total_sold }}</td>
+            <td>{{ p.revenue|floatformat:0|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-center text-muted">No product sales yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

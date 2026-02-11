@@ -1,0 +1,133 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Order Dashboard{% endblock %}
+
+{% block content %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Orders</h6>
+          <h4 class="mb-0">{{ total_orders }}</h4>
+          <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-primary mt-2">All orders</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Weekly Sales</h6>
+          <h4 class="mb-0">Rs {{ weekly_sales|floatformat:0 }}</h4>
+          <small class="text-muted">Last 7 days</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Revenue</h6>
+          <h4 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h4>
+          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary mt-2">Statistics</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">By Status</h6>
+          {% for s in orders_by_status %}
+          <span class="badge bg-label-info me-1">{{ s.status }}: {{ s.count }}</span>
+          {% empty %}
+          <span class="text-muted">—</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">Total Order Trend</h5>
+        </div>
+        <div class="card-body">
+          <canvas id="orderTrendChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Recent Orders</h5>
+          <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-primary">View all</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for o in recent_orders %}
+              <tr>
+                <td><a href="{% url 'dashboard:order_detail' o.id %}">{{ o.order_number }}</a></td>
+                <td>{{ o.user.email|truncatechars:20 }}</td>
+                <td>Rs {{ o.order_total|floatformat:0 }}</td>
+                <td><span class="badge bg-label-{% if o.status == 'Completed' %}success{% elif o.status == 'New' %}warning{% else %}info{% endif %}">{{ o.status }}</span></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No orders yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var labels = [{% for t in order_trend %}"{{ t.month }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var data = [{% for t in order_trend %}{{ t.count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    if (document.getElementById('orderTrendChart') && typeof Chart !== 'undefined') {
+      var ctx = document.getElementById('orderTrendChart').getContext('2d');
+      var g = ctx.createLinearGradient(0, 0, 0, 300);
+      g.addColorStop(0, 'rgba(105, 108, 255, 0.4)');
+      g.addColorStop(1, 'rgba(105, 108, 255, 0.02)');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Orders',
+            data: data,
+            borderColor: '#01796F',
+            backgroundColor: g,
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2.5,
+            pointBackgroundColor: '#01796F',
+            pointRadius: 3,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          animation: { duration: 1200 },
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } }, x: { grid: { display: false } } }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

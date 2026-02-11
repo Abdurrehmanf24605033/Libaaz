@@ -1,0 +1,413 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="layout-menu-fixed" dir="ltr" data-theme="theme-default" data-template="vertical-menu-template-free" id="admin-html-theme">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+  <title>{% block title %}Admin Dashboard{% endblock %} | Libaaz</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon-green.svg' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'dashboard/sneat/vendor/fonts/boxicons.css' %}" />
+  <link rel="stylesheet" href="{% static 'dashboard/sneat/vendor/css/core.css' %}" class="template-customizer-core-css" />
+  <link rel="stylesheet" href="{% static 'dashboard/sneat/vendor/css/theme-default.css' %}" class="template-customizer-theme-css" />
+  <link rel="stylesheet" href="{% static 'dashboard/sneat/css/demo.css' %}" />
+  <link rel="stylesheet" href="{% static 'dashboard/sneat/vendor/libs/perfect-scrollbar/perfect-scrollbar.css' %}" />
+  <script src="{% static 'dashboard/sneat/vendor/js/helpers.js' %}"></script>
+  <script src="{% static 'dashboard/sneat/js/config.js' %}"></script>
+  <style id="admin-theme-override">/* Dark mode overrides when .dark-style is set */ .dark-style body { background: #232a3b; color: #a1acb8; } .dark-style .layout-page { background: #232a3b; } .dark-style .card { background: #2d3548; border-color: #3b4254; color: #e6e8ec; } .dark-style .card-header { background: #2d3548; border-color: #3b4254; color: #fff; } .dark-style .layout-menu { background: #2d3548; } .dark-style .menu-link { color: #a1acb8; } .dark-style .menu-link:hover { color: #fff; } .dark-style .layout-navbar { background: #2d3548 !important; } .dark-style .navbar-detached { background: #2d3548; } .dark-style .content-wrapper { background: #232a3b; } .dark-style .footer { background: #2d3548; border-color: #3b4254; color: #a1acb8; } .dark-style .table { color: #e6e8ec; } .dark-style .table-hover tbody tr:hover { background: #363d51; } .dark-style .text-muted { color: #8b95a5 !important; } .dark-style .form-control, .dark-style .form-select { background: #363d51; border-color: #3b4254; color: #e6e8ec; } .dark-style .btn-outline-secondary { border-color: #5c668a; color: #a1acb8; } </style>
+  <style id="admin-paginator-css">
+  .paginator-bar--admin .paginator-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; padding: 0.75rem 1rem; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e3e3e3; }
+  .paginator-bar--admin .paginator-bar__arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; color: #566a7f; border: 1px solid #d9dee3; border-radius: 50%; text-decoration: none; transition: all 0.2s; }
+  .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled) { color: #696cff; border-color: #696cff; background: rgba(105,108,255,0.08); }
+  .paginator-bar--admin .paginator-bar__arrow--disabled { color: #a1acb8; border-color: #d9dee3; cursor: not-allowed; }
+  .paginator-bar--admin .paginator-bar__numbers { display: flex; align-items: center; gap: 2px; }
+  .paginator-bar--admin .paginator-bar__num { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 4px; color: #566a7f; border: 1px solid #d9dee3; border-radius: 50%; font-weight: 500; font-size: 13px; text-decoration: none; transition: all 0.2s; }
+  .paginator-bar--admin .paginator-bar__num:hover { color: #696cff; border-color: #696cff; background: rgba(105,108,255,0.08); }
+  .paginator-bar--admin .paginator-bar__num--active { color: #fff !important; background: #696cff !important; border-color: #5f61e6 !important; font-weight: 600; cursor: default; }
+  .paginator-bar--admin .paginator-bar__select { width: auto !important; padding: 0.35rem 1.5rem 0.35rem 0.5rem; border-radius: 8px; border-color: #d9dee3; font-size: 13px; }
+  .paginator-bar--admin .paginator-bar__input { width: 56px !important; padding: 0.35rem 0.4rem; border-radius: 8px; border-color: #d9dee3; font-size: 13px; text-align: center; }
+  .paginator-bar--admin .paginator-bar__goto-label { font-size: 13px; color: #566a7f; }
+  .dark-style .paginator-bar--admin .paginator-bar__inner { background: #2d3548; border-color: #3b4254; }
+  .dark-style .paginator-bar--admin .paginator-bar__arrow { color: #a1acb8; border-color: #3b4254; }
+  .dark-style .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled) { color: #696cff; border-color: #696cff; }
+  .dark-style .paginator-bar--admin .paginator-bar__num { color: #a1acb8; border-color: #3b4254; }
+  .dark-style .paginator-bar--admin .paginator-bar__num--active { color: #fff !important; background: #696cff !important; border-color: #696cff !important; }
+  </style>
+  <style id="admin-libaaz-green">
+  /* Libaaz admin: replace purple with user-side green #01796F */
+  :root, [data-template="vertical-menu-template-free"] {
+    --bs-primary: #01796F !important;
+    --bs-purple: #01796F !important;
+  }
+  .text-primary { color: #01796F !important; }
+  .text-body[href]:hover { color: #016b62 !important; }
+  .bg-primary, .btn-primary { background-color: #01796F !important; border-color: #01796F !important; }
+  a.bg-primary:hover, a.bg-primary:focus, .btn-primary:hover, .btn-primary:focus { background-color: #016b62 !important; border-color: #016b62 !important; }
+  .bg-label-primary { background-color: #e8f5f3 !important; color: #01796F !important; }
+  .btn-outline-primary { color: #01796F !important; border-color: #01796F !important; }
+  .btn-outline-primary:hover { background-color: #e8f5f3 !important; color: #016b62 !important; border-color: #016b62 !important; }
+  .border-primary { border-color: #01796F !important; }
+  .bg-navbar-theme { background: #fff !important; }
+  .navbar-detached { background: #fff !important; }
+  .bg-menu-theme .menu-link.active, .bg-menu-theme .menu-item.active > .menu-link { color: #01796F !important; }
+  .bg-menu-theme .menu-item.active > .menu-link:not(.menu-toggle) { background-color: #e8f5f3 !important; color: #01796F !important; }
+  .bg-menu-theme .menu-inner > .menu-item.active:before { background-color: #01796F !important; }
+  .bg-menu-theme .menu-inner > .menu-item.open .menu-item.active > .menu-link:before { background-color: #01796F !important; }
+  .bg-menu-theme .menu-link:hover, .bg-menu-theme .menu-link:focus { color: #01796F !important; }
+  .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled),
+  .paginator-bar--admin .paginator-bar__num:hover { color: #01796F !important; border-color: #01796F !important; background: #e8f5f3 !important; }
+  .paginator-bar--admin .paginator-bar__num--active { color: #fff !important; background: #01796F !important; border-color: #01796F !important; }
+  .dark-style .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled),
+  .dark-style .paginator-bar--admin .paginator-bar__num:hover { color: #01796F !important; border-color: #01796F !important; }
+  .dark-style .paginator-bar--admin .paginator-bar__num--active { color: #fff !important; background: #01796F !important; border-color: #01796F !important; }
+  .dropdown-notifications-item:not(.mark-as-read) .dropdown-notifications-read span { background-color: #01796F !important; }
+  .form-check-input:checked { background-color: #01796F !important; border-color: #01796F !important; }
+  .nav-pills .nav-link.active { background-color: #01796F !important; }
+  .page-link.active { background-color: #01796F !important; border-color: #01796F !important; }
+  .avatar-initial.bg-label-primary { background-color: #e8f5f3 !important; color: #01796F !important; }
+  .badge.bg-label-primary { background-color: #e8f5f3 !important; color: #01796F !important; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="layout-wrapper layout-content-navbar">
+    <div class="layout-container">
+      <!-- Sidebar -->
+      <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+        <div class="app-brand demo">
+          <a href="{% url 'dashboard:index' %}" class="app-brand-link">
+            <img src="{% static 'img/libaaz-logo.svg' %}" alt="LIBAAZ" style="height:28px; width:auto;" class="app-brand-logo" />
+          </a>
+          <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none"><i class="bx bx-chevron-left bx-sm align-middle"></i></a>
+        </div>
+        <div class="menu-inner-shadow"></div>
+        <ul class="menu-inner py-1">
+          <!-- Dashboard (sub-pages) -->
+          <li class="menu-item">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+              <i class="menu-icon tf-icons bx bx-home-circle"></i>
+              <div data-i18n="Dashboard">Dashboard</div>
+            </a>
+            <ul class="menu-sub">
+              <li class="menu-item">
+                <a href="{% url 'dashboard:index' %}" class="menu-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}"><div data-i18n="Main">Main</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:dashboard_products' %}" class="menu-link {% if request.resolver_match.url_name == 'dashboard_products' %}active{% endif %}"><div data-i18n="Product Dashboard">Product Dashboard</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:dashboard_categories' %}" class="menu-link {% if request.resolver_match.url_name == 'dashboard_categories' %}active{% endif %}"><div data-i18n="Category Dashboard">Category Dashboard</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:dashboard_orders' %}" class="menu-link {% if request.resolver_match.url_name == 'dashboard_orders' %}active{% endif %}"><div data-i18n="Order Dashboard">Order Dashboard</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:dashboard_accounts' %}" class="menu-link {% if request.resolver_match.url_name == 'dashboard_accounts' %}active{% endif %}"><div data-i18n="Account Dashboard">Account Dashboard</div></a>
+              </li>
+            </ul>
+          </li>
+          <!-- eCommerce -->
+          <li class="menu-header small text-uppercase"><span class="menu-header-text">eCommerce</span></li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:products' %}" class="menu-link {% if 'products' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-package"></i>
+              <div data-i18n="Products">Products</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:categories' %}" class="menu-link {% if 'categories' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-category"></i>
+              <div data-i18n="Categories">Categories</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:orders' %}" class="menu-link {% if 'orders' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-cart-alt"></i>
+              <div data-i18n="Orders">Orders</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:users' %}" class="menu-link {% if 'users' in request.path and 'roles' not in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-user"></i>
+              <div data-i18n="Customers">Customers</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:cart_overview' %}" class="menu-link {% if request.resolver_match.url_name == 'cart_overview' %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-cart"></i>
+              <div data-i18n="Cart">Cart</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:wishlist_overview' %}" class="menu-link {% if request.resolver_match.url_name == 'wishlist_overview' %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-heart"></i>
+              <div data-i18n="Wishlist">Wishlist</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:calendar' %}" class="menu-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-calendar"></i>
+              <div data-i18n="Calendar">Calendar</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:delivery_list' %}" class="menu-link {% if 'delivery' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bxs-truck"></i>
+              <div data-i18n="Delivery">Delivery</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:reviews' %}" class="menu-link {% if request.resolver_match.url_name == 'reviews' %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-star"></i>
+              <div data-i18n="Reviews">Reviews</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:deals' %}" class="menu-link {% if 'deals' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-purchase-tag"></i>
+              <div data-i18n="Deals">Deals</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:coupons' %}" class="menu-link {% if 'coupons' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-discount"></i>
+              <div data-i18n="Discounts / Coupons">Discounts / Coupons</div>
+            </a>
+          </li>
+          <!-- User Management -->
+          <li class="menu-header small text-uppercase"><span class="menu-header-text">User Management</span></li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:users' %}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-group"></i>
+              <div data-i18n="Users">Users</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:roles' %}" class="menu-link {% if request.resolver_match.url_name == 'roles' %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-lock-open-alt"></i>
+              <div data-i18n="Roles & Permissions">Roles & Permissions</div>
+            </a>
+          </li>
+          <!-- Reports -->
+          <li class="menu-header small text-uppercase"><span class="menu-header-text">Reports</span></li>
+          <li class="menu-item">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+              <i class="menu-icon tf-icons bx bx-bar-chart-alt-2"></i>
+              <div data-i18n="Reports">Reports</div>
+            </a>
+            <ul class="menu-sub">
+              <li class="menu-item">
+                <a href="{% url 'dashboard:reports_sales' %}" class="menu-link"><div data-i18n="Sales Reports">Sales Reports</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:reports_products' %}" class="menu-link"><div data-i18n="Product Reports">Product Reports</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:reports_customers' %}" class="menu-link"><div data-i18n="Customer Reports">Customer Reports</div></a>
+              </li>
+            </ul>
+          </li>
+          <!-- Tables (database tables with different designs) -->
+          <li class="menu-header small text-uppercase"><span class="menu-header-text">Tables</span></li>
+          <li class="menu-item">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+              <i class="menu-icon tf-icons bx bx-table"></i>
+              <div data-i18n="Database Tables">Database Tables</div>
+            </a>
+            <ul class="menu-sub">
+              <li class="menu-item">
+                <a href="javascript:void(0);" class="menu-link menu-toggle">Products</a>
+                <ul class="menu-sub">
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'basic' %}" class="menu-link">Basic</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'dark' %}" class="menu-link">Dark</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'dark-head' %}" class="menu-link">Dark head</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'light-head' %}" class="menu-link">Light head</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'striped' %}" class="menu-link">Striped</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'bordered' %}" class="menu-link">Bordered</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'footer' %}" class="menu-link">With footer</a></li>
+                </ul>
+              </li>
+              <li class="menu-item">
+                <a href="javascript:void(0);" class="menu-link menu-toggle">Orders</a>
+                <ul class="menu-sub">
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'basic' %}" class="menu-link">Basic</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'dark' %}" class="menu-link">Dark</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'dark-head' %}" class="menu-link">Dark head</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'light-head' %}" class="menu-link">Light head</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'striped' %}" class="menu-link">Striped</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'bordered' %}" class="menu-link">Bordered</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'footer' %}" class="menu-link">With footer</a></li>
+                </ul>
+              </li>
+              <li class="menu-item">
+                <a href="javascript:void(0);" class="menu-link menu-toggle">Categories</a>
+                <ul class="menu-sub">
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'basic' %}" class="menu-link">Basic</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'dark' %}" class="menu-link">Dark</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'striped' %}" class="menu-link">Striped</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'bordered' %}" class="menu-link">Bordered</a></li>
+                </ul>
+              </li>
+              <li class="menu-item">
+                <a href="javascript:void(0);" class="menu-link menu-toggle">Users</a>
+                <ul class="menu-sub">
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'basic' %}" class="menu-link">Basic</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'dark' %}" class="menu-link">Dark</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'striped' %}" class="menu-link">Striped</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'bordered' %}" class="menu-link">Bordered</a></li>
+                </ul>
+              </li>
+              <li class="menu-item">
+                <a href="javascript:void(0);" class="menu-link menu-toggle">Deals</a>
+                <ul class="menu-sub">
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'deals' 'basic' %}" class="menu-link">Basic</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'deals' 'dark' %}" class="menu-link">Dark</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'deals' 'striped' %}" class="menu-link">Striped</a></li>
+                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'deals' 'bordered' %}" class="menu-link">Bordered</a></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <!-- Settings -->
+          <li class="menu-header small text-uppercase"><span class="menu-header-text">Settings</span></li>
+          <li class="menu-item">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+              <i class="menu-icon tf-icons bx bx-cog"></i>
+              <div data-i18n="Settings">Settings</div>
+            </a>
+            <ul class="menu-sub">
+              <li class="menu-item">
+                <a href="{% url 'dashboard:settings_general' %}" class="menu-link"><div data-i18n="General Settings">General Settings</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:settings_store' %}" class="menu-link"><div data-i18n="Store Settings">Store Settings</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:settings_payment' %}" class="menu-link"><div data-i18n="Payment Settings">Payment Settings</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:settings_shipping' %}" class="menu-link"><div data-i18n="Shipping Settings">Shipping Settings</div></a>
+              </li>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:settings_notifications' %}" class="menu-link"><div data-i18n="Notifications">Notifications</div></a>
+              </li>
+            </ul>
+          </li>
+          <!-- Support / Help -->
+          <li class="menu-item">
+            <a href="{% url 'dashboard:support' %}" class="menu-link {% if request.resolver_match.url_name == 'support' %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-support"></i>
+              <div data-i18n="Support / Help">Support / Help</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'logout' %}" class="menu-link">
+              <i class="menu-icon tf-icons bx bx-power-off"></i>
+              <div data-i18n="Logout">Logout</div>
+            </a>
+          </li>
+        </ul>
+      </aside>
+      <!-- / Sidebar -->
+
+      <div class="layout-page">
+        <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme" id="layout-navbar">
+          <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+            <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)"><i class="bx bx-menu bx-sm"></i></a>
+          </div>
+          <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+            <div class="navbar-nav align-items-center">
+              <div class="nav-item d-flex align-items-center">
+                <i class="bx bx-search fs-4 lh-0"></i>
+                <input type="text" class="form-control border-0 shadow-none ps-2" placeholder="Search..." aria-label="Search..." />
+              </div>
+            </div>
+            <ul class="navbar-nav flex-row align-items-center ms-auto">
+              <li class="nav-item me-2">
+                <button type="button" class="btn btn-icon btn-outline-secondary" id="admin-theme-toggle" title="Toggle dark/light">
+                  <i class="bx bx-moon fs-4" id="admin-theme-icon"></i>
+                </button>
+              </li>
+              <li class="nav-item navbar-dropdown dropdown-user dropdown">
+                <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
+                  <div class="avatar avatar-online">
+                    <img src="{% static 'dashboard/sneat/img/avatars/1.png' %}" alt class="w-px-40 h-auto rounded-circle" />
+                  </div>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <a class="dropdown-item" href="#">
+                      <div class="d-flex">
+                        <div class="flex-shrink-0 me-3">
+                          <div class="avatar avatar-online">
+                            <img src="{% static 'dashboard/sneat/img/avatars/1.png' %}" alt class="w-px-40 h-auto rounded-circle" />
+                          </div>
+                        </div>
+                        <div class="flex-grow-1">
+                          <span class="fw-semibold d-block">{% if request.user.is_authenticated %}{{ request.user.full_name|default:request.user.email }}{% else %}Guest{% endif %}</span>
+                          <small class="text-muted">Admin</small>
+                        </div>
+                      </div>
+                    </a>
+                  </li>
+                  <li><div class="dropdown-divider"></div></li>
+                  <li>
+                    <a class="dropdown-item" href="{% url 'logout' %}">
+                      <i class="bx bx-power-off me-2"></i>
+                      <span class="align-middle">Log Out</span>
+                    </a>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </nav>
+
+        <div class="content-wrapper">
+          <div class="container-xxl flex-grow-1 container-p-y">
+            <h4 class="fw-bold py-3 mb-2">{% block header_title %}Dashboard{% endblock %}</h4>
+            {% block content %}{% endblock %}
+          </div>
+
+          <footer class="content-footer footer bg-footer-theme">
+            <div class="container-xxl d-flex flex-wrap justify-content-between py-2 flex-md-row flex-column">
+              <div class="mb-2 mb-md-0">Libaaz Admin &copy;</div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout-overlay layout-menu-toggle"></div>
+  <script src="{% static 'dashboard/sneat/vendor/libs/jquery/jquery.js' %}"></script>
+  <script src="{% static 'dashboard/sneat/vendor/libs/popper/popper.js' %}"></script>
+  <script src="{% static 'dashboard/sneat/vendor/js/bootstrap.js' %}"></script>
+  <script src="{% static 'dashboard/sneat/vendor/libs/perfect-scrollbar/perfect-scrollbar.js' %}"></script>
+  <script src="{% static 'dashboard/sneat/vendor/js/menu.js' %}"></script>
+  <script src="{% static 'dashboard/sneat/js/main.js' %}"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    (function() {
+      var html = document.documentElement;
+      var btn = document.getElementById('admin-theme-toggle');
+      var icon = document.getElementById('admin-theme-icon');
+      var key = 'libaaz_admin_theme';
+      function isDark() { return html.classList.contains('dark-style'); }
+      function setDark(dark) {
+        if (dark) { html.classList.add('dark-style'); html.classList.remove('light-style'); if (icon) { icon.className = 'bx bx-sun fs-4'; } }
+        else { html.classList.remove('dark-style'); html.classList.add('light-style'); if (icon) { icon.className = 'bx bx-moon fs-4'; } }
+        try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (e) {}
+      }
+      var saved = null;
+      try { saved = localStorage.getItem(key); } catch (e) {}
+      if (saved === 'dark') setDark(true); else if (saved === 'light') setDark(false); else { html.classList.add('light-style'); if (icon) icon.className = 'bx bx-moon fs-4'; }
+      if (btn) btn.addEventListener('click', function() { setDark(!isDark()); });
+    })();
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

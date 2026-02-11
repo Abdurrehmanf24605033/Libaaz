@@ -1,236 +1,88 @@
-{% extends "base.html" %} 
+{% extends "base.html" %}
 {% load static %}
 
 {% block content %}
+<main class="main">
+  <section class="breadcrumb">
+    <ul class="breadcrumb__list flex container">
+      <li><a href="{% url 'home' %}" class="breadcrumb__link">Home</a></li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li><span class="breadcrumb__link">Wishlist</span></li>
+    </ul>
+  </section>
 
+  <section class="wishlist section--lg container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+      <h3 class="section__title" style="margin:0;"><span>My</span> Wishlist</h3>
+      <a href="{% url 'store' %}" class="btn btn--sm" style="background:#f1f5f9; color:#475569;">Continue Shopping</a>
+    </div>
 
-
-    <!--=============== MAIN ===============-->
-    <main class="main">
-      <!--=============== BREADCRUMB ===============-->
-      <section class="breadcrumb">
-        <ul class="breadcrumb__list flex container">
-          <li><a href="index.html" class="breadcrumb__link">Home</a></li>
-          <li><span class="breadcrumb__link"></span>></li>
-          <li><span class="breadcrumb__link">Shop</span></li>
-          <li><span class="breadcrumb__link"></span>></li>
-          <li><span class="breadcrumb__link">Wishlist</span></li>
-        </ul>
-      </section>
-
-      <!--=============== WISHLIST ===============-->
-      <section class="wishlist section--lg container">
-        <div class="table__container">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Image</th>
-                <th>Name</th>
-                <th>Price</th>
-                <th>Stock Status</th>
-                <th>Action</th>
-                <th>Rename</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <img
-                    src="./assets//img/product-1-2.jpg"
-                    alt=""
-                    class="table__img"
-                  />
-                </td>
-                <td>
-                  <h3 class="table__title">
-                    J.Crew Mercantile Women's Short-Sleeve
-                  </h3>
-                  <p class="table__description">
-                    Lorem ipsum dolor sit amet consectetur.
-                  </p>
-                </td>
-                <td>
-                  <span class="table__price">$110</span>
-                </td>
-                <td><span class="table__stock">In Stock</span></td>
-                <td><a href="#" class="btn btn--sm">Add to Cart</a></td>
-                <td><i class="fi fi-rs-trash table__trash"></i></td>
-              </tr>
-              <tr>
-                <td>
-                  <img
-                    src="./assets//img/product-7-1.jpg"
-                    alt=""
-                    class="table__img"
-                  />
-                </td>
-                <td>
-                  <h3 class="table__title">Amazon Essentials Women's Tank</h3>
-                  <p class="table__description">
-                    Lorem ipsum dolor sit amet consectetur.
-                  </p>
-                </td>
-                <td>
-                  <span class="table__price">$110</span>
-                </td>
-                <td><span class="table__stock">In Stock</span></td>
-                <td><a href="#" class="btn btn--sm">Add to Cart</a></td>
-                <td><i class="fi fi-rs-trash table__trash"></i></td>
-              </tr>
-              <tr>
-                <td>
-                  <img
-                    src="./assets//img/product-2-1.jpg"
-                    alt=""
-                    class="table__img"
-                  />
-                </td>
-                <td>
-                  <h3 class="table__title">
-                    Amazon Brand - Daily Ritual Women's Jersey
-                  </h3>
-                  <p class="table__description">
-                    Lorem ipsum dolor sit amet consectetur.
-                  </p>
-                </td>
-                <td>
-                  <span class="table__price">$110</span>
-                </td>
-                <td><span class="table__stock">In Stock</span></td>
-                <td><a href="#" class="btn btn--sm">Add to Cart</a></td>
-                <td><i class="fi fi-rs-trash table__trash"></i></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!--=============== NEWSLETTER ===============-->
-      <section class="newsletter section">
-        <div class="newsletter__container container grid">
-          <h3 class="newsletter__title flex">
-            <img
-              src="./assets/img/icon-email.svg"
-              alt=""
-              class="newsletter__icon"
-            />
-            Sign in to Newsletter
-          </h3>
-          <p class="newsletter__description">
-            ...and receive $25 coupon for first shopping.
-          </p>
-          <form action="" class="newsletter__form">
-            <input
-              type="text"
-              placeholder="Enter Your Email"
-              class="newsletter__input"
-            />
-            <button type="submit" class="newsletter__btn">Subscribe</button>
-          </form>
-        </div>
-      </section>
-    </main>
-
-    <!--=============== FOOTER ===============-->
-    <footer class="footer container">
-      <div class="footer__container grid">
-        <div class="footer__content">
-          <a href="index.html" class="footer__logo">
-            <img src="./assets/img/logo.svg" alt="" class="footer__logo-img" />
-          </a>
-          <h4 class="footer__subtitle">Contact</h4>
-          <p class="footer__description">
-            <span>Address:</span> 13 Tlemcen Road, Street 32, Beb-Wahren
-          </p>
-          <p class="footer__description">
-            <span>Phone:</span> +01 2222 365 /(+91) 01 2345 6789
-          </p>
-          <p class="footer__description">
-            <span>Hours:</span> 10:00 - 18:00, Mon - Sat
-          </p>
-          <div class="footer__social">
-            <h4 class="footer__subtitle">Follow Me</h4>
-            <div class="footer__links flex">
-              <a href="#">
-                <img
-                  src="./assets/img/icon-facebook.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-twitter.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-instagram.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-pinterest.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-youtube.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-            </div>
-          </div>
-        </div>
-        <div class="footer__content">
-          <h3 class="footer__title">Address</h3>
-          <ul class="footer__links">
-            <li><a href="#" class="footer__link">About Us</a></li>
-            <li><a href="#" class="footer__link">Delivery Information</a></li>
-            <li><a href="#" class="footer__link">Privacy Policy</a></li>
-            <li><a href="#" class="footer__link">Terms & Conditions</a></li>
-            <li><a href="#" class="footer__link">Contact Us</a></li>
-            <li><a href="#" class="footer__link">Support Center</a></li>
-          </ul>
-        </div>
-        <div class="footer__content">
-          <h3 class="footer__title">My Account</h3>
-          <ul class="footer__links">
-            <li><a href="#" class="footer__link">Sign In</a></li>
-            <li><a href="#" class="footer__link">View Cart</a></li>
-            <li><a href="#" class="footer__link">My Wishlist</a></li>
-            <li><a href="#" class="footer__link">Track My Order</a></li>
-            <li><a href="#" class="footer__link">Help</a></li>
-            <li><a href="#" class="footer__link">Order</a></li>
-          </ul>
-        </div>
-        <div class="footer__content">
-          <h3 class="footer__title">Secured Payed Gateways</h3>
-          <img
-            src="./assets/img/payment-method.png"
-            alt=""
-            class="payment__img"
-          />
-        </div>
+    {% if wishlist_items %}
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; min-width:700px;">
+          <thead>
+            <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+              <th style="text-align:left; padding:1rem; font-weight:600; color:#475569;">Product</th>
+              <th style="text-align:left; padding:1rem; font-weight:600; color:#475569;">Price</th>
+              <th style="text-align:left; padding:1rem; font-weight:600; color:#475569;">Stock</th>
+              <th style="text-align:left; padding:1rem; font-weight:600; color:#475569;">Added</th>
+              <th style="text-align:center; padding:1rem; font-weight:600; color:#475569;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in wishlist_items %}
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:1rem;">
+                <div style="display:flex; align-items:center; gap:1rem;">
+                  <a href="{{ item.product.get_url }}" style="flex-shrink:0;">
+                    <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" style="width:56px; height:56px; object-fit:cover; border-radius:8px;" />
+                  </a>
+                  <div>
+                    <a href="{{ item.product.get_url }}" style="font-weight:600; color:#0f172a; text-decoration:none;">{{ item.product.product_name }}</a>
+                    <p style="margin:0.25rem 0 0; font-size:0.875rem; color:#64748b;">{{ item.product.category.category_name }}</p>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:1rem;">
+                <span style="font-weight:600; color:#149279;">${{ item.product.price }}</span>
+              </td>
+              <td style="padding:1rem;">
+                {% if item.product.stock > 0 and item.product.is_available %}
+                  <span style="color:#16a34a; font-size:0.875rem;">In stock ({{ item.product.stock }})</span>
+                {% else %}
+                  <span style="color:#dc2626; font-size:0.875rem;">Out of stock</span>
+                {% endif %}
+              </td>
+              <td style="padding:1rem; font-size:0.875rem; color:#64748b;">
+                {{ item.created_at|date:"M d, Y" }}
+              </td>
+              <td style="padding:1rem;">
+                <div style="display:flex; align-items:center; justify-content:center; gap:0.5rem; flex-wrap:wrap;">
+                  {% if item.product.stock > 0 and item.product.is_available %}
+                  <a href="{% url 'add_cart' item.product.id %}" class="btn btn--sm" data-ajax-cart="1">Add to Cart</a>
+                  {% else %}
+                  <span class="btn btn--sm" style="opacity:0.6; cursor:not-allowed;">Unavailable</span>
+                  {% endif %}
+                  <a href="{% url 'wishlist_remove' item.product.id %}" style="padding:0.5rem; color:#dc2626;" aria-label="Remove from wishlist" title="Remove">
+                    <i class="fi fi-rs-trash"></i>
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-      <div class="footer__bottom">
-        <p class="copyright">&copy; 2024 Evara. All right reserved</p>
-        <span class="designer">Designer by Crypticalcoder</span>
-      </div>
-    </footer>
-
-    <!--=============== SWIPER JS ===============-->
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-
-    <!--=============== MAIN JS ===============-->
-    <script src={% static 'js/main.js' %}></script>
-  </body>
-</html>
-{%  endblock %}
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:3rem 1.5rem; background:#fff; border:1px dashed #e2e8f0; border-radius:12px;">
+      <div style="font-size:3rem; margin-bottom:1rem; opacity:0.5;">♥</div>
+      <h4 style="margin:0 0 0.5rem; color:#0f172a;">Your wishlist is empty</h4>
+      <p style="margin:0 0 1.5rem; color:#64748b;">Save items you like by clicking the heart on product pages.</p>
+      <a href="{% url 'store' %}" class="btn btn--md">Browse products</a>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

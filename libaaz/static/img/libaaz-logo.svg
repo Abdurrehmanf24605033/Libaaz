@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" width="200" height="48" fill="none">
+  <defs>
+    <linearGradient id="libaazGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1f897c"/>
+      <stop offset="100%" style="stop-color:#158f7a"/>
+    </linearGradient>
+  </defs>
+  <text x="0" y="36" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="32" font-weight="800" letter-spacing="-0.02em" fill="url(#libaazGrad)">LIBAAZ</text>
+</svg>

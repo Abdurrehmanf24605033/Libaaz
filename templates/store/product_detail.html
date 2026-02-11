@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static store_extras %}
 {% block content %}
 
 <!--=============== MAIN ===============-->
@@ -62,6 +62,19 @@
           Brand: <span>{{ single_product.brand|default:"GreatKart" }}</span>
         </p>
 
+        <div class="details__rating flex details__rating--stars" style="align-items:center; gap:0.25rem; margin-bottom:0.5rem;">
+          {% with stars_filled=single_product.averageReview|filled_stars %}
+          {% for i in "12345" %}
+            {% if forloop.counter <= stars_filled %}
+              <i class="fas fa-star star-filled"></i>
+            {% else %}
+              <i class="fas fa-star star-empty"></i>
+            {% endif %}
+          {% endfor %}
+          <span class="rating-count" style="margin-left:0.25rem;">({{ single_product.countReview|default:0 }} reviews)</span>
+          {% endwith %}
+        </div>
+
         <div class="details__price flex">
           <span class="new__price">${{ single_product.price }}</span>
         </div>
@@ -110,9 +123,18 @@
               {% endif %}
             {% endif %}
 
-            <a href=""
-               class="details__action-btn">
-              <i class="fi fi-rs-heart"></i>
+            {% if user.is_authenticated %}
+              <a href="{% url 'wishlist_add' single_product.id %}" class="details__action-btn" title="Add to wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+            {% else %}
+              <a href="{% url 'login' %}?next={{ request.path }}" class="details__action-btn" title="Login to wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+            {% endif %}
+
+            <a href="{% url 'compare_add' single_product.id %}" class="details__action-btn" title="Compare (go to compare page)">
+              <i class="fi fi-rs-shuffle"></i>
             </a>
           </div>
         </form>
@@ -165,12 +187,12 @@
               {{ review.user.first_name }} {{ review.user.last_name }}
             </h4>
 
-            <div class="review__rating">
+            <div class="review__rating review__rating--stars">
               {% for i in "12345" %}
-                {% if forloop.counter <= review.rating %}
-                  <i class="fi fi-rs-star"></i>
+                {% if forloop.counter <= review.rating|filled_stars %}
+                  <i class="fas fa-star star-filled"></i>
                 {% else %}
-                  <i class="fi fi-rs-star empty"></i>
+                  <i class="fas fa-star star-empty"></i>
                 {% endif %}
               {% endfor %}
             </div>
@@ -192,15 +214,22 @@
               class="form grid">
           {% csrf_token %}
 
-          <div class="rate__product">
-            {% for i in "54321" %}
-              <input type="radio" name="rating"
-                     value="{{ i }}" required>
-              <i class="fi fi-rs-star"></i>
+          <label class="form__label">Your rating (1–5 stars)</label>
+          <div class="rate__product rate__product--select">
+            {% for i in "12345" %}
+              <label class="rate__star" title="{{ i }} star{{ i|pluralize }}">
+                <input type="radio" name="rating" value="{{ i }}" required>
+                <i class="fas fa-star"></i>
+              </label>
             {% endfor %}
           </div>
 
-          <textarea name="review"
+          <label class="form__label" for="id_review_subject">Subject (optional)</label>
+          <input type="text" name="subject" id="id_review_subject" class="form__input"
+                 placeholder="e.g. Great product" maxlength="100" />
+
+          <label class="form__label" for="id_review_text">Your review</label>
+          <textarea name="review" id="id_review_text"
                     class="form__input textarea"
                     placeholder="Write your review..."
                     required></textarea>

@@ -1,0 +1,65 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Delivery boys{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Delivery boys</h5>
+    <a href="{% url 'dashboard:delivery_create' %}" class="btn btn-primary">Add delivery boy</a>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Vehicle</th>
+            <th>Status</th>
+            <th>Location</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in delivery_boys %}
+          <tr>
+            <td>
+              {% if b.picture %}
+                <img src="{{ b.picture.url }}" alt="" class="rounded me-2" width="36" height="36" style="object-fit:cover;" />
+              {% else %}
+                <span class="avatar-initial rounded bg-label-secondary me-2"><i class="bx bx-user"></i></span>
+              {% endif %}
+              {{ b.name }}
+            </td>
+            <td>{{ b.phone }}</td>
+            <td>{{ b.vehicle|default:"—" }}</td>
+            <td>
+              {% if b.is_active %}
+                <span class="badge bg-label-{% if b.is_online %}success{% else %}secondary{% endif %}">
+                  {% if b.is_online %}Online{% else %}Offline{% endif %}
+                </span>
+              {% else %}
+                <span class="badge bg-label-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if b.current_lat and b.current_lng %}
+                <small>{{ b.current_lat }}, {{ b.current_lng }}</small>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'dashboard:delivery_edit' b.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <a href="{% url 'dashboard:delivery_delete' b.id %}" class="btn btn-sm btn-outline-danger">Remove</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No delivery boys yet. Add one to get started.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

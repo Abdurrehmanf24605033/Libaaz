@@ -475,7 +475,10 @@
         </button>
     </div>
 
-    <div class="filter-content">
+    <form class="filter-content" id="filtersForm" method="get" action="{% url 'store' %}">
+        {% if request.GET.keyword %}
+        <input type="hidden" name="keyword" value="{{ request.GET.keyword }}">
+        {% endif %}
         <!-- Categories Filter -->
         <div class="filter-section">
             <div class="filter-section-title">
@@ -483,33 +486,14 @@
                 <button class="toggle-section">−</button>
             </div>
             <div class="filter-options">
+                {% for category in filter_categories|default:links %}
                 <div class="filter-option">
-                    <input type="checkbox" id="category-{{ category.id }}" name="category" value="{{ category.id }}" data-category-url="{% url 'store' %}">
-                    <div class="custom-checkbox"></div>
-                    <label for="category-{{ category.id }}">
-                        All Products
-                        <span class="filter-count">
-                            {% if category.product_set %}
-                                {{ category.product_set.count }}
-                            {% else %}
-                               {{ product_count }}
-                            {% endif %}
-                        </span>
-                    </label>
-                </div>
-                
-                {% for category in links %}
-                <div class="filter-option">
-                    <input type="checkbox" id="category-{{ category.id }}" name="category" value="{{ category.id }}" data-category-url="{{ category.get_url }}">
+                    <input type="checkbox" id="category-{{ category.id }}" name="category" value="{{ category.slug }}" {% if category.slug in category_filter %}checked{% endif %}>
                     <div class="custom-checkbox"></div>
                     <label for="category-{{ category.id }}">
                         {{ category.category_name }}
                         <span class="filter-count">
-                            {% if category.product_set %}
-                                {{ category.product_set.count }}
-                            {% else %}
-                                0
-                            {% endif %}
+                            {% if category.product_set %}{{ category.product_set.count }}{% else %}0{% endif %}
                         </span>
                     </label>
                 </div>
@@ -531,11 +515,11 @@
                 <div class="price-inputs">
                     <div class="price-input-container">
                         <i class="fas fa-dollar-sign price-input-icon"></i>
-                        <input type="number" class="price-input" id="minPrice" placeholder="Min" min="0">
+                        <input type="number" class="price-input" id="minPrice" name="min_price" placeholder="Min" min="0" value="{{ min_price|default:'' }}">
                     </div>
                     <div class="price-input-container">
                         <i class="fas fa-dollar-sign price-input-icon"></i>
-                        <input type="number" class="price-input" id="maxPrice" placeholder="Max" min="0">
+                        <input type="number" class="price-input" id="maxPrice" name="max_price" placeholder="Max" min="0" value="{{ max_price|default:'' }}">
                     </div>
                 </div>
                 <div class="price-slider-container">
@@ -545,7 +529,7 @@
             </div>
         </div>
 
-        <!-- Size Filter -->
+        <!-- Size Filter (multiple) -->
         <div class="filter-section">
             <div class="filter-section-title">
                 <span>Size</span>
@@ -553,17 +537,19 @@
             </div>
             <div class="filter-options">
                 <div class="size-options">
-                    <div class="size-option">XS</div>
-                    <div class="size-option">S</div>
-                    <div class="size-option selected">M</div>
-                    <div class="size-option">L</div>
-                    <div class="size-option">XL</div>
-                    <div class="size-option">XXL</div>
+                    {% for size in available_sizes %}
+                    <label class="size-option {% if size in size_filter %}selected{% endif %}" style="cursor:pointer; margin-bottom:0;">
+                        <input type="checkbox" name="size" value="{{ size }}" {% if size in size_filter %}checked{% endif %} style="position:absolute; opacity:0; pointer-events:none;">
+                        {{ size }}
+                    </label>
+                    {% empty %}
+                    <span class="text-muted small">No sizes in catalog</span>
+                    {% endfor %}
                 </div>
             </div>
         </div>
 
-        <!-- Color Filter -->
+        <!-- Color Filter (multiple) -->
         <div class="filter-section">
             <div class="filter-section-title">
                 <span>Color</span>
@@ -571,70 +557,28 @@
             </div>
             <div class="filter-options">
                 <div class="color-options">
-                    <div class="color-option selected" style="background-color: #2c2c2c;" data-color="black"></div>
-                    <div class="color-option" style="background-color: #f8f8f8; border: 1px solid #e0e0e0;" data-color="white"></div>
-                    <div class="color-option" style="background-color: #8d021f;" data-color="burgundy"></div>
-                    <div class="color-option" style="background-color: #0e4d92;" data-color="navy"></div>
-                    <div class="color-option" style="background-color: #5d1917;" data-color="brown"></div>
-                    <div class="color-option" style="background-color: #50c878;" data-color="emerald"></div>
-                    <div class="color-option" style="background-color: #df2935;" data-color="red"></div>
-                    <div class="color-option" style="background-color: #ff81c0;" data-color="pink"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Brand Filter -->
-        <div class="filter-section">
-            <div class="filter-section-title">
-                <span>Brand</span>
-                <button class="toggle-section">−</button>
-            </div>
-            <div class="filter-options">
-                <div class="filter-option">
-                    <input type="checkbox" id="brand-zara" name="brand" value="zara">
-                    <div class="custom-checkbox"></div>
-                    <label for="brand-zara">
-                        Zara
-                        <span class="filter-count">42</span>
+                    {% for color in available_colors %}
+                    <label class="filter-option color-option-wrapper" style="margin-bottom:0;">
+                        <input type="checkbox" name="color" value="{{ color }}" {% if color in color_filter %}checked{% endif %} style="position:absolute; opacity:0;">
+                        <span class="color-option {% if color in color_filter %}selected{% endif %}" data-color="{{ color }}" style="width:28px; height:28px; border-radius:50%; display:inline-block; background:{% if color == 'White' %}#f8f8f8; border:1px solid #e0e0e0;{% elif color == 'Black' %}#2c2c2c;{% elif color == 'Red' %}#df2935;{% elif color == 'Blue' %}#0e4d92;{% elif color == 'Green' %}#50c878;{% elif color == 'Grey' %}#888;{% else %}#5d1917;{% endif %};"></span>
                     </label>
-                </div>
-                <div class="filter-option">
-                    <input type="checkbox" id="brand-hm" name="brand" value="hm">
-                    <div class="custom-checkbox"></div>
-                    <label for="brand-hm">
-                        H&M
-                        <span class="filter-count">38</span>
-                    </label>
-                </div>
-                <div class="filter-option">
-                    <input type="checkbox" id="brand-everlane" name="brand" value="everlane">
-                    <div class="custom-checkbox"></div>
-                    <label for="brand-everlane">
-                        Everlane
-                        <span class="filter-count">24</span>
-                    </label>
-                </div>
-                <div class="filter-option">
-                    <input type="checkbox" id="brand-aritzia" name="brand" value="aritzia">
-                    <div class="custom-checkbox"></div>
-                    <label for="brand-aritzia">
-                        Aritzia
-                        <span class="filter-count">19</span>
-                    </label>
+                    {% empty %}
+                    <span class="text-muted small">No colors in catalog</span>
+                    {% endfor %}
                 </div>
             </div>
         </div>
 
         <!-- Filter Actions -->
         <div class="filter-actions">
-            <button class="clear-filters" id="clearFilters">
+            <a class="clear-filters" id="clearFilters" href="{% url 'store' %}" style="text-decoration:none;">
                 <i class="fas fa-times"></i> Clear
-            </button>
-            <button class="apply-filters" id="applyFilters">
+            </a>
+            <button class="apply-filters" id="applyFilters" type="submit">
                 <i class="fas fa-check"></i> Apply
             </button>
         </div>
-    </div>
+    </form>
 </div>
 
 <script>
@@ -669,39 +613,10 @@
             });
         }
 
-        // Apply filters and close sidebar
+        // Apply filters: just submit the form (store supports keyword/category/min/max)
         if (applyFiltersBtn) {
             applyFiltersBtn.addEventListener('click', function() {
-                // Collect selected categories
-                const selectedCategories = Array.from(document.querySelectorAll('input[name="category"]:checked'));
-                
-                if (selectedCategories.length > 0) {
-                    // If categories are selected, navigate to the first selected category's URL
-                    const firstCategoryUrl = selectedCategories[0].getAttribute('data-category-url');
-                    window.location.href = firstCategoryUrl;
-                } else {
-                    // Collect other filter data for multiple filtering (if you want to implement it later)
-                    const selectedBrands = Array.from(document.querySelectorAll('input[name="brand"]:checked'))
-                        .map(checkbox => checkbox.value);
-                    
-                    const selectedColor = document.querySelector('.color-option.selected')?.dataset.color;
-                    const selectedSize = document.querySelector('.size-option.selected')?.textContent;
-                    
-                    const minPrice = document.getElementById('minPrice')?.value || 0;
-                    const maxPrice = document.getElementById('maxPrice')?.value || document.getElementById('priceRange')?.max || 500;
-                    
-                    console.log('Applied Filters:', {
-                        brands: selectedBrands,
-                        color: selectedColor,
-                        size: selectedSize,
-                        priceRange: { min: minPrice, max: maxPrice }
-                    });
-                    
-                    // Show a message that no category was selected
-                    alert('Please select at least one category to filter products.');
-                }
-                
-                // Close the sidebar after applying filters
+                // close sidebar after submit
                 filterSidebar.classList.remove('active');
                 overlay.classList.remove('active');
             });
@@ -751,21 +666,26 @@
             });
         }
 
-        // Color selection
-        const colorOptions = document.querySelectorAll('.color-option');
-        colorOptions.forEach(color => {
-            color.addEventListener('click', function() {
-                colorOptions.forEach(c => c.classList.remove('selected'));
-                this.classList.add('selected');
+        // Color selection (multiple): toggle checkbox and selected class
+        document.querySelectorAll('.color-option-wrapper').forEach(function(wrap) {
+            wrap.addEventListener('click', function(e) {
+                var cb = this.querySelector('input[name="color"]');
+                var span = this.querySelector('.color-option');
+                if (cb && span) {
+                    cb.checked = !cb.checked;
+                    span.classList.toggle('selected', cb.checked);
+                }
             });
         });
 
-        // Size selection
-        const sizeOptions = document.querySelectorAll('.size-option');
-        sizeOptions.forEach(size => {
-            size.addEventListener('click', function() {
-                sizeOptions.forEach(s => s.classList.remove('selected'));
-                this.classList.add('selected');
+        // Size selection (multiple): toggle checkbox and selected class
+        document.querySelectorAll('.size-options .size-option').forEach(function(lab) {
+            lab.addEventListener('click', function(e) {
+                var cb = this.querySelector('input[name="size"]');
+                if (cb) {
+                    cb.checked = !cb.checked;
+                    this.classList.toggle('selected', cb.checked);
+                }
             });
         });
 
@@ -786,43 +706,16 @@
                 if (minPriceInput) minPriceInput.value = '';
                 if (maxPriceInput) maxPriceInput.value = '';
                 
-                // Reset colors and sizes
-                colorOptions.forEach((color, index) => {
-                    color.classList.remove('selected');
-                    if (index === 0) color.classList.add('selected');
+                // Reset colors and sizes (multiple selection)
+                document.querySelectorAll('.color-option-wrapper input[name="color"]').forEach(function(cb) {
+                    cb.checked = false;
                 });
-                
-                sizeOptions.forEach((size, index) => {
-                    size.classList.remove('selected');
-                    if (index === 2) size.classList.add('selected');
+                document.querySelectorAll('.color-option').forEach(function(s) { s.classList.remove('selected'); });
+                document.querySelectorAll('.size-options input[name="size"]').forEach(function(cb) {
+                    cb.checked = false;
                 });
-                
-                // Show confirmation message
-                alert('All filters have been cleared!');
+                document.querySelectorAll('.size-options .size-option').forEach(function(s) { s.classList.remove('selected'); });
             });
         }
-
-        // Add click event to category checkboxes for immediate filtering
-        const categoryCheckboxes = document.querySelectorAll('input[name="category"]');
-        categoryCheckboxes.forEach(checkbox => {
-            checkbox.addEventListener('change', function() {
-                // If this checkbox is checked, uncheck all others (single selection)
-                if (this.checked) {
-                    categoryCheckboxes.forEach(cb => {
-                        if (cb !== this) {
-                            cb.checked = false;
-                        }
-                    });
-                    
-                    // Navigate immediately to the selected category
-                    const categoryUrl = this.getAttribute('data-category-url');
-                    window.location.href = categoryUrl;
-                    
-                    // Close the sidebar
-                    filterSidebar.classList.remove('active');
-                    overlay.classList.remove('active');
-                }
-            });
-        });
     });
 </script>

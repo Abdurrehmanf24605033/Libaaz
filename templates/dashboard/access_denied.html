@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<main class="main">
+  <div style="max-width: 600px; margin: 100px auto; text-align: center; padding: 40px;">
+    <h1 style="font-size: 48px; color: #ef4444; margin-bottom: 16px;">403</h1>
+    <h2 style="font-size: 24px; color: #374151; margin-bottom: 16px;">Access Denied</h2>
+    <p style="color: #6b7280; margin-bottom: 24px;">
+      You don't have permission to access the admin dashboard. Only administrators can view this page.
+    </p>
+    <a href="{% url 'home' %}" class="btn-dashboard btn-primary">Go to Home</a>
+  </div>
+</main>
+{% endblock %}

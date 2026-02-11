@@ -1,0 +1,58 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Payment Settings{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" name="stripe_enabled" value="1" id="stripe" {% if stripe_enabled == '1' %}checked{% endif %} />
+          <label class="form-check-label" for="stripe">Stripe enabled</label>
+        </div>
+      </div>
+      <div class="mb-3">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" name="paypal_enabled" value="1" id="paypal" {% if paypal_enabled == '1' %}checked{% endif %} />
+          <label class="form-check-label" for="paypal">PayPal enabled</label>
+        </div>
+      </div>
+      <div class="mb-3">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" name="cod_enabled" value="1" id="cod" {% if cod_enabled == '1' %}checked{% endif %} />
+          <label class="form-check-label" for="cod">Cash on delivery (COD) enabled</label>
+        </div>
+      </div>
+      <hr class="my-4" />
+      <h6 class="mb-2">Payment redirect URLs (leave blank to use demo complete on site)</h6>
+      <div class="mb-3">
+        <label class="form-label">PayPal redirect URL</label>
+        <input type="url" name="paypal_redirect_url" class="form-control" value="{{ paypal_redirect_url }}" placeholder="https://www.paypal.com/..." />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">EasyPaisa redirect URL</label>
+        <input type="url" name="easy_paisa_redirect_url" class="form-control" value="{{ easy_paisa_redirect_url }}" placeholder="https://easypay.easypaisa.com.pk/..." />
+      </div>
+      <hr class="my-4" />
+      <h6 class="mb-2">Direct bank transfer details</h6>
+      <div class="mb-3">
+        <label class="form-label">Bank name</label>
+        <input type="text" name="bank_name" class="form-control" value="{{ bank_name }}" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Account number</label>
+        <input type="text" name="bank_account" class="form-control" value="{{ bank_account }}" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">IBAN / Sort code</label>
+        <input type="text" name="bank_iban" class="form-control" value="{{ bank_iban }}" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Instructions</label>
+        <input type="text" name="bank_instructions" class="form-control" value="{{ bank_instructions }}" />
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

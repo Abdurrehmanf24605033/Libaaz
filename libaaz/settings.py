@@ -18,12 +18,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config('SECRET_KEY', default='unsafe-secret-key-for-dev')
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = ['*']
+_allowed_hosts_raw = config("ALLOWED_HOSTS", default="", cast=str)
+ALLOWED_HOSTS = [s.strip() for s in _allowed_hosts_raw.split(",") if s.strip()]
+
+# Optional: for checkout address picker (Google Maps / Places)
+GOOGLE_MAPS_API_KEY = config("GOOGLE_MAPS_API_KEY", default="", cast=str)
+
+# Safe dev defaults even if ALLOWED_HOSTS is empty
+if DEBUG:
+    for _h in ("localhost", "127.0.0.1", "[::1]", "testserver", "10.0.2.2", "192.168.0.101"):
+        if _h not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_h)
 
 
 # APPLICATION DEFINITION
 INSTALLED_APPS = [
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -36,15 +45,21 @@ INSTALLED_APPS = [
     'store',
     'carts',
     'orders',
+    'core',
+    'dashboard',
+    'api',
+    'payments',
 
     # third-party
-    'admin_honeypot',
+    'corsheaders',
+    'rest_framework',
     'storages',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -57,6 +72,8 @@ SESSION_EXPIRE_SECONDS = 3600
 SESSION_EXPIRE_AFTER_LAST_ACTIVITY = True
 SESSION_TIMEOUT_REDIRECT = 'accounts/login'
 
+# CORS: allow mobile app (Expo) and other clients to call the API
+CORS_ALLOW_ALL_ORIGINS = True  # dev only; set CORS_ALLOWED_ORIGINS in production
 
 ROOT_URLCONF = 'libaaz.urls'
 
@@ -73,6 +90,9 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'category.context_processors.menu_links',
                 'carts.context_processors.counter',
+                'store.context_processors.wishlist_counter',
+                'store.context_processors.compare_counter',
+                'core.context_processors.store_map',
             ],
         },
     },
@@ -153,3 +173,38 @@ EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@libaaz.com')
+
+
+# STRIPE PAYMENT (Sprint 5)
+STRIPE_PUBLIC_KEY = config('STRIPE_PUBLIC_KEY', default='')
+STRIPE_SECRET_KEY = config('STRIPE_SECRET_KEY', default='')
+STRIPE_WEBHOOK_SECRET = config('STRIPE_WEBHOOK_SECRET', default='')
+
+
+# DRF / AUTH (Sprint 1)
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.AllowAny",
+    ),
+}
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+# SECURITY SETTINGS (Sprint 9)
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'# CACHING (Sprint 9)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    }
+}# RATE LIMITING (Sprint 9)
+RATELIMIT_ENABLE = True
+RATELIMIT_USE_CACHE = 'default'

@@ -1,0 +1,45 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Categories{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Categories</h5>
+    <a href="{% url 'dashboard:category_create' %}" class="btn btn-sm btn-primary">
+      <i class="fas fa-plus me-1"></i> Add Category
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Slug</th>
+            <th>Description</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for category in categories %}
+          <tr>
+            <td><strong>{{ category.category_name }}</strong></td>
+            <td>{{ category.slug }}</td>
+            <td>{{ category.description|default:"-" }}</td>
+            <td>
+              <a href="{% url 'dashboard:category_edit' category.id %}" class="btn btn-sm btn-primary me-1">Edit</a>
+              <a href="{% url 'dashboard:category_delete' category.id %}" class="btn btn-sm btn-outline-danger">Delete</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="text-center py-4 text-muted">No categories found</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
+

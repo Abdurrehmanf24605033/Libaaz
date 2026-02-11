@@ -13,28 +13,126 @@ from orders.models import OrderProduct
 
 
 def store(request, category_slug=None):
-    categories = None
-    products = None
+    from .models import Variation
 
-    if category_slug != None:
+    categories = None
+    products = Product.objects.filter(is_available=True).select_related("category").order_by("id")
+
+    # Category via URL: /store/category/<slug>/
+    if category_slug is not None:
         categories = get_object_or_404(Category, slug=category_slug)
-        products = Product.objects.filter(category=categories, is_available=True)
-        paginator = Paginator(products, 1)
-        page = request.GET.get('page')
-        paged_products = paginator.get_page(page)
-        product_count = products.count()
+        products = products.filter(category=categories)
+
+    # Category via query params (multiple)
+    category_list = request.GET.getlist("category")
+    if category_list:
+        products = products.filter(category__slug__in=category_list)
+
+    # Keyword search
+    keyword = request.GET.get("keyword", "").strip()
+    if keyword:
+        products = products.filter(
+            Q(product_name__icontains=keyword)
+            | Q(description__icontains=keyword)
+            | Q(category__category_name__icontains=keyword)
+        )
+
+    # Price range
+    min_price = request.GET.get("min_price")
+    max_price = request.GET.get("max_price")
+    try:
+        if min_price:
+            products = products.filter(price__gte=int(min_price))
+        if max_price:
+            products = products.filter(price__lte=int(max_price))
+    except (TypeError, ValueError):
+        pass
+
+    # Color filter (multiple) - from Variation
+    color_list = request.GET.getlist("color")
+    if color_list:
+        products = products.filter(
+            variation__variation_category="color",
+            variation__variation_value__in=color_list,
+            variation__is_active=True,
+        ).distinct()
+
+    # Size filter (multiple) - from Variation
+    size_list = request.GET.getlist("size")
+    if size_list:
+        products = products.filter(
+            variation__variation_category="size",
+            variation__variation_value__in=size_list,
+            variation__is_active=True,
+        ).distinct()
+
+    per_page_options = [8, 10, 12, 24]
+    try:
+        per_page = int(request.GET.get("per_page", 12))
+        if per_page not in per_page_options:
+            per_page = 12
+    except (TypeError, ValueError):
+        per_page = 12
+    paginator = Paginator(products, per_page)
+    page = request.GET.get("page")
+    paged_products = paginator.get_page(page)
+    product_count = products.count()
+
+    # Query string for pagination links (preserve filters, exclude page and per_page)
+    get_copy = request.GET.copy()
+    if "page" in get_copy:
+        get_copy.pop("page")
+    if "per_page" in get_copy:
+        get_copy.pop("per_page")
+    pagination_query_string = get_copy.urlencode()
+
+    # Page numbers to display (max 5–7 around current)
+    num_pages = paginator.num_pages
+    current = paged_products.number
+    if num_pages <= 7:
+        paginator_display_pages = list(range(1, num_pages + 1))
     else:
-        products = Product.objects.all().filter(is_available=True).order_by('id')
-        paginator = Paginator(products, 3)
-        page = request.GET.get('page')
-        paged_products = paginator.get_page(page)
-        product_count = products.count()
+        low = max(1, current - 2)
+        high = min(num_pages, current + 2)
+        if low <= 2:
+            high = min(num_pages, 5)
+        if high >= num_pages - 1:
+            low = max(1, num_pages - 4)
+        paginator_display_pages = list(range(low, high + 1))
+
+    # Available colors and sizes for filter sidebar (from DB)
+    available_colors = list(
+        Variation.objects.filter(variation_category="color", is_active=True)
+        .values_list("variation_value", flat=True)
+        .distinct()
+    )
+    available_sizes = list(
+        Variation.objects.filter(variation_category="size", is_active=True)
+        .values_list("variation_value", flat=True)
+        .distinct()
+    )
+    if not available_colors:
+        available_colors = ["Black", "White", "Red", "Blue", "Green", "Grey"]
+    if not available_sizes:
+        available_sizes = ["XS", "S", "M", "L", "XL", "XXL"]
 
     context = {
-        'products': paged_products,
-        'product_count': product_count,
+        "products": paged_products,
+        "product_count": product_count,
+        "keyword": keyword,
+        "min_price": min_price or "",
+        "max_price": max_price or "",
+        "category_filter": category_list,
+        "color_filter": color_list,
+        "size_filter": size_list,
+        "available_colors": available_colors,
+        "available_sizes": available_sizes,
+        "pagination_query_string": pagination_query_string,
+        "per_page": per_page,
+        "per_page_options": per_page_options,
+        "paginator_display_pages": paginator_display_pages,
     }
-    return render(request, 'store/store.html', context)
+    return render(request, "store/store.html", context)
 
 
 def product_detail(request, category_slug, product_slug):
@@ -69,37 +167,50 @@ def product_detail(request, category_slug, product_slug):
 
 
 def search(request):
-    if 'keyword' in request.GET:
-        keyword = request.GET['keyword']
-        if keyword:
-            products = Product.objects.order_by('-created_date').filter(Q(description__icontains=keyword) | Q(product_name__icontains=keyword))
-            product_count = products.count()
-    context = {
-        'products': products,
-        'product_count': product_count,
-    }
-    return render(request, 'store/store.html', context)
+    # Search uses the same logic as store() (keyword/category/price)
+    return store(request, category_slug=None)
 
 
 def submit_review(request, product_id):
-    url = request.META.get('HTTP_REFERER')
+    if not request.user.is_authenticated:
+        messages.error(request, 'Please log in to submit a review.')
+        return redirect('login')
+    product = get_object_or_404(Product, id=product_id)
+    product_url = product.get_url()
+    url = request.META.get('HTTP_REFERER') or request.build_absolute_uri(product_url)
     if request.method == 'POST':
+        rating_val = request.POST.get('rating')
+        review_text = request.POST.get('review', '').strip()
         try:
-            reviews = ReviewRating.objects.get(user__id=request.user.id, product__id=product_id)
-            form = ReviewForm(request.POST, instance=reviews)
-            form.save()
+            rating_float = float(rating_val) if rating_val else 0.0
+        except (TypeError, ValueError):
+            rating_float = 0.0
+        if rating_float < 1 or rating_float > 5 or not review_text:
+            messages.error(request, 'Please provide a rating (1–5) and review text.')
+            return redirect(product_url)
+        try:
+            reviews = ReviewRating.objects.get(user=request.user, product_id=product_id)
+            reviews.rating = rating_float
+            reviews.review = review_text
+            reviews.subject = request.POST.get('subject', '') or reviews.subject or 'Review'
+            reviews.save()
             messages.success(request, 'Thank you! Your review has been updated.')
-            return redirect(url)
+            return redirect(product_url)
         except ReviewRating.DoesNotExist:
-            form = ReviewForm(request.POST)
-            if form.is_valid():
-                data = ReviewRating()
-                data.subject = form.cleaned_data['subject']
-                data.rating = form.cleaned_data['rating']
-                data.review = form.cleaned_data['review']
-                data.ip = request.META.get('REMOTE_ADDR')
-                data.product_id = product_id
-                data.user_id = request.user.id
-                data.save()
-                messages.success(request, 'Thank you! Your review has been submitted.')
-                return redirect(url)
+            rating_val = request.POST.get('rating')
+            review_text = request.POST.get('review', '').strip()
+            try:
+                rating_float = float(rating_val) if rating_val else 0.0
+            except (TypeError, ValueError):
+                rating_float = 0.0
+            data = ReviewRating()
+            data.subject = request.POST.get('subject', '') or 'Review'
+            data.rating = rating_float
+            data.review = review_text
+            data.ip = request.META.get('REMOTE_ADDR', '')[:20]
+            data.product_id = product_id
+            data.user_id = request.user.id
+            data.save()
+            messages.success(request, 'Thank you! Your review has been submitted.')
+            return redirect(product_url)
+            

@@ -1,320 +1,105 @@
-{% extends "base.html" %} 
-{% load static %}
+{% extends "base.html" %}
+{% load static store_extras %}
 
 {% block content %}
+<main class="main">
+  <section class="breadcrumb">
+    <ul class="breadcrumb__list flex container">
+      <li><a href="{% url 'home' %}" class="breadcrumb__link">Home</a></li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li><span class="breadcrumb__link">Compare</span></li>
+    </ul>
+  </section>
 
+  <section class="compare container section--lg">
+    <div class="compare__header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+      <h3 class="section__title" style="margin:0;"><span>Compare</span> Products</h3>
+      <div style="display:flex; gap:0.75rem;">
+        <a href="{% url 'store' %}" class="btn btn--sm" style="background:#f1f5f9; color:#475569;">Continue Shopping</a>
+        {% if compare_products %}
+        <a href="{% url 'compare_clear' %}" class="btn btn--sm" style="background:#1f897c; color:#fff;">Clear all</a>
+        {% endif %}
+      </div>
+    </div>
 
-    <!--=============== MAIN ===============-->
-    <main class="main">
-      <!--=============== BREADCRUMB ===============-->
-      <section class="breadcrumb">
-        <ul class="breadcrumb__list flex container">
-          <li><a href="index.html" class="breadcrumb__link">Home</a></li>
-          <li><span class="breadcrumb__link">></span></li>
-          <li><span class="breadcrumb__link">Shop</span></li>
-          <li><span class="breadcrumb__link">></span></li>
-          <li><span class="breadcrumb__link">Compare</span></li>
-        </ul>
-      </section>
-
-      <!--=============== COMPARE ===============-->
-      <section class="compare container section--lg">
-        <table class="compare__table">
-          <tr>
-            <th>Image</th>
-            <td>
-              <img
-                src="./assets/img/product-2-1.jpg"
-                alt=""
-                class="compare__img"
-              />
-            </td>
-            <td>
-              <img
-                src="./assets/img/product-4-1.jpg"
-                alt=""
-                class="compare__img"
-              />
-            </td>
-            <td>
-              <img
-                src="./assets/img/product-7-1.jpg"
-                alt=""
-                class="compare__img"
-              />
-            </td>
-          </tr>
-          <tr>
-            <th>Name</th>
-            <td><h3 class="table__title">Plain Striola Shirts</h3></td>
-            <td><h3 class="table__title">Chen Cardigan</h3></td>
-            <td><h3 class="table__title">Henley Shirt</h3></td>
-          </tr>
-          <tr>
-            <th>Price</th>
-            <td><span class="table__price">$35</span></td>
-            <td><span class="table__price">$67</span></td>
-            <td><span class="table__price">$24</span></td>
-          </tr>
-          <tr>
-            <th>Description</th>
-            <td>
-              <p>
-                Lorem ipsum dolor sit amet consectetur adipisicing elit. Omnis
-                perferendis nam, fuga reiciendis libero doloremque distinctio.
-              </p>
-            </td>
-            <td>
-              <p>
-                Lorem ipsum dolor sit amet consectetur adipisicing elit. Omnis
-                perferendis nam, fuga reiciendis libero doloremque distinctio.
-              </p>
-            </td>
-            <td>
-              <p>
-                Lorem ipsum dolor sit amet consectetur adipisicing elit. Omnis
-                perferendis nam, fuga reiciendis libero doloremque distinctio.
-              </p>
-            </td>
-          </tr>
-          <tr>
-            <th>Colors</th>
-            <td>
-              <ul class="color__list compare__colors">
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(37, 100%, 65%)"
-                  ></a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(353, 100%, 65%)"
-                  ></a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(49, 100%, 60%)"
-                  ></a>
-                </li>
-              </ul>
-            </td>
-            <td>
-              <ul class="color__list compare__colors">
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(37, 100%, 65%)"
-                  ></a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(353, 100%, 65%)"
-                  ></a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(49, 100%, 60%)"
-                  ></a>
-                </li>
-              </ul>
-            </td>
-            <td>
-              <ul class="color__list compare__colors">
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(37, 100%, 65%)"
-                  ></a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(353, 100%, 65%)"
-                  ></a>
-                </li>
-                <li>
-                  <a
-                    href="#"
-                    class="color__link"
-                    style="background-color: hsl(49, 100%, 60%)"
-                  ></a>
-                </li>
-              </ul>
-            </td>
-          </tr>
-          <tr>
-            <th>Stock</th>
-            <td><span class="table__stock">Out of stock</span></td>
-            <td><span class="table__stock">Out of stock</span></td>
-            <td><span class="table__stock">Out of stock</span></td>
-          </tr>
-          <tr>
-            <th>Weight</th>
-            <td><span class="table__weight">150 gram</span></td>
-            <td><span class="table__weight">150 gram</span></td>
-            <td><span class="table__weight">150 gram</span></td>
-          </tr>
-          <tr>
-            <th>Dimensions</th>
-            <td><span class="table__dimension">N/A</span></td>
-            <td><span class="table__dimension">N/A</span></td>
-            <td><span class="table__dimension">N/A</span></td>
-          </tr>
-          <tr>
-            <th>Buy</th>
-            <td><a href="#" class="btn btm--sm">Add to Cart</a></td>
-            <td><a href="#" class="btn btm--sm">Add to Cart</a></td>
-            <td><a href="#" class="btn btm--sm">Add to Cart</a></td>
-          </tr>
-          <tr>
-            <th>Remove</th>
-            <td><i class="fi fi-rs-trash table__trash"></i></td>
-            <td><i class="fi fi-rs-trash table__trash"></i></td>
-            <td><i class="fi fi-rs-trash table__trash"></i></td>
-          </tr>
-        </table>
-      </section>
-
-      <!--=============== NEWSLETTER ===============-->
-      <section class="newsletter section">
-        <div class="newsletter__container container grid">
-          <h3 class="newsletter__title flex">
-            <img
-              src="./assets/img/icon-email.svg"
-              alt=""
-              class="newsletter__icon"
-            />
-            Sign in to Newsletter
-          </h3>
-          <p class="newsletter__description">
-            ...and receive $25 coupon for first shopping.
-          </p>
-          <form action="" class="newsletter__form">
-            <input
-              type="text"
-              placeholder="Enter Your Email"
-              class="newsletter__input"
-            />
-            <button type="submit" class="newsletter__btn">Subscribe</button>
-          </form>
-        </div>
-      </section>
-    </main>
-
-    <!--=============== FOOTER ===============-->
-    <footer class="footer container">
-      <div class="footer__container grid">
-        <div class="footer__content">
-          <a href="index.html" class="footer__logo">
-            <img src="./assets/img/logo.svg" alt="" class="footer__logo-img" />
+    {% if compare_products %}
+    <div class="products__container grid">
+      {% for p in compare_products %}
+      <div class="product__item">
+        <div class="product__banner">
+          <a href="{{ p.get_url }}" class="product__images">
+            <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="product__img default" />
+            <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="product__img hover" />
           </a>
-          <h4 class="footer__subtitle">Contact</h4>
-          <p class="footer__description">
-            <span>Address:</span> 13 Tlemcen Road, Street 32, Beb-Wahren
-          </p>
-          <p class="footer__description">
-            <span>Phone:</span> +01 2222 365 /(+91) 01 2345 6789
-          </p>
-          <p class="footer__description">
-            <span>Hours:</span> 10:00 - 18:00, Mon - Sat
-          </p>
-          <div class="footer__social">
-            <h4 class="footer__subtitle">Follow Me</h4>
-            <div class="footer__links flex">
-              <a href="#">
-                <img
-                  src="./assets/img/icon-facebook.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-twitter.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-instagram.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-pinterest.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-              <a href="#">
-                <img
-                  src="./assets/img/icon-youtube.svg"
-                  alt=""
-                  class="footer__social-icon"
-                />
-              </a>
-            </div>
+          <div class="product__actions">
+            <a href="{{ p.get_url }}" class="action__btn" aria-label="Quick View">
+              <i class="fi fi-rs-eye"></i>
+            </a>
+            {% if user.is_authenticated %}
+            <a href="{% url 'wishlist_add' p.id %}" class="action__btn" aria-label="Add to Wishlist">
+              <i class="fi fi-rs-heart"></i>
+            </a>
+            {% endif %}
+            <a href="{% url 'compare_remove' p.id %}" class="action__btn" aria-label="Remove from compare" title="Remove from compare">
+              <i class="fi fi-rs-shuffle"></i>
+            </a>
           </div>
+          {% if not p.is_available %}
+          <div class="product__badge light-red">Sold Out</div>
+          {% elif p.stock <= 10 %}
+          <div class="product__badge light-orange">Low Stock</div>
+          {% else %}
+          <div class="product__badge light-green">In Compare</div>
+          {% endif %}
         </div>
-        <div class="footer__content">
-          <h3 class="footer__title">Address</h3>
-          <ul class="footer__links">
-            <li><a href="#" class="footer__link">About Us</a></li>
-            <li><a href="#" class="footer__link">Delivery Information</a></li>
-            <li><a href="#" class="footer__link">Privacy Policy</a></li>
-            <li><a href="#" class="footer__link">Terms & Conditions</a></li>
-            <li><a href="#" class="footer__link">Contact Us</a></li>
-            <li><a href="#" class="footer__link">Support Center</a></li>
-          </ul>
-        </div>
-        <div class="footer__content">
-          <h3 class="footer__title">My Account</h3>
-          <ul class="footer__links">
-            <li><a href="#" class="footer__link">Sign In</a></li>
-            <li><a href="#" class="footer__link">View Cart</a></li>
-            <li><a href="#" class="footer__link">My Wishlist</a></li>
-            <li><a href="#" class="footer__link">Track My Order</a></li>
-            <li><a href="#" class="footer__link">Help</a></li>
-            <li><a href="#" class="footer__link">Order</a></li>
-          </ul>
-        </div>
-        <div class="footer__content">
-          <h3 class="footer__title">Secured Payed Gateways</h3>
-          <img
-            src="./assets/img/payment-method.png"
-            alt=""
-            class="payment__img"
-          />
+        <div class="product__content">
+          <span class="product__category">{{ p.category.category_name }}</span>
+          <a href="{{ p.get_url }}">
+            <h3 class="product__title">{{ p.product_name }}</h3>
+          </a>
+          <div class="product__rating">
+            {% with stars_filled=p.averageReview|filled_stars %}
+              {% for i in "12345" %}
+                {% if forloop.counter <= stars_filled %}
+                  <i class="fi fi-rs-star"></i>
+                {% else %}
+                  <i class="fi fi-rs-star empty"></i>
+                {% endif %}
+              {% endfor %}
+              <span class="rating-count">({{ p.countReview|default:0 }})</span>
+            {% endwith %}
+          </div>
+          <div class="product__price flex">
+            <span class="new__price">${{ p.price }}</span>
+          </div>
+          <p class="product__stock" style="margin:0 0 0.5rem; font-size:var(--small-font-size); color:var(--text-color-light);">
+            {% if p.stock > 0 and p.is_available %}
+              <span style="color:var(--first-color);">Stock: {{ p.stock }}</span>
+            {% else %}
+              <span style="color:#dc2626;">Out of stock</span>
+            {% endif %}
+          </p>
+          {% if p.stock <= 0 or not p.is_available %}
+          <a href="#" class="action__btn cart__btn" style="background-color:#dc3545" aria-label="Out of Stock">
+            <i class="fi fi-rs-ban"></i>
+          </a>
+          {% else %}
+          <a href="{% url 'add_cart' p.id %}" class="action__btn cart__btn" data-ajax-cart="1" aria-label="Add To Cart">
+            <i class="fi fi-rs-shopping-bag-add"></i>
+          </a>
+          {% endif %}
         </div>
       </div>
-      <div class="footer__bottom">
-        <p class="copyright">&copy; 2024 Evara. All right reserved</p>
-        <span class="designer">Designer by Crypticalcoder</span>
-      </div>
-    </footer>
-
-    <!--=============== SWIPER JS ===============-->
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-
-    <!--=============== MAIN JS ===============-->
-    <script src={% static 'js/main.js' %}></script>
-  </body>
-</html>
-
-{%  endblock %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="compare__empty" style="text-align:center; padding:3rem 1.5rem; background:#fff; border:1px dashed #e2e8f0; border-radius:16px;">
+      <div style="font-size:3rem; margin-bottom:1rem; opacity:0.5;">⇄</div>
+      <h4 style="margin:0 0 0.5rem; color:#0f172a;">Your compare list is empty</h4>
+      <p style="margin:0 0 1.5rem; color:#64748b;">Add products from the store to compare them side by side.</p>
+      <a href="{% url 'store' %}" class="btn btn--md">Browse Store</a>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

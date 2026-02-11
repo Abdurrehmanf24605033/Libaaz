@@ -1,185 +1,463 @@
-{% extends "base.html" %} 
+{% extends "base.html" %}
 {% load static %}
 
 {% block content %}
+<main class="main">
+  <section class="breadcrumb">
+    <ul class="breadcrumb__list flex container">
+      <li><a href="/" class="breadcrumb__link">Home</a></li>
+      <li><span class="breadcrumb__link">></span></li>
+      <li><span class="breadcrumb__link">Checkout</span></li>
+    </ul>
+  </section>
 
-    <!--=============== MAIN ===============-->
-    <main class="main">
-      <!--=============== BREADCRUMB ===============-->
-      <section class="breadcrumb">
-        <ul class="breadcrumb__list flex container">
-          <li><a href="index.html" class="breadcrumb__link">Home</a></li>
-          <li><span class="breadcrumb__link">></span></li>
-          <li><span class="breadcrumb__link">Shop</span></li>
-          <li><span class="breadcrumb__link">></span></li>
-          <li><span class="breadcrumb__link">Checkout</span></li>
-        </ul>
-      </section>
+  <section class="checkout section--lg">
+    <div class="checkout__container container grid">
+      <div class="checkout__group">
+        <h3 class="section__title">Checkout</h3>
+        <form method="POST" action="{% url 'place_order' %}" id="checkout-form" class="checkout-form-vertical">
+          {% csrf_token %}
 
-      <!--=============== CHECKOUT ===============-->
-      <section class="checkout section--lg">
-        <div class="checkout__container container grid">
-          <div class="checkout__group">
-            <h3 class="section__title">Billing Details</h3>
-            <form class="form grid">
-              <input type="text" placeholder="Name" class="form__input" />
-              <input type="text" placeholder="Address" class="form__input" />
-              <input type="text" placeholder="City" class="form__input" />
-              <input type="text" placeholder="Country" class="form__input" />
-              <input type="text" placeholder="Postcode" class="form__input" />
-              <input type="text" placeholder="Phone" class="form__input" />
-              <input type="email" placeholder="Email" class="form__input" />
-              <h3 class="checkout__title">Additional Information</h3>
-              <textarea
-                name=""
-                placeholder="order note"
-                class="form__input textarea"
-              ></textarea>
-            </form>
+          {% if form.errors %}
+          <div class="form-block" style="padding:0.75rem; background:#fef2f2; border-radius:8px; margin-bottom:1rem;">
+            <strong style="color:#dc2626;">Please fix the errors below.</strong>
           </div>
-          <div class="checkout__group">
-            <h3 class="section__title">Cart Totals</h3>
-            <table class="order__table">
-              <thead>
-                <tr>
-                  <th colspan="2">Products</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
+          {% endif %}
 
-              <tbody>
-                <tr>
-                  <td>
-                    <img
-                      src="./assets/img/product-1-2.jpg"
-                      alt=""
-                      class="order__img"
-                    />
-                  </td>
-                  <td>
-                    <h3 class="table__title">Yidarton Women Summer Blue</h3>
-                    <p class="table__quantity">x 2</p>
-                  </td>
-                  <td><span class="table__price">$180.00</span></td>
-                </tr>
-                <tr>
-                  <td>
-                    <img
-                      src="./assets/img/product-2-1.jpg"
-                      alt=""
-                      class="order__img"
-                    />
-                  </td>
-                  <td>
-                    <h3 class="table__title">LDB Moon Summer</h3>
-                    <p class="table__quantity">x 1</p>
-                  </td>
-                  <td><span class="table__price">$65.00</span></td>
-                </tr>
-                <tr>
-                  <td>
-                    <img
-                      src="./assets/img/product-7-1.jpg"
-                      alt=""
-                      class="order__img"
-                    />
-                  </td>
-                  <td>
-                    <h3 class="table__title">Women Short Sleeve Loose</h3>
-                    <p class="table__quantity">x 2</p>
-                  </td>
-                  <td><span class="table__price">$35.00</span></td>
-                </tr>
-                <tr>
-                  <td><span class="order__subtitle">Subtotal</span></td>
-                  <td colspan="2"><span class="table__price">$280.00</span></td>
-                </tr>
-                <tr>
-                  <td><span class="order__subtitle">Shipping</span></td>
-                  <td colspan="2">
-                    <span class="table__price">Free Shipping</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td><span class="order__subtitle">Total</span></td>
-                  <td colspan="2">
-                    <span class="order__grand-total">$280.00</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="payment__methods">
-              <h3 class="checkout__title payment__title">Payment</h3>
-              <div class="payment__option flex">
-                <input
-                  type="radio"
-                  name="radio"
-                  id="l1"
-                  checked
-                  class="payment__input"
-                />
-                <label for="l1" class="payment__label"
-                  >Direct Bank Transfer</label
-                >
-              </div>
-              <div class="payment__option flex">
-                <input
-                  type="radio"
-                  name="radio"
-                  id="l2"
-                  class="payment__input"
-                />
-                <label for="l2" class="payment__label">Check Payment</label>
-              </div>
-              <div class="payment__option flex">
-                <input
-                  type="radio"
-                  name="radio"
-                  id="l3"
-                  class="payment__input"
-                />
-                <label for="l3" class="payment__label">Paypal</label>
-              </div>
-            </div>
-            <button class="btn btn--md">Place Order</button>
+          <div class="form-block">
+            <label class="form-block__label" for="id_name">Name</label>
+            <input type="text" name="first_name" id="id_name" class="form-block__input" value="{% if form.first_name.value %}{{ form.first_name.value }}{% if form.last_name.value %} {{ form.last_name.value }}{% endif %}{% else %}{{ request.user.first_name|default:'' }}{% if request.user.last_name %} {{ request.user.last_name }}{% endif %}{% endif %}" placeholder="Your full name" required />
+            <input type="hidden" name="last_name" value="" />
+            {% if form.first_name.errors %}<div class="form-block__error">{{ form.first_name.errors.0 }}</div>{% endif %}
           </div>
+          <div class="form-block">
+            <label class="form-block__label" for="id_phone">Phone Number</label>
+            <input type="text" name="phone" id="id_phone" class="form-block__input" value="{% if form.phone.value %}{{ form.phone.value }}{% else %}{{ request.user.phone_number|default:'' }}{% endif %}" placeholder="Your phone number" required />
+            {% if form.phone.errors %}<div class="form-block__error">{{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-block">
+            <label class="form-block__label" for="id_email">Email</label>
+            <input type="email" name="email" id="id_email" class="form-block__input" value="{% if form.email.value %}{{ form.email.value }}{% else %}{{ request.user.email|default:'' }}{% endif %}" placeholder="Your email" required />
+            {% if form.email.errors %}<div class="form-block__error">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-block">
+            <label class="form-block__label" for="address-display">Address</label>
+            <input type="text" id="address-display" class="form-block__input address-trigger" readonly placeholder="Click to search and select your location" style="background:#f9fafb; cursor:pointer;" />
+            <input type="hidden" name="address_line_1" id="id_address_line_1" value="{% if form.address_line_1.value %}{{ form.address_line_1.value }}{% endif %}" />
+            <input type="hidden" name="address_lat" id="id_address_lat" value="{{ form.address_lat.value|default:'' }}" />
+            <input type="hidden" name="address_lng" id="id_address_lng" value="{{ form.address_lng.value|default:'' }}" />
+            <input type="hidden" name="city" id="id_city" value="{% if form.city.value %}{{ form.city.value }}{% endif %}" />
+            <input type="hidden" name="state" id="id_state" value="{% if form.state.value %}{{ form.state.value }}{% endif %}" />
+            <input type="hidden" name="country" id="id_country" value="{% if form.country.value %}{{ form.country.value }}{% endif %}" />
+            {% if form.address_line_1.errors %}<div class="form-block__error">{{ form.address_line_1.errors.0 }}</div>{% endif %}
+          </div>
+          {% if form.non_field_errors %}<div class="form-block__error" style="margin-bottom:1rem;">{{ form.non_field_errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="checkout__group">
+        <h3 class="section__title">Cart Totals</h3>
+        <table class="order__table">
+          <thead>
+            <tr><th colspan="2">Products</th><th>Total</th></tr>
+          </thead>
+          <tbody>
+            {% for item in cart_items %}
+            <tr>
+              <td><img src="{{ item.product.images.url }}" class="order__img" alt="" /></td>
+              <td>
+                <h3 class="table__title">{{ item.product.product_name }}</h3>
+                <p class="table__quantity">x {{ item.quantity }}</p>
+                {% if item.variations.all %}<small>{% for v in item.variations.all %}{{ v.variation_category|capfirst }}: {{ v.variation_value|capfirst }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}
+              </td>
+              <td><span class="table__price">Rs {{ item.sub_total }}</span></td>
+            </tr>
+            {% endfor %}
+            <tr><td><span class="order__subtitle">Subtotal</span></td><td colspan="2"><span class="table__price">Rs {{ total }}</span></td></tr>
+            {% if applied_coupon %}<tr><td><span class="order__subtitle">Coupon ({{ applied_coupon.code }})</span></td><td colspan="2"><span class="table__price" style="color:#16a34a;">− Rs {{ discount }}</span></td></tr>{% endif %}
+            <tr><td><span class="order__subtitle">Tax</span></td><td colspan="2"><span class="table__price">Rs {{ tax }}</span></td></tr>
+            <tr><td><span class="order__subtitle">Grand Total</span></td><td colspan="2"><span class="order__grand-total">Rs {{ grand_total }}</span></td></tr>
+          </tbody>
+        </table>
+        {% if applied_coupon %}<input type="hidden" name="coupon_code" value="{{ applied_coupon.code }}">{% endif %}
+        <div class="payment__methods">
+          <h3 class="checkout__title payment__title">Payment</h3>
+          <div class="payment__option flex"><input type="radio" name="payment_method" value="COD" id="pay_cod" checked><label for="pay_cod">Cash on Delivery</label></div>
+          <div class="payment__option flex"><input type="radio" name="payment_method" value="BANK" id="pay_bank"><label for="pay_bank">Direct Bank Transfer</label></div>
+          <div class="payment__option flex"><input type="radio" name="payment_method" value="PAYPAL" id="pay_paypal"><label for="pay_paypal">PayPal</label></div>
+          <div class="payment__option flex"><input type="radio" name="payment_method" value="EASYPAISA" id="pay_ep"><label for="pay_ep">EasyPaisa</label></div>
         </div>
-      </section>
+        <button type="submit" class="btn btn--md" id="place-order-btn">Place Order</button>
+        </form>
+      </div>
+    </div>
+  </section>
 
-      <!--=============== NEWSLETTER ===============-->
-      <section class="newsletter section">
-        <div class="newsletter__container container grid">
-          <h3 class="newsletter__title flex">
-            <img
-              src="./assets/img/icon-email.svg"
-              alt=""
-              class="newsletter__icon"
-            />
-            Sign in to Newsletter
-          </h3>
-          <p class="newsletter__description">
-            ...and receive $25 coupon for first shopping.
-          </p>
-          <form action="" class="newsletter__form">
-            <input
-              type="text"
-              placeholder="Enter Your Email"
-              class="newsletter__input"
-            />
-            <button type="submit" class="newsletter__btn">Subscribe</button>
-          </form>
-        </div>
-      </section>
-    </main>
+  <section class="newsletter section">
+    <div class="newsletter__container container grid">
+      <h3 class="newsletter__title flex"><img src="{% static 'img/icon-email.svg' %}" class="newsletter__icon" alt="" />Sign in to Newsletter</h3>
+      <p class="newsletter__description">...and receive $25 coupon for first shopping.</p>
+      <form method="POST" class="newsletter__form">
+        {% csrf_token %}
+        <input type="email" name="email" placeholder="Enter Your Email" class="newsletter__input" required />
+        <button type="submit" class="newsletter__btn">Subscribe</button>
+      </form>
+    </div>
+  </section>
+</main>
 
-   
+<!-- Address selection modal (centered, attractive, manual entry supported) -->
+<div id="address-modal" class="address-modal">
+  <div class="address-modal__backdrop"></div>
+  <div class="address-modal__box">
+    <div class="address-modal__header">
+      <h3 class="address-modal__title">Search and select your location</h3>
+      <button type="button" id="address-modal-close" class="address-modal__close" aria-label="Close">&times;</button>
+    </div>
+    <div class="address-modal__body">
+      <p class="address-modal__intro">Search above or click on the map to set your address. If the map or search is not working, type your full address below and click Select to save it.</p>
+      <div class="address-modal__search-row">
+        <label class="address-modal__label">Search address</label>
+        <input type="text" id="address-modal-search" class="address-modal__input" placeholder="e.g. street, area, city" autocomplete="off" />
+      </div>
+      <div id="address-modal-map" class="address-modal__map"></div>
+      <div id="address-modal-map-unavailable" class="address-modal__map-unavailable hidden">
+        <span class="address-modal__map-unavailable-icon">📍</span>
+        <p>Map unavailable. Please enter your full address manually below.</p>
+      </div>
+      <div class="address-modal__manual-row">
+        <label class="address-modal__label">Or type your full address manually</label>
+        <textarea id="address-modal-manual" class="address-modal__textarea" rows="3" placeholder="Street, area, city (e.g. 123 Main St, Gulberg, Lahore)"></textarea>
+        <p class="address-modal__hint">Use this when search or map is not working. Your address is stored when you click Select.</p>
+      </div>
+    </div>
+    <div class="address-modal__footer">
+      <button type="button" id="address-modal-select" class="address-modal__select-btn">Select</button>
+    </div>
+  </div>
+</div>
 
-    <!--=============== SWIPER JS ===============-->
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<style>
+.checkout-form-vertical .form-block { margin-bottom: 1.25rem; }
+.checkout-form-vertical .form-block__label { display: block; font-weight: 600; margin-bottom: 0.35rem; color: #333; }
+.checkout-form-vertical .form-block__input { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+.checkout-form-vertical .form-block__input:focus { outline: none; border-color: #01796F; box-shadow: 0 0 0 3px rgba(1,121,111,0.2); }
+.checkout-form-vertical .form-block__error { color: #dc2626; font-size: 0.875rem; margin-top: 0.25rem; }
+.address-trigger:hover { border-color: #01796F; }
 
-    <!--=============== MAIN JS ===============-->
-    <script src={% static 'js/main.js' %}></script>
-  </body>
-</html>
+/* Address modal – attractive, well-positioned */
+.address-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  box-sizing: border-box;
+}
+.address-modal.show { display: flex !important; }
+.address-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(1,121,111,0.08);
+  backdrop-filter: blur(8px);
+}
+.address-modal__box {
+  position: relative;
+  background: #fff;
+  border-radius: 20px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: 0 32px 64px -12px rgba(1,121,111,0.15), 0 0 0 1px rgba(1,121,111,0.08);
+}
+.address-modal__header {
+  padding: 1.35rem 1.5rem;
+  border-bottom: 1px solid #e8f5f3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(180deg, #f0fdfa 0%, #fff 100%);
+}
+.address-modal__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0f766e;
+}
+.address-modal__close {
+  background: #e8f5f3;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #0f766e;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, color 0.2s;
+}
+.address-modal__close:hover { background: #01796F; color: #fff; }
+.address-modal__body {
+  padding: 1.35rem 1.5rem;
+  overflow-y: auto;
+}
+.address-modal__intro {
+  margin: 0 0 1.1rem;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.5;
+}
+.address-modal__search-row {
+  margin-bottom: 1rem;
+}
+.address-modal__manual-row {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  margin-left: -1.5rem;
+  margin-right: -1.5rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-radius: 0 0 20px 20px;
+}
+.address-modal__label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #334155;
+  margin-bottom: 0.5rem;
+}
+.address-modal__input {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+.address-modal__input:focus {
+  outline: none;
+  border-color: #01796F;
+  box-shadow: 0 0 0 3px rgba(1,121,111,0.15);
+}
+.address-modal__textarea {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 80px;
+  box-sizing: border-box;
+}
+.address-modal__textarea:focus {
+  outline: none;
+  border-color: #01796F;
+  box-shadow: 0 0 0 3px rgba(1,121,111,0.15);
+}
+.address-modal__map {
+  height: 240px;
+  width: 100%;
+  border-radius: 14px;
+  background: #f1f5f9;
+}
+.address-modal__map.hidden { display: none !important; }
+.address-modal__map-unavailable {
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #fef3c7;
+  border-radius: 14px;
+  padding: 1rem;
+  font-size: 0.9rem;
+  color: #92400e;
+}
+.address-modal__map-unavailable.hidden { display: none !important; }
+.address-modal__map-unavailable-icon { font-size: 1.5rem; }
+.address-modal__hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+.address-modal__footer {
+  padding: 1.1rem 1.5rem 1.35rem;
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.address-modal__select-btn {
+  min-width: 140px;
+  max-width: 50%;
+  padding: 0.85rem 2rem;
+  background: #01796F;
+  color: #fff;
+  border: none;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  box-shadow: 0 4px 14px rgba(1,121,111,0.35);
+}
+.address-modal__select-btn:hover { background: #01655c; }
+.address-modal__select-btn:active { transform: scale(0.98); }
+</style>
 
-{%  endblock %}
+<script src="{% static 'js/main.js' %}"></script>
+<script>
+(function() {
+  var apiKey = '{{ GOOGLE_MAPS_API_KEY|default:""|escapejs }}';
+  var modal = document.getElementById('address-modal');
+  var addressDisplay = document.getElementById('address-display');
+  var addressLine1 = document.getElementById('id_address_line_1');
+  var cityInput = document.getElementById('id_city');
+  var stateInput = document.getElementById('id_state');
+  var countryInput = document.getElementById('id_country');
+  var latInput = document.getElementById('id_address_lat');
+  var lngInput = document.getElementById('id_address_lng');
+  var mapEl = document.getElementById('address-modal-map');
+  var searchInput = document.getElementById('address-modal-search');
+  var selectBtn = document.getElementById('address-modal-select');
+  var closeBtn = document.getElementById('address-modal-close');
+  var form = document.getElementById('checkout-form');
+  var defaultLat = 31.5204, defaultLng = 74.3587;
+  var map = null, marker = null;
+  var pendingAddress = '';
+  var pendingLat = null, pendingLng = null;
+
+  function fillPending(formatted, lat, lng, components) {
+    pendingAddress = formatted || '';
+    pendingLat = lat;
+    pendingLng = lng;
+    var city = '', state = '', country = '';
+    if (components && components.length) {
+      components.forEach(function(c) {
+        if (c.types.indexOf('locality') !== -1) city = c.long_name;
+        if (c.types.indexOf('administrative_area_level_1') !== -1) state = c.long_name;
+        if (c.types.indexOf('country') !== -1) country = c.long_name;
+      });
+    }
+    if (cityInput) cityInput.value = city;
+    if (stateInput) stateInput.value = state;
+    if (countryInput) countryInput.value = country;
+  }
+
+  function tryInitMap() {
+    if (!mapEl || !apiKey) return;
+    if (typeof google === 'undefined' || !google.maps) return;
+    if (map) {
+      try { map.resize(); } catch (e) {}
+      return;
+    }
+    var center = { lat: defaultLat, lng: defaultLng };
+    if (latInput && lngInput && latInput.value && lngInput.value) {
+      center = { lat: parseFloat(latInput.value), lng: parseFloat(lngInput.value) };
+    }
+    map = new google.maps.Map(mapEl, { zoom: 14, center: center, mapTypeControl: true, fullscreenControl: true });
+    marker = new google.maps.Marker({ map: map, position: center, draggable: true });
+    marker.addListener('dragend', function() {
+      var p = marker.getPosition();
+      new google.maps.Geocoder().geocode({ location: p }, function(results, status) {
+        if (status === 'OK' && results[0]) fillPending(results[0].formatted_address, p.lat(), p.lng(), results[0].address_components);
+      });
+    });
+    map.addListener('click', function(e) {
+      var lat = e.latLng.lat(), lng = e.latLng.lng();
+      marker.setPosition(e.latLng);
+      new google.maps.Geocoder().geocode({ location: e.latLng }, function(results, status) {
+        if (status === 'OK' && results[0]) fillPending(results[0].formatted_address, lat, lng, results[0].address_components);
+      });
+    });
+    if (searchInput) initAutocomplete();
+  }
+
+  var mapUnavailableEl = document.getElementById('address-modal-map-unavailable');
+
+  function openModal() {
+    if (modal) modal.classList.add('show');
+    var manual = document.getElementById('address-modal-manual');
+    if (manual && addressLine1 && addressLine1.value) manual.value = addressLine1.value;
+    if (apiKey && mapEl) {
+      mapEl.classList.remove('hidden');
+      if (mapUnavailableEl) mapUnavailableEl.classList.add('hidden');
+      if (typeof google !== 'undefined' && google.maps) {
+        setTimeout(function() { tryInitMap(); }, 400);
+      } else if (!window.__addressMapLoaded) {
+        window.__addressMapLoaded = true;
+        window.__addressMapReady = function() {
+          setTimeout(function() { tryInitMap(); }, 400);
+        };
+        var s = document.createElement('script');
+        s.src = 'https://maps.googleapis.com/maps/api/js?key=' + apiKey + '&callback=__addressMapReady&libraries=places';
+        s.async = true;
+        s.defer = true;
+        document.head.appendChild(s);
+      } else {
+        setTimeout(function() { tryInitMap(); }, 400);
+      }
+    } else {
+      if (mapEl) mapEl.classList.add('hidden');
+      if (mapUnavailableEl) mapUnavailableEl.classList.remove('hidden');
+    }
+  }
+
+  function closeModal() {
+    if (modal) modal.classList.remove('show');
+  }
+
+  function initAutocomplete() {
+    if (typeof google === 'undefined' || !google.maps.places || !searchInput) return;
+    var autocomplete = new google.maps.places.Autocomplete(searchInput, { types: ['address'], fields: ['address_components', 'formatted_address', 'geometry'] });
+    autocomplete.addListener('place_changed', function() {
+      var place = autocomplete.getPlace();
+      if (!place.geometry) return;
+      var loc = place.geometry.location;
+      fillPending(place.formatted_address, loc.lat(), loc.lng(), place.address_components);
+      if (map && marker) { map.setCenter(loc); marker.setPosition(loc); }
+      searchInput.value = '';
+    });
+  }
+
+  if (document.querySelector('.address-trigger')) {
+    document.querySelector('.address-trigger').addEventListener('click', function() { openModal(); });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  var backdrop = document.querySelector('.address-modal__backdrop');
+  if (backdrop) backdrop.addEventListener('click', closeModal);
+  if (selectBtn) selectBtn.addEventListener('click', function() {
+    var manual = document.getElementById('address-modal-manual');
+    var manualVal = (manual && manual.value) ? manual.value.trim() : '';
+    var chosen = pendingAddress || manualVal || (addressLine1 ? addressLine1.value : '') || '';
+    if (addressDisplay) addressDisplay.value = chosen;
+    if (addressLine1) addressLine1.value = chosen;
+    if (latInput && pendingLat != null) latInput.value = Number(pendingLat).toFixed(6);
+    if (lngInput && pendingLng != null) lngInput.value = Number(pendingLng).toFixed(6);
+    closeModal();
+  });
+  if (addressLine1 && addressLine1.value && addressDisplay) addressDisplay.value = addressLine1.value;
+
+  if (form) form.addEventListener('submit', function(e) {
+    var addr = (addressLine1 && addressLine1.value) ? addressLine1.value.trim() : '';
+    if (!addr) {
+      e.preventDefault();
+      alert('Please select your delivery address by clicking the Address field and choosing a location.');
+      if (addressDisplay) addressDisplay.focus();
+      return false;
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Orders{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Orders</h5>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <input
+            type="text"
+            name="search"
+            value="{{ search_query }}"
+            placeholder="Order #, Email, Name..."
+            class="form-control"
+          />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select">
+            <option value="">All</option>
+            <option value="New" {% if status_filter == 'New' %}selected{% endif %}>New</option>
+            <option value="Accepted" {% if status_filter == 'Accepted' %}selected{% endif %}>Accepted</option>
+            <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+            <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-primary me-2">Filter</button>
+          <a href="{% url 'dashboard:orders' %}" class="btn btn-outline-secondary">Clear</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Email</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td><strong>{{ order.order_number }}</strong></td>
+            <td>{{ order.full_name }}</td>
+            <td>{{ order.email }}</td>
+            <td>${{ order.order_total|floatformat:2 }}</td>
+            <td>
+              {% if order.status == 'Completed' %}
+                <span class="badge bg-success-subtle text-success">Completed</span>
+              {% elif order.status == 'Accepted' %}
+                <span class="badge bg-info-subtle text-info">Accepted</span>
+              {% elif order.status == 'New' %}
+                <span class="badge bg-warning-subtle text-warning">New</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger">Cancelled</span>
+              {% endif %}
+            </td>
+            <td>{{ order.created_at|date:"M d, Y H:i" }}</td>
+            <td>
+              <a href="{% url 'dashboard:order_detail' order.id %}" class="btn btn-sm btn-outline-secondary me-1">View</a>
+              <a href="{% url 'dashboard:order_edit' order.id %}" class="btn btn-sm btn-primary">
+                Edit Status
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-4 text-muted">No orders found</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "dashboard/includes/paginator_admin.html" with page_obj=page_obj pagination_query_string=pagination_query_string per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
+  </div>
+{% endblock %}

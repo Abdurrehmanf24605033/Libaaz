@@ -1,0 +1,93 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Account Dashboard{% endblock %}
+
+{% block content %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Customers</h6>
+          <h4 class="mb-0">{{ total_customers }}</h4>
+          <a href="{% url 'dashboard:users' %}" class="btn btn-sm btn-outline-primary mt-2">See all</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">New Customers</h6>
+          <h4 class="mb-0">{{ new_customers }}</h4>
+          <small class="text-muted">No orders yet</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Returning Customers</h6>
+          <h4 class="mb-0">{{ returning_customers }}</h4>
+          <small class="text-muted">With at least 1 order</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Returning Rate</h6>
+          <h4 class="mb-0">{{ returning_rate }}%</h4>
+          <small class="text-muted">Customer retention</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Recent Customers</h5>
+          <a href="{% url 'dashboard:users' %}" class="btn btn-sm btn-primary">View all</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in recent_users %}
+              <tr>
+                <td>{{ u.get_full_name|default:u.email|truncatechars:25 }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.date_joined|date:"d/m/Y" }}</td>
+                <td>
+                  <a href="{% url 'dashboard:user_edit' u.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No customers yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Customer Overview</h5>
+          <p class="mb-2 small">Total customers: {{ total_customers }}</p>
+          <p class="mb-2 small">New (no orders): {{ new_customers }}</p>
+          <p class="mb-2 small">Returning: {{ returning_customers }}</p>
+          <a href="{% url 'dashboard:reports_customers' %}" class="btn btn-sm btn-outline-primary mt-2">Customer report</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

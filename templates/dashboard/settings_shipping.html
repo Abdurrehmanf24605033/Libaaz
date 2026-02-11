@@ -1,0 +1,20 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Shipping Settings{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">Flat shipping rate (Rs)</label>
+        <input type="number" name="shipping_flat_rate" class="form-control" value="{{ shipping_flat_rate }}" step="0.01" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Free shipping above order (Rs) — leave blank to disable</label>
+        <input type="number" name="free_shipping_min" class="form-control" value="{{ free_shipping_min }}" step="0.01" placeholder="e.g. 2000" />
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

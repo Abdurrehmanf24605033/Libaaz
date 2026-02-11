@@ -1,0 +1,389 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Dashboard{% endblock %}
+
+{% block content %}
+  <!-- KPI row: Customers, Orders, Revenue (Falcon-style with See all / All orders / Statistics) -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="card-title text-muted">Customers</h6>
+            <h4 class="mb-0">{{ total_customers }}</h4>
+            <small class="text-muted">Total registered</small>
+          </div>
+          <a href="{% url 'dashboard:users' %}" class="btn btn-sm btn-outline-primary">See all</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="card-title text-muted">Orders</h6>
+            <h4 class="mb-0">{{ total_orders }}</h4>
+            <small class="text-muted">Total completed</small>
+          </div>
+          <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-primary">All orders</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="card-title text-muted">Revenue</h6>
+            <h4 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h4>
+            <small class="text-muted">Total sales</small>
+          </div>
+          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary">Statistics</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top rated products widget -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Top Rated Products</h5>
+          <a href="{% url 'dashboard:reviews' %}" class="btn btn-sm btn-outline-primary">Reviews</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Avg Rating</th>
+                <th>Reviews</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in top_rated_products %}
+              <tr>
+                <td>{{ p.product_name }}</td>
+                <td>{{ p.category.category_name|default:"—" }}</td>
+                <td>{{ p.avg_rating|floatformat:1 }} ★</td>
+                <td>{{ p.countReview }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No reviews yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Second row: Weekly Sales, Total Order trend, Market Share -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Weekly Sales</h6>
+          <h4 class="mb-0">Rs {{ last_7_days_sales|floatformat:0 }}</h4>
+          <small class="text-muted">Last 7 days</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Orders</h6>
+          <h4 class="mb-0">{{ total_orders }}</h4>
+          <small class="text-muted">All time</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-header">
+          <h6 class="mb-0">Market Share (by category revenue)</h6>
+        </div>
+        <div class="card-body d-flex flex-column align-items-center">
+          <canvas id="marketShareChart" height="160" style="max-width:200px;"></canvas>
+          <div class="w-100 mt-2">
+            {% for m in market_share %}
+            <div class="d-flex justify-content-between align-items-center mb-1 small">
+              <span>{{ m.name }}</span>
+              <span class="badge bg-label-primary">{{ m.pct }}%</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No sales data yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Second row: Sales, Profit, Yearly chart, Report -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="avatar flex-shrink-0 me-3">
+              <span class="avatar-initial rounded bg-label-primary"><i class="bx bx-dollar bx-sm"></i></span>
+            </div>
+            <div>
+              <h6 class="mb-0">Sales</h6>
+              <h5 class="mb-0">Rs {{ today_sales|floatformat:0 }}</h5>
+              <small class="text-success">Today</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="avatar flex-shrink-0 me-3">
+              <span class="avatar-initial rounded bg-label-info"><i class="bx bx-trending-up bx-sm"></i></span>
+            </div>
+            <div>
+              <h6 class="mb-0">Profit (7d)</h6>
+              <h5 class="mb-0">Rs {{ last_7_days_sales|floatformat:0 }}</h5>
+              <small class="text-muted">Last 7 days</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Yearly report overview</h6>
+          <canvas id="yearlyChart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title">Transactions</h6>
+          <h5 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h5>
+          <small class="text-muted">Total revenue</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title">Products</h6>
+          <h5 class="mb-0">{{ total_products }}</h5>
+          <small class="text-muted">{{ available_products }} available · {{ low_stock_products }} low stock</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title">Report</h6>
+          <p class="mb-1 small">Income: Rs {{ total_sales|floatformat:0 }}</p>
+          <p class="mb-1 small">Orders: {{ total_orders }}</p>
+          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary mt-1">View report</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product/Order list table (like reference) + Total Balance -->
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Product / Order list</h5>
+          <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-primary">View all orders</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Payment</th>
+                <th>Order status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody class="table-border-bottom-0">
+              {% for item in order_items %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center">
+                    {% if item.product.images %}
+                      <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" class="rounded me-2" width="40" height="40" style="object-fit: cover;" />
+                    {% else %}
+                      <span class="avatar-initial rounded bg-label-secondary me-2"><i class="bx bx-package"></i></span>
+                    {% endif %}
+                    <div>
+                      <strong>{{ item.product.product_name }}</strong>
+                      <small class="d-block text-muted">Qty: {{ item.quantity }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ item.product.category.category_name|default:"—" }}</td>
+                <td>
+                  {% if item.order.is_ordered and item.payment %}
+                    <span class="badge bg-label-success">Paid</span>
+                  {% else %}
+                    <span class="badge bg-label-warning">Pending</span>
+                  {% endif %}
+                  <small class="d-block">Rs {{ item.product_price|floatformat:0 }} × {{ item.quantity }}</small>
+                </td>
+                <td>
+                  <span class="badge bg-label-{% if item.order.status == 'Completed' %}success{% elif item.order.status == 'New' %}warning{% elif item.order.status == 'Cancelled' %}danger{% else %}info{% endif %}">
+                    {{ item.order.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="dropdown">
+                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
+                      <i class="bx bx-dots-vertical-rounded"></i>
+                    </button>
+                    <div class="dropdown-menu">
+                      <a class="dropdown-item" href="{% url 'dashboard:order_detail' item.order.id %}"><i class="bx bx-show me-1"></i> View order</a>
+                      <a class="dropdown-item" href="{% url 'dashboard:order_edit' item.order.id %}"><i class="bx bx-edit-alt me-1"></i> Edit status</a>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">No order items yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Total balance</h5>
+          <div class="mb-3">
+            <p class="mb-1 small text-muted">Revenue (orders)</p>
+            <h5 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h5>
+          </div>
+          <div class="mb-3">
+            <p class="mb-1 small text-muted">Orders</p>
+            <h5 class="mb-0">{{ total_orders }}</h5>
+          </div>
+          <canvas id="balanceChart" height="120"></canvas>
+          <p class="mt-3 mb-0 small text-muted">You have done {{ total_orders }} orders. Check your new badge in your profile.</p>
+          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary mt-2">View report</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var yearlySales = [
+      {% for d in yearly_sales %}
+      { month: "{{ d.month }}", total: {{ d.total|default:0 }} }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ];
+    var labels = yearlySales.map(function (d) { return d.month; });
+    var values = yearlySales.map(function (d) { return d.total; });
+
+    function createGradient(ctx, color1, color2) {
+      var g = ctx.createLinearGradient(0, 0, 0, 400);
+      g.addColorStop(0, color1);
+      g.addColorStop(1, color2);
+      return g;
+    }
+    var animOpts = { duration: 1200 };
+    var scalesOpts = { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } }, x: { grid: { display: false } } };
+
+    if (document.getElementById('yearlyChart') && typeof Chart !== 'undefined') {
+      var ctx1 = document.getElementById('yearlyChart').getContext('2d');
+      var grad1 = createGradient(ctx1, 'rgba(1, 121, 111, 0.45)', 'rgba(1, 121, 111, 0.02)');
+      new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Sales (Rs)',
+            data: values,
+            borderColor: '#01796F',
+            backgroundColor: grad1,
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2.5,
+            pointBackgroundColor: '#01796F',
+            pointRadius: 3,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          animation: animOpts,
+          plugins: { legend: { display: false } },
+          scales: scalesOpts
+        }
+      });
+    }
+    if (document.getElementById('balanceChart') && typeof Chart !== 'undefined') {
+      var ctx2 = document.getElementById('balanceChart').getContext('2d');
+      var grad2 = createGradient(ctx2, 'rgba(255, 171, 0, 0.5)', 'rgba(255, 171, 0, 0.05)');
+      new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Revenue',
+            data: values,
+            borderColor: '#ffab00',
+            backgroundColor: grad2,
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2.5,
+            pointBackgroundColor: '#ffab00',
+            pointRadius: 3,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          animation: animOpts,
+          plugins: { legend: { display: false } },
+          scales: scalesOpts
+        }
+      });
+    }
+    if (document.getElementById('marketShareChart') && typeof Chart !== 'undefined') {
+      var marketLabels = [{% for m in market_share %}"{{ m.name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+      var marketData = [{% for m in market_share %}{{ m.pct }}{% if not forloop.last %},{% endif %}{% endfor %}];
+      var colors = ['#01796F', '#71dd37', '#03c3ec', '#ffab00', '#ff3e1d', '#8592a3'];
+      new Chart(document.getElementById('marketShareChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: marketLabels,
+          datasets: [{ data: marketData, backgroundColor: colors.slice(0, marketData.length), borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          animation: animOpts,
+          plugins: { legend: { display: false } },
+          cutout: '62%'
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

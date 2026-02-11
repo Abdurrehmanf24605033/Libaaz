@@ -1,0 +1,86 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Calendar{% endblock %}
+
+{% block content %}
+  <div class="row g-4">
+    <div class="col-lg-5 col-xl-4">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Calendar</h5>
+          <div class="d-flex gap-1">
+            <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-sm btn-outline-secondary">Prev</a>
+            <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-sm btn-outline-secondary">Next</a>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="text-center mb-3 fw-semibold">{{ month_name }} {{ year }}</div>
+          <table class="table table-bordered mb-0 calendar-table">
+            <thead>
+              <tr>
+                <th class="text-center p-2">Mon</th>
+                <th class="text-center p-2">Tue</th>
+                <th class="text-center p-2">Wed</th>
+                <th class="text-center p-2">Thu</th>
+                <th class="text-center p-2">Fri</th>
+                <th class="text-center p-2">Sat</th>
+                <th class="text-center p-2">Sun</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in weeks %}
+              <tr>
+                {% for cell in row %}
+                  <td class="p-2 text-center {% if cell == 0 %}text-muted{% endif %}">
+                    {% if cell != 0 %}
+                      <span class="{% if cell == today.day and month == today.month and year == today.year %}badge bg-primary rounded-pill{% endif %}">{{ cell }}</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7 col-xl-8">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">Orders this month</h5>
+        </div>
+        <div class="card-body">
+          <p class="text-muted small">Orders in {{ month_name }} {{ year }}.</p>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for o in orders_this_month %}
+                  <tr>
+                    <td>{{ o.created_at|date:"d M Y" }}</td>
+                    <td>{{ o.order_number }}</td>
+                    <td>{{ o.full_name }}</td>
+                    <td>Rs {{ o.order_total|floatformat:0 }}</td>
+                    <td><span class="badge bg-label-{% if o.status == 'Completed' %}success{% elif o.status == 'Delivered' %}info{% elif o.status == 'Cancelled' %}danger{% else %}warning{% endif %}">{{ o.status }}</span></td>
+                    <td><a href="{% url 'dashboard:order_detail' o.id %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="6" class="text-center text-muted">No orders this month.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

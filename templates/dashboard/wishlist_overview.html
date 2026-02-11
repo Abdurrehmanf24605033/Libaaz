@@ -1,0 +1,66 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Wishlist Overview{% endblock %}
+{% block content %}
+{% if messages %}
+<div class="mb-3">
+  {% for message in messages %}
+  <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<p class="text-muted">Wishlist items by customers. Total: <strong>{{ total_count|default:0 }}</strong> item(s).</p>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th style="width:60px;">Image</th>
+          <th>User</th>
+          <th>Product</th>
+          <th>Price</th>
+          <th>Added</th>
+          <th style="width:100px;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            {% if item.product.images %}
+            <img src="{{ item.product.images.url }}" alt="" class="rounded" style="width:48px; height:48px; object-fit:cover;" />
+            {% else %}
+            <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'dashboard:user_edit' item.user.id %}" class="text-primary text-decoration-none">{{ item.user.email }}</a>
+            {% if item.user.first_name or item.user.last_name %}
+            <br><span class="text-muted small">{{ item.user.first_name }} {{ item.user.last_name }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'dashboard:product_edit' item.product.id %}" class="text-primary text-decoration-none">{{ item.product.product_name }}</a>
+            {% if item.product.category %}
+            <br><span class="text-muted small">{{ item.product.category.category_name }}</span>
+            {% endif %}
+          </td>
+          <td>${{ item.product.price }}</td>
+          <td>{{ item.created_at|date:"M d, Y H:i" }}</td>
+          <td>
+            <form method="post" action="{% url 'dashboard:wishlist_remove_admin' item.id %}" class="d-inline" onsubmit="return confirm('Remove this item from the customer\'s wishlist?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove from wishlist">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center py-4 text-muted">No wishlist items.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

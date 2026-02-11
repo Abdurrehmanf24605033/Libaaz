@@ -1,0 +1,68 @@
+{% comment %}
+Admin paginator (blue-purple accent). Expects: page_obj, pagination_query_string, per_page, per_page_options, paginator_display_pages.
+{% endcomment %}
+{% if page_obj.has_other_pages %}
+<div class="paginator-bar paginator-bar--admin mt-3">
+  <div class="paginator-bar__inner">
+    {% if page_obj.has_previous %}
+    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.previous_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow" aria-label="Previous">
+      <i class="bx bx-chevron-left"></i>
+    </a>
+    {% else %}
+    <span class="paginator-bar__arrow paginator-bar__arrow--disabled"><i class="bx bx-chevron-left"></i></span>
+    {% endif %}
+
+    <div class="paginator-bar__numbers">
+      {% for i in paginator_display_pages %}
+        {% if i == page_obj.number %}
+        <span class="paginator-bar__num paginator-bar__num--active">{{ i }}</span>
+        {% else %}
+        <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ i }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__num">{{ i }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_next %}
+    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.next_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow" aria-label="Next">
+      <i class="bx bx-chevron-right"></i>
+    </a>
+    {% else %}
+    <span class="paginator-bar__arrow paginator-bar__arrow--disabled"><i class="bx bx-chevron-right"></i></span>
+    {% endif %}
+
+    {% if per_page_options %}
+    <select class="paginator-bar__select form-select form-select-sm" data-paginator-perpage style="width: auto;">
+      {% for n in per_page_options %}
+      <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }} / page</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+
+    <span class="paginator-bar__goto-label">Go to</span>
+    <input type="number" min="1" max="{{ page_obj.paginator.num_pages }}" value="{{ page_obj.number }}" class="paginator-bar__input form-control form-control-sm" data-paginator-goto style="width: 60px; display: inline-block;" />
+    <span class="paginator-bar__goto-label">Page</span>
+  </div>
+</div>
+<script>
+(function() {
+  var bar = document.querySelector('.paginator-bar--admin');
+  if (!bar) return;
+  var baseQuery = '{{ pagination_query_string|escapejs }}';
+  var perPage = {{ per_page|default:15 }};
+  var totalPages = {{ page_obj.paginator.num_pages }};
+  var sel = bar.querySelector('[data-paginator-perpage]');
+  var inp = bar.querySelector('[data-paginator-goto]');
+  function url(page, perPageVal) {
+    var q = baseQuery ? baseQuery + '&' : '';
+    q += 'page=' + page;
+    if (perPageVal) q += '&per_page=' + perPageVal;
+    return '?' + q;
+  }
+  if (sel) sel.addEventListener('change', function() { window.location.href = url(1, parseInt(sel.value, 10)); });
+  if (inp) inp.addEventListener('change', function() {
+    var p = parseInt(inp.value, 10);
+    if (p >= 1 && p <= totalPages) window.location.href = url(p, perPage);
+  });
+})();
+</script>
+{% endif %}

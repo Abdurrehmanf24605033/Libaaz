@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<main class="main">
+  <section class="breadcrumb">
+    <ul class="breadcrumb__list flex container">
+      <li><a href="{% url 'home' %}">Home</a></li>
+      <li><span>></span></li>
+      <li><span>Bank Transfer</span></li>
+    </ul>
+  </section>
+
+  <section class="checkout section--lg">
+    <div class="container" style="max-width: 600px;">
+      <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:2rem; box-shadow:0 4px 20px rgba(0,0,0,0.06);">
+        <h3 class="section__title" style="margin-bottom:1rem;">Direct Bank Transfer</h3>
+        <p style="color:#64748b; margin-bottom:1.5rem;">Please transfer the order amount using the details below. Use your order number as the payment reference.</p>
+        <p><strong>Order number:</strong> <span style="font-size:1.1rem;">{{ order.order_number }}</span></p>
+        <p><strong>Amount:</strong> Rs {{ order.order_total|floatformat:2 }}</p>
+        <hr style="margin:1.5rem 0;" />
+        <p><strong>Bank name:</strong> {{ bank_name }}</p>
+        <p><strong>Account number:</strong> {{ bank_account }}</p>
+        <p><strong>IBAN / Sort code:</strong> {{ bank_iban }}</p>
+        <p style="margin-top:1rem; color:#475569;">{{ bank_instructions }}</p>
+        <form method="post" action="{% url 'confirm_bank_transfer' order.order_number %}" style="margin-top:2rem;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--md" style="width:100%;">I have made the transfer</button>
+        </form>
+        <p style="margin-top:1rem; font-size:0.875rem; color:#64748b;">By confirming, your order will be marked as placed. We will verify the payment and update the status.</p>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

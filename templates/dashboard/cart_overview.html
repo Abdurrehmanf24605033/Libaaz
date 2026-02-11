@@ -1,0 +1,31 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Cart Overview{% endblock %}
+{% block content %}
+<p class="text-muted">Active cart items across all users (read-only).</p>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Product</th>
+          <th>Quantity</th>
+          <th>Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in cart_items %}
+        <tr>
+          <td>{% if item.user %}{{ item.user.email }}{% else %}Guest ({{ item.cart.cart_id|truncatechars:12 }}){% endif %}</td>
+          <td>{{ item.product.product_name }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>Rs {{ item.sub_total }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center py-4 text-muted">No cart items.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

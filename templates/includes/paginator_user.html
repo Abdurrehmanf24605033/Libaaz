@@ -1,0 +1,78 @@
+{% comment %}
+User-side paginator (green accent). Expects: page_obj (Django Page), pagination_query_string (GET params without page/per_page), per_page (int), per_page_options (list).
+{% endcomment %}
+{% if page_obj.has_other_pages %}
+<div class="paginator-bar paginator-bar--user">
+  <div class="paginator-bar__inner">
+    {% if page_obj.has_previous %}
+    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.previous_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow" aria-label="Previous page">
+      <i class="fi fi-rs-angle-left"></i>
+    </a>
+    {% else %}
+    <span class="paginator-bar__arrow paginator-bar__arrow--disabled" aria-label="Previous page">
+      <i class="fi fi-rs-angle-left"></i>
+    </span>
+    {% endif %}
+
+    <div class="paginator-bar__numbers">
+      {% for i in paginator_display_pages %}
+        {% if i == page_obj.number %}
+        <span class="paginator-bar__num paginator-bar__num--active">{{ i }}</span>
+        {% else %}
+        <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ i }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__num">{{ i }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_next %}
+    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.next_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow" aria-label="Next page">
+      <i class="fi fi-rs-angle-right"></i>
+    </a>
+    {% else %}
+    <span class="paginator-bar__arrow paginator-bar__arrow--disabled" aria-label="Next page">
+      <i class="fi fi-rs-angle-right"></i>
+    </span>
+    {% endif %}
+
+    {% if per_page_options %}
+    <div class="paginator-bar__perpage">
+      <select id="paginator-perpage-{{ page_obj.number }}" class="paginator-bar__select" data-paginator-goto-perpage aria-label="Items per page">
+        {% for n in per_page_options %}
+        <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }} / page</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="paginator-bar__goto">
+      <span class="paginator-bar__goto-label">Go to</span>
+      <input type="number" min="1" max="{{ page_obj.paginator.num_pages }}" value="{{ page_obj.number }}" class="paginator-bar__input" data-paginator-goto-input aria-label="Page number" />
+      <span class="paginator-bar__goto-label">Page</span>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  var bar = document.querySelector('.paginator-bar--user');
+  if (!bar) return;
+  var baseQuery = '{{ pagination_query_string|escapejs }}';
+  var perPage = {{ per_page|default:12 }};
+  var totalPages = {{ page_obj.paginator.num_pages }};
+  var select = bar.querySelector('[data-paginator-goto-perpage]');
+  var input = bar.querySelector('[data-paginator-goto-input]');
+  function buildUrl(page, perPageVal) {
+    var q = baseQuery ? baseQuery + '&' : '';
+    q += 'page=' + page;
+    if (perPageVal) q += '&per_page=' + perPageVal;
+    return '?' + q;
+  }
+  if (select) select.addEventListener('change', function() {
+    window.location.href = buildUrl(1, parseInt(select.value, 10));
+  });
+  if (input) input.addEventListener('change', function() {
+    var p = parseInt(input.value, 10);
+    if (p >= 1 && p <= totalPages) window.location.href = buildUrl(p, perPage);
+  });
+})();
+</script>
+{% endif %}

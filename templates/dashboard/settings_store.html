@@ -1,0 +1,33 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Store Settings{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">Store name</label>
+        <input type="text" name="store_name" class="form-control" value="{{ store_name }}" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Store email</label>
+        <input type="email" name="store_email" class="form-control" value="{{ store_email }}" />
+      </div>
+      <hr class="my-4" />
+      <h6 class="mb-2">Footer map location</h6>
+      <p class="small text-muted">Set your store coordinates to show the pin on the footer map. Example: 48.8584, 2.2945 (Paris).</p>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Map latitude (map_lat)</label>
+          <input type="text" name="map_lat" class="form-control" value="{{ map_lat }}" placeholder="48.8584" />
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Map longitude (map_lng)</label>
+          <input type="text" name="map_lng" class="form-control" value="{{ map_lng }}" placeholder="2.2945" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

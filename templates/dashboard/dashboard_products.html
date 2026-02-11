@@ -1,0 +1,109 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Product Dashboard{% endblock %}
+
+{% block content %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Total Products</h6>
+          <h4 class="mb-0">{{ total_products }}</h4>
+          <a href="{% url 'dashboard:products' %}" class="btn btn-sm btn-outline-primary mt-2">See all</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Product Share (available)</h6>
+          <h4 class="mb-0">{{ product_share_pct }}%</h4>
+          <small class="text-muted">Target: 100%</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Low Stock</h6>
+          <h4 class="mb-0 text-warning">{{ low_stock_count }}</h4>
+          <small class="text-muted">≤10 units</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title text-muted">Categories</h6>
+          <h4 class="mb-0">{{ category_breakdown|length }}</h4>
+          <a href="{% url 'dashboard:categories' %}" class="btn btn-sm btn-outline-primary mt-2">Manage</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Top Products by Sales</h5>
+          <a href="{% url 'dashboard:reports_products' %}" class="btn btn-sm btn-primary">View report</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Sold</th>
+                <th>Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in top_products %}
+              <tr>
+                <td>{{ p.product__product_name|default:"—" }}</td>
+                <td>{{ p.product__category__category_name|default:"—" }}</td>
+                <td>{{ p.total_sold }}</td>
+                <td>Rs {{ p.revenue|floatformat:0|default:0 }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No sales data yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">Products by Category</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Total</th>
+                <th>Available</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in category_breakdown %}
+              <tr>
+                <td>{{ c.category_name }}</td>
+                <td>{{ c.product_count }}</td>
+                <td>{{ c.available_count }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="3" class="text-center text-muted">No categories.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

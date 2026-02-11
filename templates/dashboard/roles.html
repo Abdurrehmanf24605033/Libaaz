@@ -1,0 +1,30 @@
+{% extends "dashboard/base_admin.html" %}
+{% block header_title %}Roles &amp; Permissions{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">User roles</h5>
+    <p class="text-muted">Roles are defined on the Account model: Customer, Seller, Admin. Dashboard access is restricted to Admin role.</p>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>User count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in role_counts %}
+          <tr>
+            <td>{{ r.role|capfirst }}</td>
+            <td>{{ r.count }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="2" class="text-center text-muted">No users.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

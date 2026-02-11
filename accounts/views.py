@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from .forms import RegistrationForm, UserForm, UserProfileForm
 from .models import Account, UserProfile
+from store.models import Compare
 from orders.models import Order, OrderProduct
 from django.contrib import messages, auth
 from django.contrib.auth.decorators import login_required
@@ -31,6 +32,8 @@ def register(request):
             username = email.split("@")[0]
             user = Account.objects.create_user(first_name=first_name, last_name=last_name, email=email, username=username, password=password)
             user.phone_number = phone_number
+            # Default role for web signups
+            user.role = Account.Role.CUSTOMER
             user.save()
 
             # Create a user profile
@@ -110,6 +113,20 @@ def login(request):
                 pass
             auth.login(request, user)
             messages.success(request, 'You are now logged in.')
+
+            # Merge compare list from session into user compare list
+            try:
+                compare_ids = request.session.get("compare_ids", [])
+                if isinstance(compare_ids, list) and compare_ids:
+                    for pid in compare_ids:
+                        try:
+                            Compare.objects.get_or_create(user=user, product_id=int(pid))
+                        except Exception:
+                            continue
+                    request.session["compare_ids"] = []
+            except Exception:
+                pass
+
             url = request.META.get('HTTP_REFERER')
             try:
                 query = requests.utils.urlparse(url).query
@@ -126,7 +143,7 @@ def login(request):
     return render(request, 'accounts/login.html')
 
 
-@login_required(login_url = 'login')
+
 def logout(request):
     auth.logout(request)
     messages.success(request, 'You are logged out.')
@@ -150,7 +167,7 @@ def activate(request, uidb64, token):
         return redirect('register')
 
 
-@login_required(login_url = 'login')
+
 def dashboard(request):
     orders = Order.objects.order_by('-created_at').filter(user_id=request.user.id, is_ordered=True)
     orders_count = orders.count()
@@ -228,7 +245,7 @@ def resetPassword(request):
         return render(request, 'accounts/resetPassword.html')
 
 
-@login_required(login_url='login')
+
 def my_orders(request):
     orders = Order.objects.filter(user=request.user, is_ordered=True).order_by('-created_at')
     context = {
@@ -237,7 +254,7 @@ def my_orders(request):
     return render(request, 'accounts/my_orders.html', context)
 
 
-@login_required(login_url='login')
+
 def edit_profile(request):
     userprofile = get_object_or_404(UserProfile, user=request.user)
     if request.method == 'POST':
@@ -259,7 +276,7 @@ def edit_profile(request):
     return render(request, 'accounts/edit_profile.html', context)
 
 
-@login_required(login_url='login')
+
 def change_password(request):
     if request.method == 'POST':
         current_password = request.POST['current_password']
@@ -285,7 +302,7 @@ def change_password(request):
     return render(request, 'accounts/change_password.html')
 
 
-@login_required(login_url='login')
+
 def order_detail(request, order_id):
     order_detail = OrderProduct.objects.filter(order__order_number=order_id)
     order = Order.objects.get(order_number=order_id)
