@@ -1,17 +1,41 @@
 {% extends "dashboard/base_admin.html" %}
 
 {% block header_title %}Delivery boys{% endblock %}
+{% block extra_css %}{% include "dashboard/includes/sneat_list_css.html" %}{% endblock %}
 
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="mb-0">Delivery boys</h5>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-user-plus fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ total_delivery_boys|default:0 }}</div>
+        <div class="stat-label">Total delivery boys</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-check-circle fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ delivery_active_count|default:0 }}</div>
+        <div class="stat-label">Active</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-wifi fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ delivery_online_count|default:0 }}</div>
+        <div class="stat-label">Online now</div>
+      </div>
+    </div>
+  </div>
+  <div class="d-flex justify-content-end mb-3">
     <a href="{% url 'dashboard:delivery_create' %}" class="btn btn-primary">Add delivery boy</a>
   </div>
 
-  <div class="card">
+  <div class="card sneat-table-card">
+    <div class="card-header">Delivery team</div>
     <div class="table-responsive">
-      <table class="table table-hover">
-        <thead>
+      <table class="table table-bordered table-hover align-middle mb-0">
+        <thead class="table-dark">
           <tr>
             <th>Name</th>
             <th>Phone</th>

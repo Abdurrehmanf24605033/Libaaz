@@ -1,10 +1,10 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, F, Avg
 from django.utils import timezone
 from django.core.paginator import Paginator
-from datetime import timedelta
+from datetime import timedelta, date
 from django.http import JsonResponse
 
 # Import from correct apps
@@ -12,7 +12,7 @@ from accounts.models import Account, UserProfile
 from category.models import Category
 from core.models import Coupon, Setting
 from carts.models import Cart, CartItem
-from store.models import Deal, Product, ReviewRating, Wishlist
+from store.models import Product, ReviewRating, Wishlist
 from orders.models import Order as OrderModel, OrderProduct
 from .models import DeliveryBoy
 
@@ -20,7 +20,6 @@ from accounts.forms import UserForm, UserProfileForm
 from .forms import (
     CategoryForm,
     CouponForm,
-    DealForm,
     DeliveryBoyForm,
     OrderAdminForm,
     ProductForm,
@@ -117,10 +116,169 @@ def index(request):
     from django.db.models import Avg
     top_rated = (
         Product.objects.filter(reviewrating__status=True)
-        .annotate(avg_rating=Avg('reviewrating__rating'))
+        .annotate(avg_rating=Avg('reviewrating__rating'), countReview=Count('reviewrating__id'))
         .filter(avg_rating__isnull=False)
         .order_by('-avg_rating')[:5]
     )
+    
+    # Last 7 days: orders per day and sales per day (for charts)
+    last_7_days_order_counts = []
+    last_7_days_sales_per_day = []
+    last_7_days_labels = []
+    for i in range(6, -1, -1):
+        d = today - timedelta(days=i)
+        cnt = OrderModel.objects.filter(is_ordered=True, created_at__date=d).count()
+        sales = OrderModel.objects.filter(
+            is_ordered=True, created_at__date=d
+        ).aggregate(total=Sum('order_total'))['total'] or 0
+        last_7_days_order_counts.append(cnt)
+        last_7_days_sales_per_day.append(float(sales))
+        last_7_days_labels.append(d.strftime('%a'))  # Mon, Tue, ...
+    last_7_days_max = max(last_7_days_order_counts) if last_7_days_order_counts else 1
+    
+    # Previous 7 days sales for growth %
+    prev_7_start = last_7_days - timedelta(days=7)
+    prev_7_sales = OrderModel.objects.filter(
+        is_ordered=True,
+        created_at__date__gte=prev_7_start,
+        created_at__date__lt=last_7_days
+    ).aggregate(total=Sum('order_total'))['total'] or 0
+    growth_pct = 0.0
+    if prev_7_sales and last_7_days_sales:
+        growth_pct = round((float(last_7_days_sales) - float(prev_7_sales)) / float(prev_7_sales) * 100, 1)
+    
+    # Weekly progress (orders this week vs simple target for ring)
+    week_start = today - timedelta(days=today.weekday())
+    orders_this_week = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=week_start).count()
+    weekly_target = max(total_orders // 52 or 1, 5)
+    weekly_order_pct = min(100, round(orders_this_week / weekly_target * 100, 1)) if weekly_target else 0
+    
+    # Monthly avg for report card (income = total_sales, expense/profit placeholders)
+    monthly_avg = total_sales / 12 if total_sales else 0
+    expense_estimate = total_sales * 0.15  # placeholder
+    profit_estimate = total_sales - expense_estimate
+    
+    # My sales chart: last 6 months - units sold (bar) and total transactions/revenue (line)
+    my_sales_months = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        orders_in_month = OrderModel.objects.filter(
+            is_ordered=True,
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        )
+        units = OrderProduct.objects.filter(order__in=orders_in_month).aggregate(
+            u=Sum('quantity')
+        )['u'] or 0
+        revenue = orders_in_month.aggregate(t=Sum('order_total'))['t'] or 0
+        my_sales_months.append({
+            'month': month_start.strftime("%b"),
+            'units_sold': int(units),
+            'total_transactions': float(revenue),
+        })
+    
+    # Latest products for quick product table (Product Name, Product ID, Category)
+    latest_products = Product.objects.select_related('category').order_by('-id')[:8]
+
+    # Cancellation rate (last 6 months) - count cancelled per month, or rate %
+    cancellation_labels = []
+    cancellation_data = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        cancelled = OrderModel.objects.filter(
+            is_ordered=True,
+            status='Cancelled',
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).count()
+        total_in_month = OrderModel.objects.filter(
+            is_ordered=True,
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).count()
+        rate = round(cancelled / total_in_month * 100, 1) if total_in_month else 0
+        cancellation_labels.append(month_start.strftime('%b'))
+        cancellation_data.append(rate)
+    if not cancellation_data or max(cancellation_data) == 0:
+        cancellation_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
+        cancellation_data = [18, 12, 6, 5, 4, 2]
+    first_rate = cancellation_data[0] if cancellation_data else 0
+    last_rate = cancellation_data[-1] if cancellation_data else 0
+    cancellation_decrease_pct = round((first_rate - last_rate) / first_rate * 100, 0) if first_rate else 400
+
+    # Exactly 5 options for semi-circular "5 OPTIONS" widget (pad with Other if needed)
+    options_five = list(market_share[:5])
+    while len(options_five) < 5:
+        options_five.append({'name': 'Other', 'revenue': 0, 'pct': 0})
+    
+    # Account balance candlestick (333): last 8 days daily revenue as OHLC
+    account_balance_daily = []
+    prev_close = 0
+    for i in range(7, -1, -1):
+        d = today - timedelta(days=i)
+        rev = float(OrderModel.objects.filter(is_ordered=True, created_at__date=d).aggregate(t=Sum('order_total'))['t'] or 0)
+        if not account_balance_daily:
+            o, h, l, c = rev, rev, 0, rev
+        else:
+            o, h, l, c = prev_close, max(prev_close, rev), min(prev_close, rev), rev
+        account_balance_daily.append({'x': d.isoformat(), 'y': [round(o, 0), round(h, 0), round(l, 0), round(c, 0)]})
+        prev_close = c
+    account_balance_bubble = total_sales  # current total revenue as "balance"
+    
+    # Revenue lost / churn (00): cancelled orders revenue by month, last 6 months
+    revenue_lost_labels = []
+    revenue_lost_data = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        lost = OrderModel.objects.filter(
+            status='Cancelled',
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).aggregate(t=Sum('order_total'))['t'] or 0
+        revenue_lost_labels.append(month_start.strftime('%B'))
+        revenue_lost_data.append(float(lost))
+    revenue_lost_highlight = sum(revenue_lost_data)
+    if not revenue_lost_data or max(revenue_lost_data) == 0:
+        revenue_lost_data = [16000, 20000, 30000, 40000, 42000, 43000]
+        revenue_lost_highlight = 43000
+    
+    # Green widgets: Sales vs Profits (use my_sales_months; profit dummy per month)
+    sales_vs_profits_months = [m['month'] for m in my_sales_months]
+    sales_vs_profits_sales = [m['total_transactions'] / 1000 for m in my_sales_months]  # in K
+    sales_vs_profits_profits = [((m['total_transactions'] or 0) * 0.15) for m in my_sales_months]  # ~15% profit
+    if not sales_vs_profits_profits or max(sales_vs_profits_profits) == 0:
+        sales_vs_profits_profits = [30, 35, 28, 42, 38, 45]  # dummy
+    # Source of NEW CONTACTS - dummy 2019-2023, 4 series
+    contacts_years = ['2019', '2020', '2021', '2022', '2023']
+    contacts_organic = [12, 18, 22, 28, 8]
+    contacts_paid = [8, 12, 15, 20, 5]
+    contacts_referral = [5, 10, 14, 18, 4]
+    contacts_social = [10, 15, 20, 25, 6]
+    # Customer Acquisition pyramid (fixed %)
+    acquisition_pct = [10, 12, 15, 18, 20, 25]
+    # Customer Feedback - from ReviewRating if available, else dummy
+    try:
+        rating_dist = list(
+            ReviewRating.objects.filter(status=True)
+            .values('rating')
+            .annotate(cnt=Count('id'))
+            .order_by('rating')
+        )
+        total_reviews = sum(r['cnt'] for r in rating_dist)
+        if total_reviews > 0:
+            feedback_pct = [0, 0, 0, 0, 0]
+            for r in rating_dist:
+                idx = min(5, max(1, int(r['rating']))) - 1
+                feedback_pct[idx] = round(r['cnt'] / total_reviews * 100, 1)
+            if sum(feedback_pct) < 100:
+                feedback_pct[2] += 100 - sum(feedback_pct)
+        else:
+            feedback_pct = [5, 10, 38, 29, 19]
+    except Exception:
+        feedback_pct = [5, 10, 38, 29, 19]
     
     context = {
         'total_sales': total_sales,
@@ -142,8 +300,238 @@ def index(request):
         'total_cart_items': total_cart_items,
         'market_share': market_share,
         'top_rated_products': top_rated,
+        'last_7_days_order_counts': last_7_days_order_counts,
+        'last_7_days_sales_per_day': last_7_days_sales_per_day,
+        'last_7_days_labels': last_7_days_labels,
+        'last_7_days_max': last_7_days_max,
+        'growth_pct': growth_pct,
+        'weekly_order_pct': weekly_order_pct,
+        'orders_this_week': orders_this_week,
+        'monthly_avg': monthly_avg,
+        'expense_estimate': expense_estimate,
+        'profit_estimate': profit_estimate,
+        'my_sales_months': my_sales_months,
+        'latest_products': latest_products,
+        'options_five': options_five,
+        'sales_vs_profits_months': sales_vs_profits_months,
+        'sales_vs_profits_sales': sales_vs_profits_sales,
+        'sales_vs_profits_profits': sales_vs_profits_profits,
+        'contacts_years': contacts_years,
+        'contacts_organic': contacts_organic,
+        'contacts_paid': contacts_paid,
+        'contacts_referral': contacts_referral,
+        'contacts_social': contacts_social,
+        'acquisition_pct': acquisition_pct,
+        'feedback_pct': feedback_pct,
+        'cancellation_labels': cancellation_labels,
+        'cancellation_data': cancellation_data,
+        'cancellation_decrease_pct': cancellation_decrease_pct,
+        'account_balance_daily': account_balance_daily,
+        'account_balance_bubble': account_balance_bubble,
+        'revenue_lost_labels': revenue_lost_labels,
+        'revenue_lost_data': revenue_lost_data,
+        'revenue_lost_highlight': revenue_lost_highlight,
     }
     return render(request, 'dashboard/index.html', context)
+
+
+def _chart_data_for_analytics(request):
+    """Shared chart data for green/black analytics dashboards."""
+    today = timezone.now().date()
+    months = []
+    sales_k = []
+    profits = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        orders_in_month = OrderModel.objects.filter(
+            is_ordered=True,
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        )
+        revenue = orders_in_month.aggregate(t=Sum('order_total'))['t'] or 0
+        months.append(month_start.strftime("%b").lower())
+        sales_k.append(round((revenue / 1000) if revenue else 0, 1))
+        profits.append(round((revenue * 0.15) if revenue else 0, 0))
+    if not any(sales_k):
+        sales_k = [26, 28, 34, 25, 30, 47]
+        profits = [26, 35, 43, 25, 28, 36]
+    years = ['2019', '2020', '2021', '2022', '2023']
+    organic = [15, 25, 20, 23, 8]
+    paid = [23, 20, 32, 30, 5]
+    referral = [10, 5, 15, 16, 4]
+    social = [28, 21, 18, 12, 6]
+
+    # Account balance: last 8 days daily revenue as bar chart + highlight (last 4 days) sum
+    total_sales = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum('order_total'))['t'] or 0
+    account_balance_labels = []
+    account_balance_values = []
+    for i in range(7, -1, -1):
+        d = today - timedelta(days=i)
+        day_orders = OrderModel.objects.filter(is_ordered=True, created_at__date=d)
+        rev = float(day_orders.aggregate(t=Sum('order_total'))['t'] or 0)
+        account_balance_labels.append(d.strftime('%d %b'))
+        account_balance_values.append(round(rev, 0))
+    if not account_balance_values or max(account_balance_values) == 0:
+        account_balance_labels = ['08 Feb', '09 Feb', '10 Feb', '11 Feb', '12 Feb', '13 Feb', '14 Feb', '15 Feb']
+        account_balance_values = [1700, 3500, 3500, 1000, 800, 500, 400, 400]
+    # Highlight = last 4 bars; sum shown in bubble
+    highlight_count = min(4, len(account_balance_values))
+    account_balance_highlight_sum = sum(account_balance_values[-highlight_count:]) if account_balance_values else 0
+    account_balance_highlight_from = account_balance_labels[-highlight_count] if len(account_balance_labels) >= highlight_count else account_balance_labels[0]
+    account_balance_highlight_to = account_balance_labels[-1] if account_balance_labels else ''
+    # Keep candlestick for backward compat if used elsewhere
+    candlestick = [{'x': account_balance_labels[i], 'y': [account_balance_values[i], account_balance_values[i], 0, account_balance_values[i]]} for i in range(len(account_balance_labels))]
+
+    # Customer feedback gauge: distribution by star rating (1-5) and needle = average
+    rating_dist = list(
+        ReviewRating.objects.filter(status=True)
+        .values('rating')
+        .annotate(cnt=Count('id'))
+        .order_by('rating')
+    )
+    total_reviews = sum(r['cnt'] for r in rating_dist)
+    if total_reviews:
+        feedback_pct = [0, 0, 0, 0, 0]
+        for r in rating_dist:
+            idx = min(5, max(1, int(round(float(r['rating']))))) - 1
+            feedback_pct[idx] = round(r['cnt'] / total_reviews * 100, 1)
+        if sum(feedback_pct) < 100:
+            feedback_pct[2] += round(100 - sum(feedback_pct), 1)
+        avg_rating = sum(float(r['rating']) * r['cnt'] for r in rating_dist) / total_reviews
+        feedback_needle = min(100, max(0, round(avg_rating / 5.0 * 100, 0)))
+    else:
+        feedback_pct = [5, 10, 38, 29, 19]
+        feedback_needle = 38
+    balance_display = total_sales
+
+    # Quarterly bar chart (7 quarters): revenue in Rs, red when decline vs previous
+    quarterly_labels = []
+    quarterly_values = []
+    quarterly_decline = []
+    prev_q_rev = None
+    for q_off in range(6, -1, -1):
+        # quarter end: e.g. today's year/month, go back q_off quarters
+        y = today.year
+        m = today.month
+        q = (m - 1) // 3 + 1
+        q -= q_off
+        while q <= 0:
+            q += 4
+            y -= 1
+        start_m = (q - 1) * 3 + 1
+        end_m = q * 3
+        start_d = date(y, start_m, 1)
+        end_d = (date(y, end_m + 1, 1) - timedelta(days=1)) if end_m < 12 else date(y, 12, 31)
+        rev = OrderModel.objects.filter(
+            is_ordered=True,
+            created_at__date__gte=start_d,
+            created_at__date__lte=end_d,
+        ).aggregate(t=Sum('order_total'))['t'] or 0
+        rev = round(float(rev) / 1000, 2)  # in thousands for scale
+        quarterly_labels.append('Q%d' % q)
+        quarterly_values.append(rev)
+        is_decline = prev_q_rev is not None and rev < prev_q_rev
+        quarterly_decline.append(is_decline)
+        prev_q_rev = rev
+    if not quarterly_values or max(quarterly_values) == 0:
+        quarterly_labels = ['Q1', 'Q2', 'Q3', 'Q4', 'Q1', 'Q2', 'Q3']
+        quarterly_values = [498.52, 469.18, 395.61, 370.57, 336.11, 310, 10.46]
+        quarterly_decline = [False, True, False, True, False, True, False]
+
+    # 6-bar chart (e.g. last 6 months revenue) - for 3D-style chart
+    six_bar_labels = months[-6:] if len(months) >= 6 else months
+    six_bar_values = sales_k[-6:] if len(sales_k) >= 6 else sales_k
+    if len(six_bar_values) < 6:
+        six_bar_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
+        six_bar_values = [390, 490, 590, 690, 790, 890]
+
+    # Financial concentric donut: 6 segments with pct (Libaaz categories)
+    cat_revenue = list(
+        OrderProduct.objects.values('product__category__category_name')
+        .annotate(revenue=Sum(F('product_price') * F('quantity')))
+        .order_by('-revenue')[:6]
+    )
+    total_cat_rev = sum(c['revenue'] or 0 for c in cat_revenue)
+    financial_ring = []
+    for c in cat_revenue:
+        pct = round((c['revenue'] or 0) / total_cat_rev * 100, 0) if total_cat_rev else 0
+        financial_ring.append({'name': c['product__category__category_name'] or 'Uncategorized', 'pct': int(pct)})
+    while len(financial_ring) < 6:
+        financial_ring.append({'name': 'Other', 'pct': 0})
+    # Normalize to sum to 100 for donut
+    ring_sum = sum(r['pct'] for r in financial_ring)
+    if ring_sum and ring_sum != 100 and financial_ring:
+        diff = 100 - ring_sum
+        financial_ring[0]['pct'] = max(0, financial_ring[0]['pct'] + diff)
+    if total_cat_rev == 0:
+        financial_ring = [{'name': 'Sales', 'pct': 30}, {'name': 'Orders', 'pct': 25}, {'name': 'Products', 'pct': 20}, {'name': 'Customers', 'pct': 15}, {'name': 'Revenue', 'pct': 6}, {'name': 'Growth', 'pct': 4}]
+
+    # Throughput donut: center = total revenue (Rs), 8 segments with name + value
+    throughput_total = total_sales
+    throughput_segments = list(
+        OrderProduct.objects.values('product__category__category_name')
+        .annotate(revenue=Sum(F('product_price') * F('quantity')))
+        .order_by('-revenue')[:8]
+    )
+    throughput_list = []
+    for s in throughput_segments:
+        r = s['revenue'] or 0
+        throughput_list.append({
+            'name': s['product__category__category_name'] or 'Uncategorized',
+            'value': round(float(r) / 1000, 1),
+            'unit': 'K'
+        })
+    while len(throughput_list) < 8:
+        throughput_list.append({'name': 'Other', 'value': 0, 'unit': 'K'})
+    if throughput_total == 0:
+        throughput_total = 8140
+        throughput_list = [
+            {'name': 'Shawl', 'value': 73.1, 'unit': 'K'}, {'name': 'T-Shirt', 'value': 180.2, 'unit': 'K'}, {'name': 'Shoes', 'value': 19.8, 'unit': 'K'}, {'name': 'Bags', 'value': 64.7, 'unit': 'K'}, {'name': 'Sandal', 'value': 237.6, 'unit': 'K'}, {'name': 'Accessories', 'value': 30.2, 'unit': 'K'}, {'name': 'Apparel', 'value': 85.5, 'unit': 'K'}, {'name': 'Other', 'value': 122.9, 'unit': 'K'}
+        ]
+
+    return {
+        'chart_months': months,
+        'chart_sales': sales_k,
+        'chart_profits': profits,
+        'contacts_years': years,
+        'contacts_organic': organic,
+        'contacts_paid': paid,
+        'contacts_referral': referral,
+        'contacts_social': social,
+        'revenue_lost_data': [45000, 43000, 34000, 25000, 28000, 31500],
+        'revenue_ref_data': [40000, 39000, 36000, 32000, 35000, 38000],
+        'revenue_labels': ['January', 'March', 'May', 'July', 'September', 'November'],
+        'account_balance_candlestick': candlestick,
+        'account_balance_labels': account_balance_labels,
+        'account_balance_values': account_balance_values,
+        'account_balance_highlight_sum': account_balance_highlight_sum,
+        'account_balance_highlight_from': account_balance_highlight_from,
+        'account_balance_highlight_to': account_balance_highlight_to,
+        'balance_display': balance_display,
+        'feedback_pct': feedback_pct,
+        'feedback_needle': feedback_needle,
+        'quarterly_labels': quarterly_labels,
+        'quarterly_values': quarterly_values,
+        'quarterly_decline': quarterly_decline,
+        'six_bar_labels': six_bar_labels,
+        'six_bar_values': six_bar_values,
+        'financial_ring': financial_ring,
+        'throughput_total': throughput_total,
+        'throughput_list': throughput_list,
+    }
+
+
+def dashboard_green(request):
+    """Analytics dashboard with green/teal theme: Sales vs Profits + Source of New Contacts."""
+    data = _chart_data_for_analytics(request)
+    return render(request, 'dashboard/dashboard_green.html', data)
+
+
+def dashboard_black(request):
+    """Analytics dashboard with black/dark theme: Sales vs Profits (glass) + Revenue lost / CustomerChurnRate."""
+    data = _chart_data_for_analytics(request)
+    return render(request, 'dashboard/dashboard_black.html', data)
 
 
 def _dashboard_common_stats():
@@ -246,28 +634,6 @@ def dashboard_orders(request):
     return render(request, 'dashboard/dashboard_orders.html', context)
 
 
-def dashboard_accounts(request):
-    """Account/Customer-focused dashboard: customer count, new vs returning (by order count), recent users."""
-    stats = _dashboard_common_stats()
-    # Customers with order count (returning = has orders)
-    from django.db.models import Case, When, IntegerField
-    customers = Account.objects.filter(role=Account.Role.CUSTOMER).annotate(
-        order_count=Count('order_set', filter=Q(order_set__is_ordered=True))
-    )
-    new_customers = customers.filter(order_count=0).count()
-    returning_customers = customers.filter(order_count__gt=0).count()
-    returning_rate = (returning_customers / stats['total_customers'] * 100) if stats['total_customers'] else 0
-    recent_users = Account.objects.filter(role=Account.Role.CUSTOMER).order_by('-date_joined')[:15]
-    context = {
-        **stats,
-        'new_customers': new_customers,
-        'returning_customers': returning_customers,
-        'returning_rate': round(returning_rate, 1),
-        'recent_users': recent_users,
-    }
-    return render(request, 'dashboard/dashboard_accounts.html', context)
-
-
 def orders_list(request):
     """List all orders with filtering"""
     # if not request.user.is_authenticated:
@@ -319,6 +685,10 @@ def orders_list(request):
             low = max(1, num_pages - 4)
         paginator_display_pages = list(range(low, high + 1))
 
+    total_orders = OrderModel.objects.count()
+    orders_new = OrderModel.objects.filter(status='New').count()
+    orders_completed = OrderModel.objects.filter(status='Completed').count()
+    orders_cancelled = OrderModel.objects.filter(status='Cancelled').count()
     context = {
         'orders': page_obj.object_list,
         'page_obj': page_obj,
@@ -328,6 +698,10 @@ def orders_list(request):
         'per_page': per_page,
         'per_page_options': per_page_options,
         'paginator_display_pages': paginator_display_pages,
+        'total_orders': total_orders,
+        'orders_new': orders_new,
+        'orders_completed': orders_completed,
+        'orders_cancelled': orders_cancelled,
     }
     return render(request, 'dashboard/orders.html', context)
 
@@ -381,6 +755,10 @@ def products_list(request):
             low = max(1, num_pages - 4)
         paginator_display_pages = list(range(low, high + 1))
 
+    total_products = Product.objects.count()
+    available_products = Product.objects.filter(is_available=True).count()
+    low_stock_products = Product.objects.filter(stock__lte=10, is_available=True).count()
+    total_categories = Category.objects.count()
     context = {
         'products': page_obj.object_list,
         'page_obj': page_obj,
@@ -390,6 +768,11 @@ def products_list(request):
         'per_page': per_page,
         'per_page_options': per_page_options,
         'paginator_display_pages': paginator_display_pages,
+        'scroll_position': request.GET.get('scroll'),
+        'total_products': total_products,
+        'available_products': available_products,
+        'low_stock_products': low_stock_products,
+        'total_categories': total_categories,
     }
     return render(request, 'dashboard/products.html', context)
 
@@ -444,6 +827,10 @@ def users_list(request):
             low = max(1, num_pages - 4)
         paginator_display_pages = list(range(low, high + 1))
 
+    total_users = Account.objects.count()
+    total_customers = Account.objects.filter(role=Account.Role.CUSTOMER).count()
+    total_sellers = Account.objects.filter(role=Account.Role.SELLER).count()
+    total_admins = Account.objects.filter(role=Account.Role.ADMIN).count()
     context = {
         'users': page_obj.object_list,
         'page_obj': page_obj,
@@ -453,6 +840,11 @@ def users_list(request):
         'per_page': per_page,
         'per_page_options': per_page_options,
         'paginator_display_pages': paginator_display_pages,
+        'scroll_position': request.GET.get('scroll'),
+        'total_users': total_users,
+        'total_customers': total_customers,
+        'total_sellers': total_sellers,
+        'total_admins': total_admins,
     }
     return render(request, 'dashboard/users.html', context)
 
@@ -570,7 +962,15 @@ def categories_list(request):
     #     return render(request, "dashboard/access_denied.html", status=403)
 
     categories = Category.objects.all().order_by("category_name")
-    return render(request, "dashboard/categories.html", {"categories": categories})
+    total_categories = categories.count()
+    total_products = Product.objects.count()
+    categories_with_products = Category.objects.annotate(prod_count=Count('product')).filter(prod_count__gt=0).count()
+    return render(request, "dashboard/categories.html", {
+        "categories": categories,
+        "total_categories": total_categories,
+        "total_products": total_products,
+        "categories_with_products": categories_with_products,
+    })
 
 
 def category_create(request):
@@ -617,62 +1017,6 @@ def category_delete(request, category_id):
         category.delete()
         return redirect("dashboard:categories")
     return render(request, "dashboard/confirm_delete.html", {"object": category, "type": "Category"})
-
-
-def deals_list(request):
-    # if not request.user.is_authenticated:
-    #     return redirect("login")
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return render(request, "dashboard/access_denied.html", status=403)
-
-    deals = Deal.objects.select_related("product").order_by("-created_at")
-    return render(request, "dashboard/deals.html", {"deals": deals})
-
-
-def deal_create(request):
-    # if not request.user.is_authenticated:
-    #     return redirect("login")
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return render(request, "dashboard/access_denied.html", status=403)
-
-    if request.method == "POST":
-        form = DealForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect("dashboard:deals")
-    else:
-        form = DealForm()
-    return render(request, "dashboard/deal_form.html", {"form": form, "mode": "create"})
-
-
-def deal_edit(request, deal_id):
-    # if not request.user.is_authenticated:
-    #     return redirect("login")
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return render(request, "dashboard/access_denied.html", status=403)
-
-    deal = get_object_or_404(Deal, id=deal_id)
-    if request.method == "POST":
-        form = DealForm(request.POST, instance=deal)
-        if form.is_valid():
-            form.save()
-            return redirect("dashboard:deals")
-    else:
-        form = DealForm(instance=deal)
-    return render(request, "dashboard/deal_form.html", {"form": form, "mode": "edit", "deal": deal})
-
-
-def deal_delete(request, deal_id):
-    # if not request.user.is_authenticated:
-    #     return redirect("login")
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return render(request, "dashboard/access_denied.html", status=403)
-
-    deal = get_object_or_404(Deal, id=deal_id)
-    if request.method == "POST":
-        deal.delete()
-        return redirect("dashboard:deals")
-    return render(request, "dashboard/confirm_delete.html", {"object": deal, "type": "Deal"})
 
 
 def user_edit(request, user_id):
@@ -838,6 +1182,8 @@ def calendar_page(request):
     else:
         next_year, next_month = year, month + 1
 
+    orders_count_this_month = len(orders_this_month)
+    total_revenue_month = sum((o.order_total for o in orders_this_month), 0)
     context = {
         "year": year,
         "month": month,
@@ -854,6 +1200,8 @@ def calendar_page(request):
         "prev_month": prev_month,
         "next_year": next_year,
         "next_month": next_month,
+        "orders_count_this_month": orders_count_this_month,
+        "total_revenue_month": total_revenue_month,
     }
     return render(request, "dashboard/calendar.html", context)
 
@@ -861,7 +1209,15 @@ def calendar_page(request):
 # --- Delivery boys ---
 def delivery_list(request):
     boys = DeliveryBoy.objects.all().order_by("-created_at")
-    context = {"delivery_boys": boys}
+    total_delivery_boys = DeliveryBoy.objects.count()
+    delivery_active_count = DeliveryBoy.objects.filter(is_active=True).count()
+    delivery_online_count = DeliveryBoy.objects.filter(is_online=True).count()
+    context = {
+        "delivery_boys": boys,
+        "total_delivery_boys": total_delivery_boys,
+        "delivery_active_count": delivery_active_count,
+        "delivery_online_count": delivery_online_count,
+    }
     return render(request, "dashboard/delivery_list.html", context)
 
 
@@ -910,7 +1266,20 @@ def reviews_list(request):
         reviews = reviews.filter(
             Q(subject__icontains=search) | Q(review__icontains=search) | Q(product__product_name__icontains=search)
         )
-    return render(request, "dashboard/reviews.html", {"reviews": reviews, "status_filter": status_filter, "search_query": search})
+    total_reviews = ReviewRating.objects.count()
+    approved_reviews = ReviewRating.objects.filter(status=True).count()
+    pending_reviews = ReviewRating.objects.filter(status=False).count()
+    avg_rating_result = ReviewRating.objects.aggregate(avg=Avg('rating'))
+    avg_rating = round(avg_rating_result['avg'] or 0, 1)
+    return render(request, "dashboard/reviews.html", {
+        "reviews": reviews,
+        "status_filter": status_filter,
+        "search_query": search,
+        "total_reviews": total_reviews,
+        "approved_reviews": approved_reviews,
+        "pending_reviews": pending_reviews,
+        "avg_rating": avg_rating,
+    })
 
 
 def review_approve(request, review_id):
@@ -930,7 +1299,15 @@ def review_reject(request, review_id):
 # --- Coupons ---
 def coupons_list(request):
     coupons = Coupon.objects.all().order_by("-created_at")
-    return render(request, "dashboard/coupons.html", {"coupons": coupons})
+    total_coupons = Coupon.objects.count()
+    active_coupons = Coupon.objects.filter(is_active=True).count()
+    expired_coupons = Coupon.objects.filter(expiry_date__isnull=False, expiry_date__lt=timezone.now()).count()
+    return render(request, "dashboard/coupons.html", {
+        "coupons": coupons,
+        "total_coupons": total_coupons,
+        "active_coupons": active_coupons,
+        "expired_coupons": expired_coupons,
+    })
 
 
 def coupon_create(request):
@@ -999,9 +1376,142 @@ def wishlist_remove_admin(request, item_id):
 
 
 # --- Reports ---
+def _desktop_widgets_context(today):
+    """Shared context for report-style widgets: Weekly Sales, Total Orders, Market Share."""
+    last_7 = today - timedelta(days=7)
+    last_7_days_labels = []
+    last_7_days_sales_per_day = []
+    last_7_days_order_counts = []
+    for i in range(6, -1, -1):
+        d = today - timedelta(days=i)
+        day_orders = OrderModel.objects.filter(is_ordered=True, created_at__date=d)
+        rev = float(day_orders.aggregate(t=Sum('order_total'))['t'] or 0)
+        cnt = day_orders.count()
+        last_7_days_labels.append(d.strftime('%a'))
+        last_7_days_sales_per_day.append(round(rev, 0))
+        last_7_days_order_counts.append(cnt)
+    last_7_days_sales = sum(last_7_days_sales_per_day)
+    total_orders = OrderModel.objects.filter(is_ordered=True).count()
+    from django.db.models import F
+    cat_revenue = (
+        OrderProduct.objects.filter(order__is_ordered=True)
+        .values('product__category__category_name')
+        .annotate(revenue=Sum(F('product_price') * F('quantity')))
+        .order_by('-revenue')
+    )
+    total_rev = sum(c['revenue'] or 0 for c in cat_revenue)
+    market_share = [
+        {'name': c['product__category__category_name'] or 'Uncategorized', 'revenue': c['revenue'] or 0,
+         'pct': round((c['revenue'] or 0) / total_rev * 100, 1) if total_rev else 0}
+        for c in cat_revenue[:8]
+    ]
+    return {
+        'last_7_days_labels': last_7_days_labels,
+        'last_7_days_sales_per_day': last_7_days_sales_per_day,
+        'last_7_days_sales': last_7_days_sales,
+        'last_7_days_order_counts': last_7_days_order_counts,
+        'total_orders': total_orders,
+        'market_share': market_share,
+    }
+
+
+def _analytics_four_widgets_context(today):
+    """Context for 333 (Account balance), 99 (Cancellation), 00 (Revenue lost), 43 (Sales vs Profits) widgets. Used on dashboard and report pages."""
+    # Account balance (333): last 8 days daily revenue as OHLC for candlestick
+    account_balance_daily = []
+    prev_close = 0
+    for i in range(7, -1, -1):
+        d = today - timedelta(days=i)
+        rev = float(OrderModel.objects.filter(is_ordered=True, created_at__date=d).aggregate(t=Sum('order_total'))['t'] or 0)
+        if not account_balance_daily:
+            o, h, l, c = rev, rev, 0, rev
+        else:
+            o, h, l, c = prev_close, max(prev_close, rev), min(prev_close, rev), rev
+        account_balance_daily.append({'x': d.isoformat(), 'y': [round(o, 0), round(h, 0), round(l, 0), round(c, 0)]})
+        prev_close = c
+    total_sales = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum('order_total'))['t'] or 0
+    account_balance_bubble = total_sales
+
+    # Cancellation rate (99): last 6 months cancellation % and decrease
+    cancellation_labels = []
+    cancellation_data = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        total_in_month = OrderModel.objects.filter(
+            is_ordered=True,
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).count()
+        cancelled = OrderModel.objects.filter(
+            status='Cancelled',
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).count()
+        rate = round(cancelled / total_in_month * 100, 1) if total_in_month else 0
+        cancellation_labels.append(month_start.strftime('%b'))
+        cancellation_data.append(rate)
+    if not cancellation_data or max(cancellation_data) == 0:
+        cancellation_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
+        cancellation_data = [18, 12, 6, 5, 4, 2]
+    first_rate = cancellation_data[0] if cancellation_data else 0
+    last_rate = cancellation_data[-1] if cancellation_data else 0
+    cancellation_decrease_pct = round((first_rate - last_rate) / first_rate * 100, 0) if first_rate else 400
+
+    # Revenue lost (00): cancelled orders revenue by month, last 6 months
+    revenue_lost_labels = []
+    revenue_lost_data = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        lost = OrderModel.objects.filter(
+            status='Cancelled',
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).aggregate(t=Sum('order_total'))['t'] or 0
+        revenue_lost_labels.append(month_start.strftime('%B'))
+        revenue_lost_data.append(float(lost))
+    revenue_lost_highlight = sum(revenue_lost_data)
+    if not revenue_lost_data or max(revenue_lost_data) == 0:
+        revenue_lost_data = [16000, 20000, 30000, 40000, 42000, 43000]
+        revenue_lost_highlight = 43000
+
+    # Sales vs Profits (43): last 6 months revenue (K) and ~15% profit
+    months_agg = []
+    for i in range(5, -1, -1):
+        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        rev = OrderModel.objects.filter(
+            is_ordered=True,
+            created_at__date__gte=month_start,
+            created_at__date__lte=month_end,
+        ).aggregate(t=Sum('order_total'))['t'] or 0
+        months_agg.append({'month': month_start.strftime('%b').lower(), 'total_transactions': float(rev)})
+    sales_vs_profits_months = [m['month'] for m in months_agg]
+    sales_vs_profits_sales = [m['total_transactions'] / 1000 for m in months_agg]
+    sales_vs_profits_profits = [(m['total_transactions'] * 0.15) for m in months_agg]
+    if not sales_vs_profits_profits or max(sales_vs_profits_profits) == 0:
+        sales_vs_profits_profits = [30, 35, 28, 42, 38, 45]
+
+    return {
+        'account_balance_daily': account_balance_daily,
+        'account_balance_bubble': account_balance_bubble,
+        'cancellation_labels': cancellation_labels,
+        'cancellation_data': cancellation_data,
+        'cancellation_decrease_pct': cancellation_decrease_pct,
+        'revenue_lost_labels': revenue_lost_labels,
+        'revenue_lost_data': revenue_lost_data,
+        'revenue_lost_highlight': revenue_lost_highlight,
+        'sales_vs_profits_months': sales_vs_profits_months,
+        'sales_vs_profits_sales': sales_vs_profits_sales,
+        'sales_vs_profits_profits': sales_vs_profits_profits,
+    }
+
+
 def reports_sales(request):
     today = timezone.now().date()
     last_30 = today - timedelta(days=30)
+    last_7 = today - timedelta(days=7)
     orders = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30).order_by("created_at")
     daily_totals = {}
     for o in orders:
@@ -1009,7 +1519,20 @@ def reports_sales(request):
         daily_totals[d] = daily_totals.get(d, 0) + float(o.order_total)
     sales_data = [{"date": d, "total": t} for d, t in sorted(daily_totals.items())]
     total_revenue = sum(t for t in daily_totals.values())
-    return render(request, "dashboard/reports_sales.html", {"sales_data": sales_data, "total_revenue": total_revenue})
+    orders_count_30 = orders.count()
+    revenue_7d = sum(
+        t for d, t in daily_totals.items() if d >= last_7.isoformat()
+    )
+    context = {
+        "sales_data": sales_data,
+        "total_revenue": total_revenue,
+        "orders_count_30": orders_count_30,
+        "revenue_7d": revenue_7d,
+        "avg_order_value": total_revenue / orders_count_30 if orders_count_30 else 0,
+    }
+    context.update(_desktop_widgets_context(today))
+    context.update(_analytics_four_widgets_context(today))
+    return render(request, "dashboard/reports_sales.html", context)
 
 
 def reports_products(request):
@@ -1018,14 +1541,51 @@ def reports_products(request):
         total_sold=Sum("quantity"),
         revenue=Sum(F("product_price") * F("quantity")),
     ).order_by("-total_sold")[:50]
-    return render(request, "dashboard/reports_products.html", {"top_products": top})
+    total_units = sum(p["total_sold"] or 0 for p in top)
+    total_revenue_products = sum(float(p["revenue"] or 0) for p in top)
+    avg_per_unit = total_revenue_products / total_units if total_units else 0
+    return render(request, "dashboard/reports_products.html", {
+        "top_products": top,
+        "total_units_sold": total_units,
+        "total_revenue_products": total_revenue_products,
+        "products_count": len(top),
+        "avg_per_unit": avg_per_unit,
+    })
 
 
-def reports_customers(request):
-    customers = Account.objects.filter(role=Account.Role.CUSTOMER).annotate(
-        order_count=Count("order_set", filter=Q(order_set__is_ordered=True))
-    ).order_by("-order_count")[:100]
-    return render(request, "dashboard/reports_customers.html", {"customers": customers})
+def reports_orders(request):
+    today = timezone.now().date()
+    last_7 = today - timedelta(days=7)
+    last_30 = today - timedelta(days=30)
+    total_orders = OrderModel.objects.filter(is_ordered=True).count()
+    total_revenue = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum("order_total"))["t"] or 0
+    orders_7d = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_7)
+    orders_30d = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30)
+    revenue_7d = orders_7d.aggregate(t=Sum("order_total"))["t"] or 0
+    revenue_30d = orders_30d.aggregate(t=Sum("order_total"))["t"] or 0
+    by_status = list(
+        OrderModel.objects.filter(is_ordered=True).values("status").annotate(count=Count("id")).order_by("-count")
+    )
+    daily_counts = {}
+    for o in orders_30d:
+        d = o.created_at.date().isoformat()
+        daily_counts[d] = daily_counts.get(d, 0) + 1
+    daily_order_data = [{"date": d, "count": c} for d, c in sorted(daily_counts.items())]
+    recent_orders = OrderModel.objects.filter(is_ordered=True).select_related("user").order_by("-created_at")[:20]
+    context = {
+        "total_orders": total_orders,
+        "total_revenue": total_revenue,
+        "revenue_7d": revenue_7d,
+        "revenue_30d": revenue_30d,
+        "orders_7d_count": orders_7d.count(),
+        "orders_30d_count": orders_30d.count(),
+        "by_status": by_status,
+        "daily_order_data": daily_order_data,
+        "recent_orders": recent_orders,
+    }
+    context.update(_desktop_widgets_context(today))
+    context.update(_analytics_four_widgets_context(today))
+    return render(request, "dashboard/reports_orders.html", context)
 
 
 # --- Settings (key-value from core.Setting) ---
@@ -1131,7 +1691,7 @@ def roles(request):
 
 # --- Tables (same data, different styles: Basic, Dark, Striped, Bordered, etc.) ---
 TABLE_STYLES = ("basic", "dark", "dark-head", "light-head", "striped", "bordered", "footer")
-TABLE_ENTITIES = ("products", "orders", "categories", "users", "deals")
+TABLE_ENTITIES = ("products", "orders", "categories", "users")
 
 
 def tables_display(request, entity, style):
@@ -1148,12 +1708,9 @@ def tables_display(request, entity, style):
     elif entity == "categories":
         object_list = Category.objects.all().order_by("category_name")
         entity_label = "Categories"
-    elif entity == "users":
+    else:  # users
         object_list = Account.objects.all().order_by("-date_joined")[:100]
         entity_label = "Users"
-    else:  # deals
-        object_list = Deal.objects.all().select_related("product").order_by("-created_at")[:100]
-        entity_label = "Deals"
     return render(
         request,
         "dashboard/tables_display.html",

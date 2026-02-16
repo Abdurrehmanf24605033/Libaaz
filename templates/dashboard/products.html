@@ -2,42 +2,57 @@
 {% load static %}
 
 {% block header_title %}Products{% endblock %}
+{% block extra_css %}{% include "dashboard/includes/sneat_list_css.html" %}{% endblock %}
+
+{% block header_search %}
+  <form method="get" action="{% url 'dashboard:products' %}" class="admin-search-glow-wrap">
+    <i class="bx bx-search"></i>
+    <input type="text" name="search" value="{{ search_query }}" placeholder="Search..." class="admin-search-glow" aria-label="Search products" />
+  </form>
+{% endblock %}
 
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="mb-0">Products</h5>
-    <div>
-      <a href="{% url 'dashboard:product_create' %}" class="btn btn-sm btn-primary">
-        <i class="fas fa-plus me-1"></i> Add Product
-      </a>
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-package fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ total_products|default:0 }}</div>
+        <div class="stat-label">Total products</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-check-circle fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ available_products|default:0 }}</div>
+        <div class="stat-label">Available</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-error-circle fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ low_stock_products|default:0 }}</div>
+        <div class="stat-label">Low stock (≤10)</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="list-stat-card h-100">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-category fs-2 opacity-90"></i></div>
+        <div class="stat-value">{{ total_categories|default:0 }}</div>
+        <div class="stat-label">Categories</div>
+      </div>
     </div>
   </div>
-
-  <div class="card mb-3">
-    <div class="card-body">
-      <form method="get" class="row g-2 align-items-end">
-        <div class="col-md-4">
-          <label class="form-label">Search</label>
-          <input
-            type="text"
-            name="search"
-            value="{{ search_query }}"
-            placeholder="Product name..."
-            class="form-control"
-          />
-        </div>
-        <div class="col-md-3">
-          <button type="submit" class="btn btn-primary me-2">Filter</button>
-          <a href="{% url 'dashboard:products' %}" class="btn btn-outline-secondary">Clear</a>
-        </div>
-      </form>
-    </div>
+  <div class="d-flex justify-content-end mb-3">
+    <a href="{% url 'dashboard:product_create' %}" class="btn btn-sm btn-primary">
+      <i class="fas fa-plus me-1"></i> Add Product
+    </a>
   </div>
 
-  <div class="card">
+  <div class="card sneat-table-card">
+    <div class="card-header">Product list</div>
     <div class="table-responsive">
-      <table class="table align-middle mb-0">
-        <thead>
+      <table class="table table-bordered table-hover align-middle mb-0">
+        <thead class="table-dark">
           <tr>
             <th>Image</th>
             <th>Product Name</th>
@@ -64,7 +79,7 @@
             <td>${{ product.price }}</td>
             <td>
               {% if product.stock <= 10 %}
-                <span style="color: #ef4444; font-weight: 600;">{{ product.stock }}</span>
+                <span class="text-warning fw-semibold">{{ product.stock }}</span>
               {% else %}
                 {{ product.stock }}
               {% endif %}
@@ -101,4 +116,7 @@
     </div>
     {% include "dashboard/includes/paginator_admin.html" with page_obj=page_obj pagination_query_string=pagination_query_string per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
   </div>
+{% endblock %}
+{% block scroll_restore %}
+  {% if scroll_position %}<script>window.scrollTo(0, parseInt('{{ scroll_position }}', 10));</script>{% endif %}
 {% endblock %}

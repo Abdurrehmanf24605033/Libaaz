@@ -1,32 +1,50 @@
 {% extends "dashboard/base_admin.html" %}
 {% load store_extras %}
 {% block header_title %}Reviews{% endblock %}
+{% block extra_css %}{% include "dashboard/includes/sneat_list_css.html" %}{% endblock %}
+{% block header_search %}
+  <form method="get" action="{% url 'dashboard:reviews' %}" class="admin-search-glow-wrap">
+    <i class="bx bx-search"></i>
+    <input type="text" name="search" value="{{ search_query }}" placeholder="Search..." class="admin-search-glow" aria-label="Search reviews" />
+    {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}" />{% endif %}
+  </form>
+{% endblock %}
 {% block content %}
-<div class="card mb-3">
-  <div class="card-body">
-    <form method="get" class="row g-2 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label">Search</label>
-        <input type="text" name="search" value="{{ search_query }}" placeholder="Subject, review, product..." class="form-control" />
-      </div>
-      <div class="col-md-3">
-        <label class="form-label">Status</label>
-        <select name="status" class="form-select">
-          <option value="">All</option>
-          <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
-          <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
-        </select>
-      </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-primary">Filter</button>
-      </div>
-    </form>
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="list-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-message-detail fs-2 opacity-90"></i></div>
+      <div class="stat-value">{{ total_reviews|default:0 }}</div>
+      <div class="stat-label">Total reviews</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="list-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-check-circle fs-2 opacity-90"></i></div>
+      <div class="stat-value">{{ approved_reviews|default:0 }}</div>
+      <div class="stat-label">Approved</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="list-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-time-five fs-2 opacity-90"></i></div>
+      <div class="stat-value">{{ pending_reviews|default:0 }}</div>
+      <div class="stat-label">Pending</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="list-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bxs-star fs-2 opacity-90"></i></div>
+      <div class="stat-value">{{ avg_rating|default:"—" }}</div>
+      <div class="stat-label">Avg rating</div>
+    </div>
   </div>
 </div>
-<div class="card">
+<div class="card sneat-table-card">
+  <div class="card-header">Review list</div>
   <div class="table-responsive">
-    <table class="table table-hover">
-      <thead>
+    <table class="table table-bordered table-hover align-middle mb-0">
+      <thead class="table-dark">
         <tr>
           <th>Product</th>
           <th>User</th>
