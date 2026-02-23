@@ -5,6 +5,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <!--=============== CALLIGRAPHY FONTS ===============-->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+
     <!--=============== FLATICON ===============-->
     <link
       rel="stylesheet"
@@ -18,7 +23,7 @@
     />
 
     <!--=============== CSS ===============-->
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=12" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=23" />
     <!-- No border on product action circles (wishlist, compare, quick view, add to cart) - light green fill only -->
     <style>
       .product__item .action__btn,
@@ -51,51 +56,75 @@
     <!-- Navbar -->
     {% include "includes/navbar.html" %}
 
-    <!-- Toast notifications (right side, modern style with progress bar) -->
-    <div id="toast-container" style="position:fixed; right:16px; top:88px; z-index:9999; display:flex; flex-direction:column; gap:10px; align-items:flex-end;"></div>
+    <!-- Toast notifications -->
+    <div id="toast-container" style="position:fixed; top:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:10px; align-items:flex-end; pointer-events:none;"></div>
     <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap');
+
       .toast {
-        width: 300px; max-width: calc(100vw - 32px);
         background: #fff;
-        border-radius: 28px;
-        padding: 8px 10px 0;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        transform: translateX(120%);
+        border: 2px solid hsl(176, 88%, 27%);
+        border-radius: 50px;
+        padding: 11px 22px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        white-space: nowrap;
+        font-family: 'Inter', sans-serif;
+        pointer-events: all;
         opacity: 0;
-        transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.25s ease;
-        overflow: hidden;
-        position: relative;
+        transform: translateX(16px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
       }
-      .toast-show { transform: translateX(0); opacity: 1; }
-      .toast-content { display: flex; align-items: center; gap: 8px; margin-bottom: 0; }
-      .toast-icon {
-        width: 28px; height: 28px; border-radius: 14px;
-        background: #01796F; color: #fff;
-        display: flex; align-items: center; justify-content: center;
+      .toast-show {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      .toast-hide {
+        opacity: 0;
+        transform: translateX(16px);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+      .toast-check {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
       }
-      .toast-icon i { font-size: 12px; }
-      .toast-body { flex: 1; min-width: 0; }
-      .toast-title { font-weight: 700; font-size: 13px; color: #1e293b; margin-bottom: 0; }
-      .toast-msg { font-size: 12px; color: #1e293b; line-height: 1.25; margin-bottom: 2px; }
-      .toast-hint { font-size: 10px; color: #64748b; }
-      .toast-hint .toast-stop { font-weight: 600; color: #01796F; cursor: pointer; }
-      .toast-close { position: absolute; top: 6px; right: 6px; background: none; border: none; color: #64748b; cursor: pointer; padding: 4px; font-size: 18px; line-height: 1; }
-      .toast-progress-track {
-        position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px;
-        background: #e2e8f0;
-        border-bottom-left-radius: 28px;
-        border-bottom-right-radius: 28px;
-        overflow: hidden;
+      .toast-check svg {
+        width: 16px;
+        height: 16px;
+        stroke: hsl(176, 88%, 27%);
+        stroke-width: 2.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        display: block;
+        stroke-dasharray: 22;
+        stroke-dashoffset: 22;
+        transition: stroke-dashoffset 0.4s ease 0.1s;
       }
-      .toast-progress-fill {
-        height: 100%; background: #01796F; width: 100%;
-        transition: width 0.05s linear;
-        border-bottom-left-radius: 28px;
+      .toast-show .toast-check svg {
+        stroke-dashoffset: 0;
       }
-      .toast-success .toast-icon { background: #01796F; }
-      .toast-error .toast-icon { background: #dc3545; }
-      .toast-info .toast-icon { background: #0ea5e9; }
+      .toast-text {
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #222;
+      }
+      .toast-error {
+        border-color: #dc3545;
+      }
+      .toast-error .toast-check svg {
+        stroke: #dc3545;
+      }
+      .toast-info {
+        border-color: #0ea5e9;
+      }
+      .toast-info .toast-check svg {
+        stroke: #0ea5e9;
+      }
     </style>
     {% if messages %}
       <script>
@@ -133,6 +162,52 @@
         window.__DJANGO_TOASTS__ = [];
       })();
     </script>
+    <script>
+      (function() {
+        document.querySelectorAll('form[method="get"]').forEach(function(f) {
+          f.addEventListener('submit', function() {
+            var inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'scroll';
+            inp.value = Math.round(window.scrollY);
+            f.appendChild(inp);
+          });
+        });
+        document.querySelectorAll('.paginator-bar a, a[href*="page="]').forEach(function(a) {
+          if (a.getAttribute('href') && a.getAttribute('href').indexOf('#') !== 0) {
+            a.addEventListener('click', function() {
+              var href = this.getAttribute('href');
+              if (href && href !== '#') {
+                var sep = href.indexOf('?') >= 0 ? '&' : '?';
+                this.setAttribute('href', href + sep + 'scroll=' + Math.round(window.scrollY));
+              }
+            });
+          }
+        });
+      })();
+    </script>
+    {% block scroll_restore %}{% endblock %}
     {% block extra_js %}{% endblock %}
+    <script>
+      /* About Us nav link — smooth scroll on home, navigate+hash on other pages */
+      (function(){
+        var link = document.getElementById('aboutNavLink');
+        if(!link) return;
+        link.addEventListener('click', function(e){
+          var isHome = (window.location.pathname === '/' || window.location.pathname === '');
+          if(isHome){
+            e.preventDefault();
+            var target = document.getElementById('about');
+            if(target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          /* On other pages the href is /?#about — browser navigates naturally */
+        });
+        /* If we arrived via /#about hash, scroll after load */
+        if(window.location.hash === '#about'){
+          var target = document.getElementById('about');
+          if(target) setTimeout(function(){ target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+        }
+      })();
+    </script>
   </body>
 </html>

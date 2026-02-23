@@ -2,139 +2,484 @@
 {% load static %}
 
 {% block extra_css %}
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+<style>
+  .oc-page {
+    background: #fff;
+    min-height: 100vh;
+    padding: 40px 20px 60px;
+    font-family: 'Lato', sans-serif;
+  }
+
+  /* ── hero icon + dynamic heading ── */
+  .oc-hero {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .oc-hero__icon {
+    width: 68px; height: 68px;
+    background: hsl(176,70%,94%);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    transition: background 0.4s;
+  }
+  .oc-hero__icon.cancelled { background: #fef2f2; }
+  .oc-hero__icon svg {
+    width: 32px; height: 32px; stroke-width: 2; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    transition: stroke 0.4s;
+  }
+  .oc-hero h1 {
+    font-size: 26px; font-weight: 700; color: #111827;
+    margin: 0; transition: color 0.4s;
+  }
+  .oc-hero h1.cancelled { color: #dc2626; }
+
+  /* ── card ── */
+  .oc-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 36px 40px;
+    max-width: 660px;
+    margin: 0 auto 28px;
+    box-shadow: 0 4px 28px rgba(0,0,0,0.07);
+  }
+
+  /* ── 4-step stepper ── */
+  .stepper {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    margin-bottom: 36px;
+  }
+  /* background track spans across all 4 steps */
+  .stepper-bg {
+    position: absolute;
+    top: 22px;
+    left: 12.5%;
+    right: 12.5%;
+    height: 3px;
+    background: #e5e7eb;
+    border-radius: 99px;
+    z-index: 0;
+  }
+  /* Three fill segments between 4 steps */
+  .line-fill {
+    position: absolute;
+    top: 22px; height: 3px;
+    background: hsl(176,88%,27%);
+    border-radius: 99px; z-index: 1;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+  .line-fill.line-red { background: #ef4444; }
+  /* positions: 25% segments across 12.5%→87.5% */
+  #line1 { left: 12.5%;  width: 0; }
+  #line2 { left: 37.5%;  width: 0; }
+  #line3 { left: 62.5%;  width: 0; }
+
+  .step {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 8px;
+    flex: 1; position: relative; z-index: 2;
+  }
+  .step-circle {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid #e5e7eb; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.5s, box-shadow 0.5s;
+    position: relative;
+  }
+  .step-circle svg {
+    width: 20px; height: 20px;
+    stroke: #d1d5db; stroke-width: 2; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    transition: stroke 0.4s;
+  }
+  .step-check {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: hsl(176,88%,27%);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: scale(0.4);
+    transition: opacity 0.35s, transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .step-check svg {
+    width: 18px; height: 18px;
+    stroke: #fff !important; stroke-width: 2.5; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 22; stroke-dashoffset: 22;
+    transition: stroke-dashoffset 0.4s ease 0.2s;
+  }
+  /* active */
+  .step.active .step-circle {
+    border-color: hsl(176,88%,27%);
+    box-shadow: 0 0 0 5px hsl(176,88%,90%);
+  }
+  .step.active .step-circle > svg { stroke: hsl(176,88%,27%); }
+  .step.active .step-circle::after {
+    content: ''; position: absolute; inset: -6px; border-radius: 50%;
+    border: 2px solid hsl(176,88%,60%); opacity: 0;
+    animation: pulse-ring 1.8s ease-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%   { opacity: 0.6; transform: scale(0.85); }
+    100% { opacity: 0;   transform: scale(1.35); }
+  }
+  /* done */
+  .step.done .step-circle { border-color: hsl(176,88%,27%); box-shadow: none; }
+  .step.done .step-check  { opacity: 1; transform: scale(1); }
+  .step.done .step-check svg { stroke-dashoffset: 0; }
+  .step.done .step-circle::after { display: none; }
+  /* cancelled */
+  .step.cancelled .step-circle { border-color: #ef4444; box-shadow: 0 0 0 4px #fee2e2; }
+  .step.cancelled .step-circle > svg { stroke: #ef4444; }
+  .step-cancel-check {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: #ef4444;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: scale(0.4);
+    transition: opacity 0.35s, transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .step-cancel-check svg {
+    width: 18px; height: 18px;
+    stroke: #fff !important; stroke-width: 2.5; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .step.cancelled .step-cancel-check { opacity: 1; transform: scale(1); }
+  /* labels */
+  .step-label { text-align: center; }
+  .step-label span {
+    display: block; font-size: 11.5px; font-weight: 600;
+    color: #d1d5db; line-height: 1.3; transition: color 0.4s;
+  }
+  .step-label small {
+    display: block; font-size: 10.5px; color: #d1d5db;
+    margin-top: 2px; transition: color 0.4s;
+  }
+  .step.active .step-label span, .step.done .step-label span { color: #111827; }
+  .step.active .step-label small { color: hsl(176,88%,27%); }
+  .step.done   .step-label small { color: #6b7280; }
+  .step.cancelled .step-label span { color: #dc2626; }
+  .step.cancelled .step-label small { color: #ef4444; }
+
+  /* ── order info ── */
+  .oc-info {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px 20px; padding-top: 20px;
+    border-top: 1px solid #f0f0f0; margin-bottom: 28px;
+  }
+  .oc-info__row { display: flex; flex-direction: column; gap: 2px; }
+  .oc-info__label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; }
+  .oc-info__val   { font-size: 13.5px; font-weight: 500; color: #111827; }
+
+  /* ── products ── */
+  .oc-section-title {
+    font-size: 12.5px; font-weight: 600; color: #6b7280;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px;
+  }
+  .oc-products { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  .oc-product {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px; border-radius: 12px;
+    border: 1px solid #f0f0f0; background: #fafafa;
+  }
+  .oc-product__img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #eee; }
+  .oc-product__img-placeholder {
+    width: 56px; height: 56px; border-radius: 10px;
+    background: hsl(176,70%,94%); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .oc-product__img-placeholder svg { width: 22px; height: 22px; stroke: hsl(176,88%,27%); stroke-width: 1.5; fill: none; }
+  .oc-product__info { flex: 1; min-width: 0; }
+  .oc-product__name { font-size: 14px; font-weight: 500; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .oc-product__meta { font-size: 12px; color: #9ca3af; margin-top: 3px; }
+  .oc-product__price { font-size: 14px; font-weight: 600; color: hsl(176,88%,27%); white-space: nowrap; }
+
+  /* ── totals ── */
+  .oc-totals { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid #f0f0f0; }
+  .oc-total-row { display: flex; justify-content: space-between; font-size: 13.5px; color: #6b7280; }
+  .oc-total-row.grand { color: #111827; font-weight: 700; font-size: 15px; border-top: 1px solid #e5e7eb; padding-top: 10px; margin-top: 4px; }
+
+  /* ── buttons ── */
+  .oc-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+  .oc-btn {
+    padding: 11px 28px; border-radius: 50px; font-size: 14px; font-weight: 500;
+    border: none; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px; transition: all 0.25s;
+  }
+  .oc-btn--primary { background: hsl(176,88%,27%); color: #fff; }
+  .oc-btn--primary:hover { background: hsl(176,88%,22%); color: #fff; }
+  .oc-btn--ghost { background: hsl(176,70%,94%); color: hsl(176,88%,27%); }
+  .oc-btn--ghost:hover { background: hsl(176,60%,88%); }
+
+  @media (max-width: 640px) {
+    .oc-card { padding: 24px 16px; }
+    .oc-info { grid-template-columns: 1fr; }
+    .oc-hero h1 { font-size: 22px; }
+    .step-label span { font-size: 10px; }
+  }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
-  <div class="text-center mb-4">
-    <i class="fas fa-check-circle text-success" style="font-size: 72px;"></i>
-    <h2 class="mt-2">Payment Successful</h2>
-    <a href="{% url 'store' %}" class="btn btn-success mt-2">Shop more</a>
-  </div>
+<div class="oc-page">
 
-  <div id="delivery-slip" class="delivery-slip mx-auto" style="max-width: 640px; border: 1px solid #e5e7eb; border-radius: 12px; overflow: visible; background: #fff;">
-    <div class="p-4 p-md-5">
-      <div class="text-center mb-4">
-        <img src="{% static 'img/libaaz-logo.svg' %}" alt="LIBAAZ" style="max-height: 44px; width: auto;" />
+  <!-- Main card -->
+  <div class="oc-card">
+
+    <!-- Dynamic heading — inside the card -->
+    <div class="oc-hero">
+      <div class="oc-hero__icon" id="heroIcon">
+        <svg id="heroSvg" viewBox="0 0 24 24" stroke="hsl(176,88%,27%)"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
       </div>
-      <h5 class="text-center mb-4">Delivery Slip / Order Confirmation</h5>
+      <h1 id="heroTitle">Order Placed</h1>
+    </div>
 
-      <div class="row mb-4 small">
-        <div class="col-6">
-          <p class="mb-1"><strong>Deliver To</strong></p>
-          <p class="mb-0">{{ order.full_name }}</p>
-          <p class="mb-0">{{ order.full_address }}</p>
-          <p class="mb-0">{{ order.city }}, {{ order.state }}, {{ order.country }}</p>
+    <!-- 4-step tracker -->
+    <div class="stepper" id="stepper">
+      <div class="stepper-bg"></div>
+      <div class="line-fill" id="line1"></div>
+      <div class="line-fill" id="line2"></div>
+      <div class="line-fill" id="line3"></div>
+
+      <!-- Step 1: Order Placed -->
+      <div class="step" id="sStep1">
+        <div class="step-circle">
+          <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <div class="step-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
-        <div class="col-6 text-end">
-          <p class="mb-1"><strong>Order</strong> #{{ order_number }}</p>
-          <p class="mb-1"><strong>Date</strong> {{ order.created_at|date:"d M Y H:i" }}</p>
-          <p class="mb-0"><strong>Status</strong> {{ payment.status }}</p>
+        <div class="step-label">
+          <span>Order<br>Placed</span>
+          <small id="s1time">{{ order.created_at|date:"d M, H:i" }}</small>
         </div>
       </div>
 
-      <table class="table table-bordered table-sm mb-4">
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th class="text-center" style="width:70px;">Qty</th>
-            <th class="text-end" style="width:100px;">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for item in ordered_products %}
-          <tr>
-            <td>
-              {{ item.product.product_name }}
-              {% if item.variations.all %}
-                <br><small class="text-muted">{% for i in item.variations.all %}{{ i.variation_category|capfirst }}: {{ i.variation_value|capfirst }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
-              {% endif %}
-            </td>
-            <td class="text-center">{{ item.quantity }}</td>
-            <td class="text-end">Rs {{ item.product_price|floatformat:0 }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-        <tfoot>
-          <tr><th colspan="2" class="text-end">Subtotal</th><th class="text-end">Rs {{ subtotal|floatformat:0 }}</th></tr>
-          <tr><th colspan="2" class="text-end">Tax</th><th class="text-end">Rs {{ order.tax|floatformat:0 }}</th></tr>
-          <tr><th colspan="2" class="text-end">Grand Total</th><th class="text-end">Rs {{ order.order_total|floatformat:0 }}</th></tr>
-        </tfoot>
-      </table>
-
-      <div class="d-flex flex-wrap justify-content-between align-items-end border-top pt-4">
-        <div>
-          <p class="small text-muted mb-1">Show QR to delivery for confirmation</p>
-          {% if scan_url %}
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data={{ scan_url|urlencode }}" alt="Delivery QR" width="100" height="100" />
-          {% else %}
-          <span class="text-muted small">—</span>
-          {% endif %}
+      <!-- Step 2: Order Received -->
+      <div class="step" id="sStep2">
+        <div class="step-circle">
+          <svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+          <div class="step-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
         </div>
-        <div class="text-end">
-          <p class="mb-0 small text-muted">Thank you for shopping with us</p>
-          <p class="mb-0 mt-2 fw-bold" style="font-family: cursive;">— LIBAAZ</p>
+        <div class="step-label">
+          <span>Order<br>Received</span>
+          <small id="s2time">Pending</small>
+        </div>
+      </div>
+
+      <!-- Step 3: Order Confirmed -->
+      <div class="step" id="sStep3">
+        <div class="step-circle">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <div class="step-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="step-cancel-check"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+        </div>
+        <div class="step-label">
+          <span id="s3label">Order<br>Confirmed</span>
+          <small id="s3time">Pending</small>
+        </div>
+      </div>
+
+      <!-- Step 4: Order Delivered -->
+      <div class="step" id="sStep4">
+        <div class="step-circle">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          <div class="step-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+        <div class="step-label">
+          <span>Order<br>Delivered</span>
+          <small id="s4time">Pending</small>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="text-center mt-4 no-print no-pdf">
-    <button type="button" class="btn btn-primary" id="download-slip-btn">
-      <i class="fas fa-download me-1"></i> Download delivery slip (PDF)
-    </button>
-    <button type="button" class="btn btn-outline-secondary ms-2" onclick="window.print();">
-      <i class="fas fa-print me-1"></i> Print
-    </button>
+    <!-- Order meta -->
+    <div class="oc-info">
+      <div class="oc-info__row">
+        <span class="oc-info__label">Order Number</span>
+        <span class="oc-info__val">#{{ order_number }}</span>
+      </div>
+      <div class="oc-info__row">
+        <span class="oc-info__label">Date</span>
+        <span class="oc-info__val">{{ order.created_at|date:"d M Y, H:i" }}</span>
+      </div>
+      <div class="oc-info__row">
+        <span class="oc-info__label">Payment</span>
+        <span class="oc-info__val">{{ payment.payment_method }}</span>
+      </div>
+      <div class="oc-info__row">
+        <span class="oc-info__label">Deliver To</span>
+        <span class="oc-info__val">{{ order.city }}{% if order.state %}, {{ order.state }}{% endif %}</span>
+      </div>
+    </div>
+
+    <!-- Items -->
+    <div class="oc-section-title">Items Ordered</div>
+    <ul class="oc-products">
+      {% for item in ordered_products %}
+      <li class="oc-product">
+        {% if item.product.images %}
+          <img class="oc-product__img" src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" />
+        {% else %}
+          <div class="oc-product__img-placeholder">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
+          </div>
+        {% endif %}
+        <div class="oc-product__info">
+          <div class="oc-product__name">{{ item.product.product_name }}</div>
+          {% if item.variations.all %}
+            <div class="oc-product__meta">{% for v in item.variations.all %}{{ v.variation_category|capfirst }}: {{ v.variation_value|capfirst }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+          {% endif %}
+          <div class="oc-product__meta">Qty: {{ item.quantity }}</div>
+        </div>
+        <div class="oc-product__price">Rs {{ item.product_price|floatformat:0 }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <!-- Totals -->
+    <div class="oc-totals">
+      <div class="oc-total-row"><span>Subtotal</span><span>Rs {{ subtotal|floatformat:0 }}</span></div>
+      <div class="oc-total-row"><span>Tax</span><span>Rs {{ order.tax|floatformat:0 }}</span></div>
+      {% if order.discount_amount > 0 %}
+      <div class="oc-total-row"><span>Discount</span><span>- Rs {{ order.discount_amount|floatformat:0 }}</span></div>
+      {% endif %}
+      <div class="oc-total-row grand"><span>Grand Total</span><span>Rs {{ order.order_total|floatformat:0 }}</span></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="oc-actions">
+      <a href="{% url 'store' %}" class="oc-btn oc-btn--primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        Continue Shopping
+      </a>
+      <a href="{% url 'home' %}" class="oc-btn oc-btn--ghost">Back to Home</a>
+    </div>
+
   </div>
 </div>
 
-<style>
-@media print {
-  .no-print, .no-pdf, .breadcrumb, nav, footer, .btn { display: none !important; }
-  .delivery-slip { max-width: 100% !important; box-shadow: none !important; }
-}
-</style>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
-(function() {
-  var btn = document.getElementById('download-slip-btn');
-  var el = document.getElementById('delivery-slip');
-  if (btn && el) {
-    btn.addEventListener('click', function() {
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Downloading...';
-      var fullHeight = el.scrollHeight;
-      var opt = {
-        margin: [10, 10, 10, 10],
-        filename: 'libaaz-order-{{ order_number }}.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          height: fullHeight,
-          windowHeight: fullHeight,
-          scrollY: 0,
-          scrollX: 0,
-          onclone: function(clonedDoc, cloneEl) {
-            var slip = clonedDoc.getElementById('delivery-slip');
-            if (slip) slip.style.overflow = 'visible';
-          }
-        },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', hotfixes: ['px_scaling'] },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'], before: '.page-break', avoid: ['tr', 'thead', 'tfoot'] }
-      };
-      html2pdf().set(opt).from(el).save().then(function() {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-download me-1"></i> Download delivery slip (PDF)';
-      }).catch(function() {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-download me-1"></i> Download delivery slip (PDF)';
-      });
-    });
+(function(){
+  var status    = "{{ order.status|escapejs }}";
+  var orderDate = "{{ order.created_at|date:'d M, H:i'|escapejs }}";
+
+  // status → stage:  New=0, Accepted=1, Completed=2, Delivered=3, Cancelled=-1
+  function toStage(s){
+    if(s==='Delivered') return 3;
+    if(s==='Completed') return 2;
+    if(s==='Accepted')  return 1;
+    if(s==='Cancelled') return -1;
+    return 0;
   }
+
+  // Dynamic hero heading per status
+  var headings = {
+    '-1': 'Order Cancelled',
+    '0':  'Order Placed',
+    '1':  'Order Received',
+    '2':  'Order Confirmed',
+    '3':  'Order Delivered'
+  };
+
+  var heroTeal = 'hsl(176,88%,27%)';
+  var heroRed  = '#dc2626';
+  var lineW    = 'calc(25% - 14px)';
+
+  function applyStage(st){
+    var steps = [
+      document.getElementById('sStep1'),
+      document.getElementById('sStep2'),
+      document.getElementById('sStep3'),
+      document.getElementById('sStep4')
+    ];
+    var lines = [
+      document.getElementById('line1'),
+      document.getElementById('line2'),
+      document.getElementById('line3')
+    ];
+
+    steps.forEach(function(el){ el.classList.remove('active','done','cancelled'); });
+    lines.forEach(function(l){ l.style.width='0'; l.classList.remove('line-red'); });
+
+    // Hero heading & icon
+    var title = document.getElementById('heroTitle');
+    var icon  = document.getElementById('heroIcon');
+    var svg   = document.getElementById('heroSvg');
+    title.textContent = headings[String(st)];
+    if(st === -1){
+      title.classList.add('cancelled');
+      icon.classList.add('cancelled');
+      svg.setAttribute('stroke', heroRed);
+      svg.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+    } else {
+      title.classList.remove('cancelled');
+      icon.classList.remove('cancelled');
+      svg.setAttribute('stroke', heroTeal);
+      svg.innerHTML = '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>';
+    }
+
+    document.getElementById('s1time').textContent = orderDate;
+
+    if(st === -1){
+      // Show as cancelled on step 3
+      steps[0].classList.add('done');
+      lines[0].style.width = lineW;
+      steps[1].classList.add('done');
+      lines[1].style.width = lineW;
+      steps[2].classList.add('cancelled');
+      lines[2].classList.add('line-red');
+      lines[2].style.width = lineW;
+      document.getElementById('s2time').textContent = 'Received';
+      document.getElementById('s3label').innerHTML  = 'Order<br>Cancelled';
+      document.getElementById('s3time').textContent = 'Cancelled';
+      return;
+    }
+
+    // Reset step 3 label to default
+    document.getElementById('s3label').innerHTML  = 'Order<br>Confirmed';
+
+    if(st >= 0) steps[0].classList.add(st===0 ? 'active' : 'done');
+    if(st >= 1){
+      lines[0].style.width = lineW;
+      steps[1].classList.add(st===1 ? 'active' : 'done');
+      document.getElementById('s2time').textContent = st===1 ? 'In progress' : 'Done';
+    }
+    if(st >= 2){
+      lines[1].style.width = lineW;
+      steps[2].classList.add(st===2 ? 'active' : 'done');
+      document.getElementById('s3time').textContent = st===2 ? 'In progress' : 'Done';
+    }
+    if(st >= 3){
+      lines[2].style.width = lineW;
+      steps[3].classList.add('done');
+      document.getElementById('s4time').textContent = 'Delivered';
+    }
+  }
+
+  var stage = toStage(status);
+  applyStage(stage);
+
+  // Live polling every 30s
+  var orderNumber = "{{ order_number|escapejs }}";
+  var pollTimer = null;
+  function poll(){
+    fetch('/orders/status/' + encodeURIComponent(orderNumber) + '/', {
+      headers: {'X-Requested-With':'XMLHttpRequest'}
+    })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(data){
+      if(data && data.status){
+        var ns = toStage(data.status);
+        if(ns !== stage){ stage = ns; applyStage(stage); }
+      }
+    }).catch(function(){});
+  }
+  function startPoll(){ if(!pollTimer) pollTimer = setInterval(poll, 30000); }
+  function stopPoll(){ if(pollTimer){ clearInterval(pollTimer); pollTimer=null; } }
+  document.addEventListener('visibilitychange', function(){
+    document.hidden ? stopPoll() : startPoll();
+  });
+  if(stage < 3 && stage !== -1) startPoll();
 })();
 </script>
 {% endblock %}

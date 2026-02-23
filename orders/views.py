@@ -1,14 +1,13 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
+from django.views.decorators.http import require_GET
 from carts.models import CartItem
 from .forms import OrderForm
 import datetime
 from .models import Order, Payment, OrderProduct
 import json
 from store.models import Product
-from django.core.mail import EmailMessage
-from django.template.loader import render_to_string
 
 
 def _finalize_order(*, user, order, payment_method: str, payment_id: str, status: str, cart_items=None):
@@ -54,10 +53,9 @@ def _finalize_order(*, user, order, payment_method: str, payment_id: str, status
         )
         orderproduct.variations.set(item.variations.all())
 
-        # Reduce stock
-        product = item.product
-        product.stock = max(product.stock - item.quantity, 0)
-        product.save()
+        # Reduce stock via inventory service (sets inventory_reserved for cancellation handling)
+        from store.services.inventory import reserve_stock_for_order_product
+        reserve_stock_for_order_product(orderproduct)
 
     # Clear cart: delete the same items we iterated (by id if we have a list)
     if cart_items:
@@ -66,17 +64,12 @@ def _finalize_order(*, user, order, payment_method: str, payment_id: str, status
         else:
             CartItem.objects.filter(id__in=[item.id for item in cart_items]).delete()
 
-    # Email (only for logged-in users with email)
-    if user and getattr(user, 'email', None):
-        try:
-            mail_subject = 'Thank you for your order!'
-            message = render_to_string('orders/order_recieved_email.html', {
-                'user': user,
-                'order': order,
-            })
-            EmailMessage(mail_subject, message, to=[user.email]).send()
-        except Exception:
-            pass
+    # Order confirmation email (Blueprint Section 11)
+    try:
+        from core.notifications import notify_order_confirmation
+        notify_order_confirmation(order, user=user)
+    except Exception:
+        pass
 
     return payment
 
@@ -187,14 +180,48 @@ def place_order(request, total=0, quantity=0):
     if request.method == "POST":
         form = OrderForm(request.POST)
         if form.is_valid():
-            data = Order()
-            data.user = current_user
+            # Create or get customer account from checkout so they appear in dashboard users
+            email = (form.cleaned_data.get("email") or "").strip()
             full_name = (form.cleaned_data.get("first_name") or "").strip()
             parts = full_name.split(None, 1)
-            data.first_name = parts[0] if parts else ""
-            data.last_name = form.cleaned_data.get("last_name") or (parts[1] if len(parts) > 1 else "")
-            data.phone = form.cleaned_data["phone"]
-            data.email = form.cleaned_data["email"]
+            first_name = parts[0] if parts else ""
+            last_name = (form.cleaned_data.get("last_name") or (parts[1] if len(parts) > 1 else "")).strip()
+            phone = (form.cleaned_data.get("phone") or "")[:50]
+            if not current_user and email:
+                from accounts.models import Account
+                norm_email = Account.objects.normalize_email(email)
+                account = Account.objects.filter(email__iexact=norm_email).first()
+                if account:
+                    account.first_name = first_name or account.first_name
+                    account.last_name = last_name or account.last_name
+                    account.phone_number = phone or account.phone_number
+                    account.save(update_fields=["first_name", "last_name", "phone_number"])
+                    current_user = account
+                else:
+                    username_base = (norm_email.split("@")[0] or "cust").replace(".", "_")[:40]
+                    username = username_base
+                    idx = 0
+                    while Account.objects.filter(username=username).exists():
+                        idx += 1
+                        username = f"{username_base}_{idx}"[:50]
+                    current_user = Account.objects.create_user(
+                        first_name=first_name or "Customer",
+                        last_name=last_name or "",
+                        username=username,
+                        email=norm_email,
+                        password=None,
+                    )
+                    current_user.set_unusable_password()
+                    current_user.phone_number = phone or ""
+                    current_user.role = Account.Role.CUSTOMER
+                    current_user.is_active = True
+                    current_user.save(update_fields=["phone_number", "role", "is_active"])
+            data = Order()
+            data.user = current_user
+            data.first_name = first_name
+            data.last_name = last_name
+            data.phone = phone
+            data.email = email
             data.address_line_1 = form.cleaned_data["address_line_1"]
             data.address_line_2 = form.cleaned_data.get("address_line_2") or ""
             data.country = form.cleaned_data.get("country") or ""
@@ -364,3 +391,15 @@ def order_complete(request):
         return render(request, 'orders/order_complete.html', context)
     except (Payment.DoesNotExist, Order.DoesNotExist):
         return redirect('home')
+
+
+@require_GET
+def order_status_api(request, order_number):
+    """AJAX endpoint — returns current order status for live stepper polling."""
+    try:
+        order = Order.objects.only('status', 'order_number').get(
+            order_number=order_number, is_ordered=True
+        )
+        return JsonResponse({'status': order.status, 'order_number': order.order_number})
+    except Order.DoesNotExist:
+        return JsonResponse({'error': 'not found'}, status=404)

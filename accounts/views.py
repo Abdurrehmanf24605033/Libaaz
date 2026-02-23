@@ -136,7 +136,7 @@ def login(request):
                     nextPage = params['next']
                     return redirect(nextPage)
             except:
-                return redirect('dashboard')
+                return redirect('home')
         else:
             messages.error(request, 'Invalid login credentials')
             return redirect('login')
@@ -169,6 +169,12 @@ def activate(request, uidb64, token):
 
 
 def dashboard(request):
+    # No account dashboard page: redirect to home (widgets are admin-only)
+    return redirect('home')
+
+
+def _dashboard_legacy(request):
+    """Legacy dashboard view - kept for reference; use redirect above."""
     orders = Order.objects.order_by('-created_at').filter(user_id=request.user.id, is_ordered=True)
     orders_count = orders.count()
 
@@ -176,9 +182,32 @@ def dashboard(request):
     user=request.user
     )
 
+    # 5 OPTIONS for semi-circular widget (customer activity - all green theme)
+    from store.models import Wishlist, ReviewRating
+    wish_count = Wishlist.objects.filter(user=request.user).count()
+    review_count = ReviewRating.objects.filter(user=request.user).count()
+    total_act = orders_count + wish_count + review_count + 2
+    if total_act < 1:
+        total_act = 1
+    options_five = [
+        {'name': 'Orders', 'pct': round(orders_count / total_act * 100, 1)},
+        {'name': 'Wishlist', 'pct': round(wish_count / total_act * 100, 1)},
+        {'name': 'Reviews', 'pct': round(review_count / total_act * 100, 1)},
+        {'name': 'Addresses', 'pct': round(1 / total_act * 100, 1)},
+        {'name': 'Profile', 'pct': round(1 / total_act * 100, 1)},
+    ]
+    s = sum(o['pct'] for o in options_five)
+    if s > 0:
+        for o in options_five:
+            o['pct'] = round(o['pct'] / s * 100, 1)
+        options_five[-1]['pct'] += 100 - sum(o['pct'] for o in options_five)
+    else:
+        options_five = [{'name': 'Orders', 'pct': 20}, {'name': 'Wishlist', 'pct': 20}, {'name': 'Reviews', 'pct': 20}, {'name': 'Addresses', 'pct': 20}, {'name': 'Profile', 'pct': 20}]
+
     context = {
         'orders_count': orders_count,
         'userprofile': userprofile,
+        'options_five': options_five,
     }
     return render(request, 'accounts/dashboard.html', context)
 

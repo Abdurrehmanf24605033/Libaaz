@@ -45,8 +45,8 @@
             <div class="product__item">
                 <div class="product__banner">
                     <a href="{{ product.get_url }}" class="product__images">
-                        <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" />
-                        <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"/>
+                        <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
+                        <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
                     </a>
 
                     <div class="product__actions">
@@ -172,4 +172,7 @@
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script src="{% static 'js/main.js' %}"></script>
 
+{% endblock %}
+{% block scroll_restore %}
+  {% if scroll_position %}<script>window.scrollTo(0, parseInt('{{ scroll_position }}', 10));</script>{% endif %}
 {% endblock %}

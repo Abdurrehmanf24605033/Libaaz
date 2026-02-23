@@ -17,6 +17,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY
 SECRET_KEY = config('SECRET_KEY', default='unsafe-secret-key-for-dev')
 DEBUG = config('DEBUG', default=True, cast=bool)
+DJANGO_ENV = config('DJANGO_ENV', default='development', cast=str)
 
 _allowed_hosts_raw = config("ALLOWED_HOSTS", default="", cast=str)
 ALLOWED_HOSTS = [s.strip() for s in _allowed_hosts_raw.split(",") if s.strip()]
@@ -61,6 +62,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'libaaz.middleware.CacheHeadersMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -73,7 +75,9 @@ SESSION_EXPIRE_AFTER_LAST_ACTIVITY = True
 SESSION_TIMEOUT_REDIRECT = 'accounts/login'
 
 # CORS: allow mobile app (Expo) and other clients to call the API
-CORS_ALLOW_ALL_ORIGINS = True  # dev only; set CORS_ALLOWED_ORIGINS in production
+_cors_origins = config("CORS_ALLOWED_ORIGINS", default="", cast=str)
+CORS_ALLOWED_ORIGINS = [s.strip() for s in _cors_origins.split(",") if s.strip()]
+CORS_ALLOW_ALL_ORIGINS = DEBUG and not CORS_ALLOWED_ORIGINS  # dev: allow all if not set
 
 ROOT_URLCONF = 'libaaz.urls'
 
@@ -147,6 +151,7 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'libaaz/static',
+    BASE_DIR / 'static',
 ]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -182,7 +187,7 @@ STRIPE_SECRET_KEY = config('STRIPE_SECRET_KEY', default='')
 STRIPE_WEBHOOK_SECRET = config('STRIPE_WEBHOOK_SECRET', default='')
 
 
-# DRF / AUTH (Sprint 1)
+# DRF / AUTH (Sprint 1) — API-first config
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -191,6 +196,26 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.AllowAny",
     ),
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
+    ),
+    "EXCEPTION_HANDLER": "api.core.exceptions.api_exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "1000/hour",
+        "user": "5000/hour",
+    },
+}
+
+# JWT token lifetimes
+from datetime import timedelta
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(hours=1),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
 }
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # SECURITY SETTINGS (Sprint 9)
@@ -200,11 +225,18 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    X_FRAME_OPTIONS = 'DENY'# CACHING (Sprint 9)
+    X_FRAME_OPTIONS = 'DENY'
+
+# CACHING – persistent so admin dashboard does not hang after restart
+# Run once: python manage.py createcachetable
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+        'OPTIONS': {'MAX_ENTRIES': 10000},
     }
-}# RATE LIMITING (Sprint 9)
+}
+
+# RATE LIMITING (Sprint 9)
 RATELIMIT_ENABLE = True
 RATELIMIT_USE_CACHE = 'default'

@@ -1,0 +1,17 @@
+{% load static %}
+<!-- 99: Cancellation Rate (from 99<!DOCTYPE html>.html), no picture divs -->
+<div class="card border-0 h-100 cancellation-rate-card">
+  <div class="cancel-title">Cancellation Rate</div>
+  <p class="cancel-subtitle mb-0">Our average cancellation rate month over month is decreasing at a good rate.</p>
+  <div class="d-flex position-relative align-items-stretch flex-grow-1" style="min-height: 200px;">
+    <div class="cancel-chart-area flex-grow-1">
+      <canvas id="dw99Chart" height="200"></canvas>
+    </div>
+    <div class="cancel-divider cancel-div1"></div>
+    <div class="cancel-divider cancel-div2"></div>
+    <div class="cancel-info">
+      <div class="cancel-circle">✓</div>
+      <p>We have seen a <strong>{{ cancellation_decrease_pct|default:"400" }}% decrease</strong> in the last 6 months.</p>
+    </div>
+  </div>
+</div>

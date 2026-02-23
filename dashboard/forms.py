@@ -4,7 +4,7 @@ from accounts.models import Account
 from category.models import Category
 from core.models import Coupon, Setting
 from orders.models import Order as OrderModel
-from store.models import Deal, Product
+from store.models import Deal, HeroSliderProduct, Product
 
 from .models import DeliveryBoy
 
@@ -75,6 +75,17 @@ class DealForm(forms.ModelForm):
         _add_bootstrap_classes(self)
 
 
+class HeroSliderProductForm(forms.ModelForm):
+    class Meta:
+        model = HeroSliderProduct
+        fields = ["product", "sort_order", "discount_percent", "is_active"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+        self.fields["product"].queryset = Product.objects.filter(is_available=True).select_related("category")
+
+
 class UserAdminForm(forms.ModelForm):
     class Meta:
         model = Account
@@ -88,7 +99,7 @@ class UserAdminForm(forms.ModelForm):
 class OrderAdminForm(forms.ModelForm):
     class Meta:
         model = OrderModel
-        fields = ["status"]
+        fields = ["status", "tracking_number"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

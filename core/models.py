@@ -26,6 +26,10 @@ class Coupon(models.Model):
         ordering = ("-created_at",)
         verbose_name = "coupon"
         verbose_name_plural = "coupons"
+        indexes = [
+            models.Index(fields=["is_active"]),
+            models.Index(fields=["expiry_date"]),
+        ]
 
     def __str__(self):
         return self.code
@@ -54,3 +58,46 @@ class Setting(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class ActivityLog(models.Model):
+    """Audit log for sensitive operations (order edit, user change, etc.)."""
+    user = models.ForeignKey(
+        "accounts.Account",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="activity_logs",
+    )
+    action = models.CharField(max_length=50)  # order_status_change, user_edit, etc.
+    resource = models.CharField(max_length=50)  # order, user, product
+    resource_id = models.CharField(max_length=100, blank=True)
+    details = models.TextField(blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=["user"]),
+            models.Index(fields=["action"]),
+            models.Index(fields=["created_at"]),
+        ]
+
+
+class NotificationLog(models.Model):
+    """Audit log of sent notifications (email, SMS)."""
+    CHANNEL_EMAIL = "email"
+    CHANNEL_SMS = "sms"
+    CHANNEL_CHOICES = ((CHANNEL_EMAIL, "Email"), (CHANNEL_SMS, "SMS"))
+
+    recipient = models.CharField(max_length=255)
+    subject = models.CharField(max_length=200, blank=True)
+    channel = models.CharField(max_length=20, choices=CHANNEL_CHOICES)
+    status = models.CharField(max_length=20)  # sent, failed, skipped, stub
+    error_message = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=["channel"]), models.Index(fields=["created_at"])]

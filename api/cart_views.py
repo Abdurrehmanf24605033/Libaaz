@@ -1,4 +1,18 @@
-"""Cart, categories, wishlist, compare, orders API for desktop app."""
+"""
+=============================================================================
+CART, CATEGORIES, WISHLIST, COMPARE, ORDERS API (api/cart_views.py)
+=============================================================================
+
+CONCEPT: This module handles everything related to "shopping session": cart,
+categories (for nav/filters), wishlist, compare list, and order creation/listing.
+Desktop app can work anonymously using X-Cart-Id header, or as logged-in user.
+
+WHY ONE MODULE:
+- Cart, wishlist, and compare share the same "identity" logic (cart_id / user).
+- Order creation reads from the cart, so keeping them together avoids circular
+  imports and keeps checkout flow in one place.
+"""
+
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -16,6 +30,19 @@ from api.serializers import CartItemSerializer, OrderSerializer, OrderCreateSeri
 from core.models import Coupon
 
 
+# =============================================================================
+# CART IDENTITY HELPERS
+# =============================================================================
+# CONCEPT: We need a stable identifier for "this user's cart" that works for:
+# 1) Logged-in users → use user id (e.g. "user_5")
+# 2) Web (session) → use Django session key
+# 3) Desktop app (no browser session) → client sends X-Cart-Id header (e.g. UUID)
+#    and reuses it so the same cart is used across requests.
+#
+# WHY: Anonymous desktop users don't have a session; without a header they
+# couldn't have a persistent cart. With X-Cart-Id, the app generates an ID
+# once and sends it with every request.
+
 def _get_cart_id(request):
     """Cart id: from header X-Cart-Id (desktop) or session (web)."""
     cart_id = request.headers.get('X-Cart-Id', '').strip()
@@ -30,6 +57,7 @@ def _get_cart_id(request):
 
 
 def _get_or_create_cart(request):
+    """Get existing cart for this identity or create one. Returns None if no cart_id (e.g. no header, no session)."""
     cart_id = _get_cart_id(request)
     if not cart_id:
         return None
@@ -38,6 +66,7 @@ def _get_or_create_cart(request):
 
 
 def _get_cart_items(request):
+    """Cart items for current request: by user if logged in, else by cart (session or X-Cart-Id)."""
     if request.user.is_authenticated:
         return CartItem.objects.filter(user=request.user, is_active=True).select_related('product', 'product__category')
     cart = _get_or_create_cart(request)
@@ -46,6 +75,9 @@ def _get_cart_items(request):
     return CartItem.objects.filter(cart=cart, is_active=True).select_related('product', 'product__category')
 
 
+# =============================================================================
+# CATEGORIES (public list for nav/filters)
+# =============================================================================
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def category_list(request):
@@ -54,6 +86,9 @@ def category_list(request):
     return Response(serializer.data)
 
 
+# =============================================================================
+# CART LIST (GET) – current cart contents
+# =============================================================================
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def cart_list(request):
@@ -63,6 +98,12 @@ def cart_list(request):
     return Response({'items': serializer.data, 'total': total, 'count': sum(i.quantity for i in items)})
 
 
+# =============================================================================
+# CART ADD (POST) – add product to cart
+# =============================================================================
+# Logic: validate product and stock → find or create cart → find existing
+# cart item for same product (and optionally same variations) or create new one.
+# Cap quantity per line at 10.
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def cart_add(request):
@@ -105,6 +146,11 @@ def cart_add(request):
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
+# =============================================================================
+# CART ITEM DETAIL (PATCH = update qty, DELETE = remove)
+# =============================================================================
+# We only allow changing quantity (1–10) or deleting. Item must belong to
+# current cart (via _get_cart_items) so users can't modify others' items.
 @api_view(['PATCH', 'DELETE'])
 @permission_classes([AllowAny])
 def cart_item_detail(request, item_id):
@@ -124,6 +170,9 @@ def cart_item_detail(request, item_id):
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+# =============================================================================
+# WISHLIST – same identity idea as cart (user or session/X-Cart-Id)
+# =============================================================================
 def _wishlist_queryset(request):
     if request.user.is_authenticated:
         return Wishlist.objects.filter(user=request.user)
@@ -165,6 +214,9 @@ def wishlist_toggle(request, product_id):
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+# =============================================================================
+# COMPARE – list of products to compare (same identity pattern)
+# =============================================================================
 def _compare_queryset(request):
     if request.user.is_authenticated:
         return Compare.objects.filter(user=request.user)
@@ -209,6 +261,16 @@ def compare_toggle(request, product_id):
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+# =============================================================================
+# ORDER CREATE (POST) – checkout: create Order + Payment + OrderProducts, clear cart
+# =============================================================================
+# CONCEPT: Atomic transaction. Either everything is created and cart cleared,
+# or nothing changes (e.g. if DB fails mid-way). Prevents "order created but
+# cart not cleared" or "payment row without order".
+#
+# Flow: Validate cart not empty → validate checkout payload (OrderCreateSerializer)
+# → compute subtotal, tax, optional coupon discount → create Payment then Order
+# then OrderProducts → delete cart items.
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def order_create(request):
@@ -283,6 +345,9 @@ def order_create(request):
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
+# =============================================================================
+# ORDER LIST & DETAIL (authenticated only – "my orders")
+# =============================================================================
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def order_list(request):

@@ -1,0 +1,20 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}{% if mode == 'edit' %}Edit Hero Slider Item{% else %}Add Product to Hero Slider{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-body">
+      <a href="{% url 'dashboard:hero_slider_list' %}" class="btn btn-outline-secondary mb-3"><i class="bx bx-arrow-back me-1"></i> Back to Hero Slider</a>
+      <p class="text-muted small mb-4">Products in the hero slider appear on the homepage. Set an optional discount % for the sale badge display.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="mt-4">
+          <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save{% else %}Add to Slider{% endif %}</button>
+          <a href="{% url 'dashboard:hero_slider_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

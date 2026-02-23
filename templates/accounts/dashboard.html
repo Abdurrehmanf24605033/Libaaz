@@ -2,6 +2,23 @@
 {% load static %}
 
 {% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" />
+<link rel="stylesheet" href="{% static 'dashboard/css/green-widgets.css' %}" />
+<style>
+  .widget-five-options-customer { position: relative; padding: 1.5rem; border-radius: 16px; background: linear-gradient(180deg, #0f766e 0%, #115e59 50%, #134e4a 100%); overflow: hidden; color: #fff; }
+  .widget-five-options-customer .five-options-title { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+  .widget-five-options-customer .five-options-title .line { width: 24px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.9); }
+  .widget-five-options-customer .five-options-title h6 { margin: 0; font-weight: 700; font-size: 1rem; color: #fff; }
+  .widget-five-options-customer .semi-circle-wrap { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 200px; padding-bottom: 12px; }
+  .widget-five-options-customer .semi-circle-wrap svg { display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2)); }
+  .widget-five-options-customer .five-options-labels { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 4px; margin-top: 1rem; }
+  .widget-five-options-customer .five-opt-item { flex: 1; min-width: 80px; max-width: 120px; }
+  .widget-five-options-customer .five-opt-item .opt-dot { width: 10px; height: 10px; border-radius: 50%; margin-bottom: 4px; }
+  .widget-five-options-customer .five-opt-item .opt-name { font-weight: 600; font-size: 0.75rem; color: #fff; }
+  .widget-five-options-customer .five-opt-item .opt-desc { font-size: 0.65rem; color: rgba(255,255,255,0.85); }
+  .customer-green-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+</style>
 <main class="main">
   <section class="breadcrumb">
     <ul class="breadcrumb__list flex container">
@@ -13,10 +30,232 @@
 
   <section class="dashboard section--lg">
     <div class="dashboard__container container">
-      <!-- Your dashboard content here -->
       <h1>Welcome, {{ user.first_name }}!</h1>
-      <!-- Add dashboard content as needed -->
+
+      <!-- 4 Green analytics widgets (same look as admin, dummy data for display) -->
+      <div class="customer-green-row">
+        <div class="green-widget green-widget-bg green-widget-sales-profits h-100">
+          <div class="gw-header">
+            <span class="gw-header-icon"><i class="bx bx-line-chart"></i></span>
+            <img src="{% static 'img/libaaz-logo.svg' %}" alt="LIBAAZ" style="height:24px; width:auto;" />
+          </div>
+          <h2 class="gw-title">Sales vs Profits</h2>
+          <p class="gw-subtitle">JAN - JUN 2024</p>
+          <div class="gw-chart-wrap"><canvas id="custChartSalesProfits" height="220"></canvas></div>
+          <p class="gw-axes small mb-0">MONTHS</p>
+        </div>
+        <div class="green-widget green-widget-contacts h-100">
+          <div class="gw-header">
+            <span class="gw-header-icon"><i class="bx bx-group"></i></span>
+            <span class="gw-title-main">Source of </span>
+            <span class="gw-title-accent">NEW CONTACTS</span>
+          </div>
+          <div class="gw-chart-wrap"><canvas id="custChartContacts" height="200"></canvas></div>
+          <div class="gw-legend">
+            <div class="gw-legend-item"><span class="gw-legend-dot" style="background:#3C474B"></span> Organic search</div>
+            <div class="gw-legend-item"><span class="gw-legend-dot" style="background:#5F6F74"></span> Paid ads</div>
+            <div class="gw-legend-item"><span class="gw-legend-dot" style="background:#296068"></span> Referral links</div>
+            <div class="gw-legend-item"><span class="gw-legend-dot" style="background:#38A7AB"></span> Social Media</div>
+          </div>
+        </div>
+        <div class="green-widget green-widget-acquisition h-100">
+          <div class="gw-row">
+            <div class="gw-pyramid-wrap">
+              <div class="gw-pyramid-title">PYRAMID CHART</div>
+              <div class="gw-pyramid">
+                <div class="gw-pyramid-seg" style="background:#22c55e">10%</div>
+                <div class="gw-pyramid-seg" style="background:#38A7AB">12%</div>
+                <div class="gw-pyramid-seg" style="background:rgba(255,255,255,0.9); color:#1a3639">15%</div>
+                <div class="gw-pyramid-seg" style="background:#94a3b8">18%</div>
+                <div class="gw-pyramid-seg" style="background:#38A7AB">20%</div>
+                <div class="gw-pyramid-seg" style="background:#115e59">25%</div>
+              </div>
+            </div>
+            <div class="gw-acq-content">
+              <h3 class="gw-title"><i class="bx bx-star gw-sparkle"></i> Customer Acquisition Channels</h3>
+              <p class="gw-subtitle">ACQUISITION % (USERS)</p>
+              <div class="gw-divider"></div>
+              <p class="gw-channel-label">CHANNEL</p>
+              <div class="gw-channel-grid">
+                <button type="button" class="gw-channel-btn"><i class="bx bx-cart-add"></i> DIRECT</button>
+                <button type="button" class="gw-channel-btn gw-btn-teal"><i class="bx bx-gift"></i> SOCIAL</button>
+                <button type="button" class="gw-channel-btn"><i class="bx bx-search"></i> ORGANIC SEARCH</button>
+                <button type="button" class="gw-channel-btn gw-btn-light"><i class="bx bx-envelope"></i> EMAIL</button>
+                <button type="button" class="gw-channel-btn gw-btn-teal"><i class="bx bx-link-alt"></i> REFERRAL</button>
+                <button type="button" class="gw-channel-btn gw-btn-green"><i class="bx bx-bullhorn"></i> OTHERS</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="green-widget green-widget-feedback h-100">
+          <div class="gw-row">
+            <div class="gw-results-card">
+              <p class="gw-card-title">RESULTS IN 2024</p>
+              <div class="gw-star-line"><span class="gw-stars">★</span> Bad</div>
+              <div class="gw-star-line"><span class="gw-stars">★★</span> Poor</div>
+              <div class="gw-star-line"><span class="gw-stars">★★★</span> Average</div>
+              <div class="gw-star-line"><span class="gw-stars">★★★★</span> Good</div>
+              <div class="gw-star-line"><span class="gw-stars">★★★★★</span> Excellent</div>
+            </div>
+            <div class="gw-gauge-wrap">
+              <p class="gw-gauge-title">Customer Feedback</p>
+              <svg class="gw-gauge-svg" id="custGaugeSvg" width="220" height="130" viewBox="0 0 220 130"></svg>
+              <div class="gw-gauge-legend">
+                <span><span class="gw-legend-sq" style="background:#5eead4"></span> Bad 5%</span>
+                <span><span class="gw-legend-sq" style="background:#2dd4bf"></span> Poor 10%</span>
+                <span><span class="gw-legend-sq" style="background:#14b8a6"></span> Average 38%</span>
+                <span><span class="gw-legend-sq" style="background:#0d9488"></span> Good 29%</span>
+                <span><span class="gw-legend-sq" style="background:#0f766e"></span> Excellent 19%</span>
+              </div>
+              <span class="gw-vertical-label">GAUGE CHART 2024</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 OPTIONS semi-circular widget (all green - same as admin style, green theme only) -->
+      <div class="widget-five-options-customer" style="margin-top: 1.5rem; max-width: 640px;">
+        <div class="five-options-title">
+          <span class="line"></span>
+          <span class="line"></span>
+          <h6>5 OPTIONS</h6>
+        </div>
+        <div class="semi-circle-wrap">
+          <svg id="fiveOptionsChartCustomer" width="320" height="180" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cseg0" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#2dd4bf"/><stop offset="100%" style="stop-color:#14b8a6"/></linearGradient>
+              <linearGradient id="cseg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#14b8a6"/><stop offset="100%" style="stop-color:#0d9488"/></linearGradient>
+              <linearGradient id="cseg2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#0d9488"/><stop offset="100%" style="stop-color:#0f766e"/></linearGradient>
+              <linearGradient id="cseg3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#0f766e"/><stop offset="100%" style="stop-color:#115e59"/></linearGradient>
+              <linearGradient id="cseg4" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#115e59"/><stop offset="100%" style="stop-color:#134e4a"/></linearGradient>
+            </defs>
+            <g id="fiveOptionsSegmentsCustomer"></g>
+            <circle cx="160" cy="170" r="18" fill="#fff" style="stroke:#0d9488; stroke-width:1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2))"/>
+          </svg>
+        </div>
+        <div class="five-options-labels" id="fiveOptionsLabelsCustomer">
+          {% for m in options_five %}
+          <div class="five-opt-item">
+            <div class="opt-dot" style="background: {% if forloop.counter == 1 %}#2dd4bf{% elif forloop.counter == 2 %}#14b8a6{% elif forloop.counter == 3 %}#0d9488{% elif forloop.counter == 4 %}#0f766e{% else %}#115e59{% endif %}"></div>
+            <div class="opt-name">{{ m.name }}</div>
+            <div class="opt-desc">{{ m.pct }}% of activity</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
     </div>
   </section>
 </main>
+<script>
+(function() {
+  var g = document.getElementById('fiveOptionsSegmentsCustomer');
+  if (!g) return;
+  var pcts = [{% for m in options_five %}{{ m.pct|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  var total = pcts.reduce(function(a,b){ return a+b; }, 0);
+  if (total <= 0) { pcts = [20,20,20,20,20]; }
+  var cx = 160, cy = 180, ro = 80, ri = 42;
+  var colors = ['url(#cseg0)','url(#cseg1)','url(#cseg2)','url(#cseg3)','url(#cseg4)'];
+  var deg = function(angle) { return angle * Math.PI / 180; };
+  var cum = 0;
+  for (var i = 0; i < 5; i++) {
+    var pct = pcts[i] || 0;
+    var startAngle = 180 - cum;
+    cum += (pct / 100) * 180;
+    var endAngle = 180 - cum;
+    var x1o = cx + ro * Math.cos(deg(startAngle)), y1o = cy + ro * Math.sin(deg(startAngle));
+    var x2o = cx + ro * Math.cos(deg(endAngle)),   y2o = cy + ro * Math.sin(deg(endAngle));
+    var x1i = cx + ri * Math.cos(deg(startAngle)), y1i = cy + ri * Math.sin(deg(startAngle));
+    var x2i = cx + ri * Math.cos(deg(endAngle)),   y2i = cy + ri * Math.sin(deg(endAngle));
+    var d = 'M '+x1i+' '+y1i+' L '+x1o+' '+y1o+' A '+ro+' '+ro+' 0 0 0 '+x2o+' '+y2o+' L '+x2i+' '+y2i+' A '+ri+' '+ri+' 0 0 1 '+x1i+' '+y1i+' Z';
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', colors[i]);
+    path.setAttribute('stroke', 'rgba(255,255,255,0.25)');
+    path.setAttribute('stroke-width', '0.5');
+    g.appendChild(path);
+  }
+})();
+
+  (function custGreenWidgets() {
+    if (typeof Chart === 'undefined') return;
+    var gridColor = 'rgba(56, 167, 171, 0.2)';
+    var textColor = '#e6e8ec';
+    if (document.getElementById('custChartSalesProfits')) {
+      new Chart(document.getElementById('custChartSalesProfits').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+          datasets: [
+            { label: 'Sales', data: [26,30,34,25,40,47], type: 'line', borderColor: '#38A7AB', backgroundColor: 'rgba(56,167,171,0.25)', fill: true, tension: 0.3, pointBackgroundColor: '#38A7AB', yAxisID: 'y' },
+            { label: 'Profits', data: [32,38,43,30,36,42], type: 'bar', backgroundColor: 'rgba(255,255,255,0.85)', yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor } },
+            y: { position: 'left', beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+            y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { color: textColor } }
+          }
+        }
+      });
+    }
+    if (document.getElementById('custChartContacts')) {
+      new Chart(document.getElementById('custChartContacts').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: ['2019','2020','2021','2022','2023'],
+          datasets: [
+            { data: [12,18,22,28,8], borderColor: '#3C474B', backgroundColor: 'rgba(60,71,75,0.6)', fill: true, tension: 0.4, stack: 'stack0' },
+            { data: [8,12,15,20,5], borderColor: '#5F6F74', backgroundColor: 'rgba(95,111,116,0.6)', fill: true, tension: 0.4, stack: 'stack0' },
+            { data: [5,10,14,18,4], borderColor: '#296068', backgroundColor: 'rgba(41,96,104,0.6)', fill: true, tension: 0.4, stack: 'stack0' },
+            { data: [10,15,20,25,6], borderColor: '#38A7AB', backgroundColor: 'rgba(56,167,171,0.6)', fill: true, tension: 0.4, stack: 'stack0' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor } },
+            y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }
+          }
+        }
+      });
+    }
+    var g = document.getElementById('custGaugeSvg');
+    if (g) {
+      var feedbackPct = [5,10,38,29,19];
+      var cx = 110, cy = 105, r = 75, ns = 'http://www.w3.org/2000/svg';
+      var colors = ['#5eead4','#2dd4bf','#14b8a6','#0d9488','#0f766e'];
+      var cum = 0;
+      for (var i = 0; i < 5; i++) {
+        var a1 = 180 - cum;
+        cum += feedbackPct[i];
+        var a2 = 180 - cum * 1.8;
+        var rad1 = a1 * Math.PI / 180, rad2 = a2 * Math.PI / 180;
+        var x1 = cx + r * Math.cos(rad1), y1 = cy + r * Math.sin(rad1);
+        var x2 = cx + r * Math.cos(rad2), y2 = cy + r * Math.sin(rad2);
+        var large = feedbackPct[i] > 50 ? 1 : 0;
+        var path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', 'M '+cx+' '+cy+' L '+x1+' '+y1+' A '+r+' '+r+' 0 '+large+' 0 '+x2+' '+y2+' Z');
+        path.setAttribute('fill', colors[i]);
+        path.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+        g.appendChild(path);
+      }
+      var needleAngle = 180 - (feedbackPct[0] + feedbackPct[1] + feedbackPct[2]/2) * 1.8;
+      var rad = needleAngle * Math.PI / 180;
+      var nx = cx + (r-10) * Math.cos(rad), ny = cy + (r-10) * Math.sin(rad);
+      var line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', cx); line.setAttribute('y1', cy); line.setAttribute('x2', nx); line.setAttribute('y2', ny);
+      line.setAttribute('stroke', '#fff'); line.setAttribute('stroke-width', '2');
+      g.appendChild(line);
+      var circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', '14'); circle.setAttribute('fill', '#94a3b8');
+      g.appendChild(circle);
+    }
+  })();
+</script>
 {% endblock %}

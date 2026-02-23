@@ -2,41 +2,219 @@
 {% load static %}
 
 {% block header_title %}Dashboard{% endblock %}
-
+{% block extra_css %}
+<style>
+  .admin-stat-card { transition: transform 0.2s ease, box-shadow 0.2s ease; border: 1px solid rgba(56,167,171,0.3); border-radius: 12px; overflow: hidden; box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
+  .admin-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.22); }
+  .admin-stat-card .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+  .admin-stat-card.card-customers .stat-icon { background: linear-gradient(135deg, #e8f5f3 0%, #b8e6df 100%); color: #123035; }
+  .admin-stat-card.card-orders .stat-icon { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); color: #1976d2; }
+  .admin-stat-card.card-revenue .stat-icon { background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); color: #7b1fa2; }
+  .admin-widget-card { transition: transform 0.2s ease, box-shadow 0.2s ease; border-radius: 12px; border: 1px solid rgba(56,167,171,0.3); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
+  .admin-widget-card:hover { box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.2); }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .dashboard-animate { animation: fadeInUp 0.4s ease forwards; }
+  .dashboard-animate.delay-1 { animation-delay: 0.05s; opacity: 0; }
+  .dashboard-animate.delay-2 { animation-delay: 0.1s; opacity: 0; }
+  .dashboard-animate.delay-3 { animation-delay: 0.15s; opacity: 0; }
+  /* Second row: gradient widgets with filled space */
+  .admin-widget-gradient { border: 1px solid rgba(56,167,171,0.3); border-radius: 16px; overflow: hidden; position: relative; transition: transform 0.25s ease, box-shadow 0.25s ease; box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
+  .admin-widget-gradient:hover { transform: translateY(-4px); box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.22); }
+  .admin-widget-gradient .card-body { position: relative; z-index: 1; }
+  .admin-widget-gradient .widget-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 60%; border-radius: 0; opacity: 0.15; pointer-events: none; }
+  .admin-widget-weekly { background: #123035; color: #fff; border: 1px solid rgba(160,201,165,0.25); }
+  .admin-widget-weekly .card-title, .admin-widget-weekly small { color: rgba(255,255,255,0.9) !important; }
+  .admin-widget-weekly .widget-fill { background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.2) 100%); }
+  .admin-widget-orders { background: linear-gradient(145deg, #6366f1 0%, #4f46e5 50%, #4338ca 100%); color: #fff; }
+  .admin-widget-orders .card-title, .admin-widget-orders small { color: rgba(255,255,255,0.9) !important; }
+  .admin-widget-orders .widget-fill { background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.15) 100%); }
+  .admin-widget-market { background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; }
+  .admin-widget-market .card-header { background: transparent; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
+  .admin-widget-market .widget-fill { display: none; }
+  /* Animated progress bar fill */
+  .widget-mini-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.3); overflow: hidden; margin-top: 12px; }
+  .widget-mini-bar-inner { height: 100%; border-radius: 3px; background: rgba(255,255,255,0.9); animation: widgetBarFill 1s ease-out forwards; transform-origin: left; }
+  @keyframes widgetBarFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .widget-mini-bar-inner.week { max-width: 70%; }
+  .widget-mini-bar-inner.orders { max-width: 85%; }
+  /* Pulse glow for numbers */
+  @keyframes subtlePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.92; } }
+  .admin-widget-gradient h4 { animation: subtlePulse 3s ease-in-out infinite; }
+  /* Sneat CRM style: Overview & Earning cards */
+  .card.crm-stat { border: 1px solid rgba(56,167,171,0.3); border-radius: 12px; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
+  .card.crm-stat:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.2); }
+  .crm-stat .avatar-initial { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+  .crm-earning-card { border-left: 4px solid; border-radius: 12px; }
+  .crm-earning-card.income { border-left-color: #123035; }
+  .crm-earning-card.expense { border-left-color: #ffab00; }
+  .crm-earning-card.profit { border-left-color: #22c55e; }
+  /* Sales Stats circular progress */
+  .sales-stats-ring { width: 120px; height: 120px; margin: 0 auto 1rem; position: relative; }
+  .sales-stats-ring svg { transform: rotate(-90deg); }
+  .sales-stats-ring .ring-bg { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 8; }
+  .sales-stats-ring .ring-fill { fill: none; stroke: #22c55e; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 283; transition: stroke-dashoffset 1s ease-out; }
+  .dark-style .sales-stats-ring .ring-bg { stroke: rgba(255,255,255,0.15); }
+  .dark-style .sales-stats-ring .ring-fill { stroke: #7BB481; }
+  .sales-stats-value { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; font-weight: 700; }
+  /* Mini bar chart (7 days) */
+  .mini-bars { display: flex; align-items: flex-end; gap: 4px; height: 40px; margin-top: 8px; }
+  .mini-bars span { flex: 1; border-radius: 4px 4px 0 0; min-height: 4px; background: linear-gradient(180deg, #123035, #1a3d42); transition: height 0.3s ease; }
+  .dark-style .mini-bars span { background: linear-gradient(180deg, #1a3d42, #7BB481); }
+  /* Semi-circular 5 OPTIONS widget (red/blue theme) */
+  .widget-five-options { position: relative; padding: 1.5rem; border-radius: 16px; background: linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%); overflow: visible; }
+  .dark-style .widget-five-options { background: linear-gradient(180deg, #2d3548 0%, #232a3b 100%); }
+  .widget-five-options .five-options-title { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+  .widget-five-options .five-options-title .line { width: 24px; height: 3px; border-radius: 2px; }
+  .widget-five-options .five-options-title .line-red { background: #e53935; }
+  .widget-five-options .five-options-title .line-blue { background: #1565c0; }
+  .widget-five-options .five-options-title h6 { margin: 0; font-weight: 700; font-size: 1rem; }
+  .widget-five-options .semi-circle-wrap { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 260px; padding-bottom: 4px; overflow: hidden; }
+  .widget-five-options .semi-circle-wrap svg { display: block; width: 100%; max-width: 400px; height: auto; max-height: 260px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.08)); }
+  .widget-five-options .semi-circle-reflect { position: absolute; bottom: -60px; left: 50%; transform: translateX(-50%) scaleY(-1); opacity: 0.2; pointer-events: none; }
+  .widget-five-options .five-options-labels { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 4px; margin-top: 0.75rem; margin-bottom: 0; }
+  .widget-five-options .five-opt-item { flex: 1; min-width: 80px; max-width: 120px; }
+  .widget-five-options .five-opt-item .opt-dot { width: 10px; height: 10px; border-radius: 50%; margin-bottom: 4px; }
+  .widget-five-options .five-opt-item .opt-name { font-weight: 600; font-size: 0.75rem; }
+  .widget-five-options .five-opt-item .opt-desc { font-size: 0.65rem; color: #666; }
+  .dark-style .widget-five-options .five-opt-item .opt-desc { color: #8b95a5; }
+  .widget-five-options .five-options-summary { background: rgba(0,0,0,0.06); font-size: 0.875rem; }
+  .dark-style .widget-five-options .five-options-summary { background: rgba(255,255,255,0.06); color: #e2e8f0; }
+  .admin-widget-card .card-body { overflow: visible; }
+  .admin-widget-card { overflow: visible; }
+  #revenueBreakdownCenter { pointer-events: none; z-index: 1; }
+  .widget-chart-wrap canvas, .widget-donut-wrap canvas { max-width: 100%; }
+  /* Tight layout: no empty space between widgets */
+  .dashboard-tight .row { --bs-gutter-x: 0.35rem; --bs-gutter-y: 0.35rem; margin-bottom: 0.35rem !important; }
+  .dashboard-tight .row.g-3 { --bs-gutter-x: 0.35rem; --bs-gutter-y: 0.35rem; }
+  .dashboard-tight .row.mb-4 { margin-bottom: 0.35rem !important; }
+  .dashboard-tight .card { margin-bottom: 0; }
+  .dashboard-tight .card-body { padding: 0.65rem 0.85rem; }
+  .dashboard-tight .card-header { padding: 0.5rem 0.85rem; }
+  .dashboard-tight .widget-five-options { padding: 0.75rem 1rem; }
+  .dashboard-tight .widget-five-options .semi-circle-wrap { min-height: 200px; padding-bottom: 4px; }
+  .dashboard-tight .widget-five-options .semi-circle-wrap svg { width: 100%; max-width: 360px; height: auto; max-height: 200px; }
+  .dashboard-tight .widget-five-options .five-options-title { margin-bottom: 0.5rem; }
+  .dashboard-tight .widget-five-options .five-options-labels { margin-top: 0.5rem; gap: 4px 2px; }
+  /* Prevent 5 OPTIONS row from overlapping Earning Reports (Total Expenses) below */
+  .dashboard-tight .row.row-five-options { margin-bottom: 1.25rem !important; }
+  .dashboard-tight .row.row-five-options + .row .card { margin-top: 0; }
+  .dashboard-tight .widget-five-options .five-opt-item .opt-name { font-size: 0.7rem; }
+  .dashboard-tight .widget-five-options .five-opt-item .opt-desc { font-size: 0.6rem; }
+  .dashboard-tight h5.mb-2 { margin-bottom: 0.35rem !important; }
+  .dashboard-tight .text-muted.small.mb-3 { margin-bottom: 0.35rem !important; }
+  /* Cancellation Rate widget (99 file) - dark green theme */
+  .cancellation-rate-card { background: #123035; border-radius: 16px; padding: 1.25rem 1.5rem; position: relative; overflow: hidden; border: 1px solid rgba(160,201,165,0.25); box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15); color: #fff; }
+  .cancellation-rate-card .cancel-title { text-align: center; font-size: 1.5rem; font-weight: 800; color: #fff; }
+  .cancellation-rate-card .cancel-subtitle { text-align: center; margin-top: 0.35rem; font-size: 0.85rem; opacity: 0.95; line-height: 1.4; }
+  .cancellation-rate-card .cancel-chart-area { position: relative; width: 62%; height: 220px; }
+  .cancellation-rate-card .cancel-divider { position: absolute; right: 1rem; width: 100px; height: 1px; background: rgba(255,255,255,0.5); }
+  .cancellation-rate-card .cancel-div1 { top: 4.5rem; }
+  .cancellation-rate-card .cancel-div2 { top: 8rem; }
+  .cancellation-rate-card .cancel-info { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); width: 200px; color: #fff; }
+  .cancellation-rate-card .cancel-circle { width: 36px; height: 36px; background: rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #7BB481; font-size: 1.1rem; margin-bottom: 0.5rem; }
+  .cancellation-rate-card .cancel-info p { font-size: 0.9rem; line-height: 1.5; margin: 0; }
+</style>
+<link rel="stylesheet" href="{% static 'dashboard/css/green-widgets.css' %}" />
+{% endblock %}
 {% block content %}
-  <!-- KPI row: Customers, Orders, Revenue (Falcon-style with See all / All orders / Statistics) -->
+<div class="dashboard-tight">
+  <!-- Overview & Sales Activity (Sneat CRM style) -->
   <div class="row g-3 mb-4">
     <div class="col-md-4">
-      <div class="card h-100">
-        <div class="card-body d-flex justify-content-between align-items-start">
-          <div>
-            <h6 class="card-title text-muted">Customers</h6>
+      <div class="card crm-stat h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-2">
+            <div class="avatar flex-shrink-0 me-3">
+              <span class="avatar-initial rounded bg-label-primary"><i class="bx bx-cart bx-sm"></i></span>
+            </div>
+            <div class="flex-grow-1">
+              <h6 class="mb-0 text-muted">Sessions</h6>
+              <h4 class="mb-0">{{ total_orders }}</h4>
+              <small class="text-muted">Total orders</small>
+            </div>
+            <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-primary">View</a>
+          </div>
+          <div class="mini-bars" title="Last 7 days orders">
+            {% for c in last_7_days_order_counts %}
+            <span style="height: {% widthratio c last_7_days_max 100 %}%;"></span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card crm-stat h-100">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar flex-shrink-0 me-3">
+            <span class="avatar-initial rounded bg-label-success"><i class="bx bx-rupee bx-sm"></i></span>
+          </div>
+          <div class="flex-grow-1">
+            <h6 class="mb-0 text-muted">Order</h6>
+            <h4 class="mb-0">Rs {{ last_7_days_sales|floatformat:0 }}</h4>
+            <small class="{% if growth_pct >= 0 %}text-success{% else %}text-danger{% endif %}">{% if growth_pct >= 0 %}+{% endif %}{{ growth_pct }}% vs last 7d</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card crm-stat h-100">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar flex-shrink-0 me-3">
+            <span class="avatar-initial rounded bg-label-info"><i class="bx bx-group bx-sm"></i></span>
+          </div>
+          <div class="flex-grow-1">
+            <h6 class="mb-0 text-muted">Generated Leads</h6>
             <h4 class="mb-0">{{ total_customers }}</h4>
-            <small class="text-muted">Total registered</small>
+            <small class="text-muted">Customers</small>
+          </div>
+          <a href="{% url 'dashboard:users' %}" class="btn btn-sm btn-outline-primary">See All</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI row: modern stat cards with icons -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4 dashboard-animate delay-1">
+      <div class="card h-100 admin-stat-card card-customers shadow-sm">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div class="d-flex align-items-start gap-3">
+            <div class="stat-icon"><i class="bx bx-user"></i></div>
+            <div>
+              <h6 class="card-title text-muted mb-1">Customers</h6>
+              <h4 class="mb-0">{{ total_customers }}</h4>
+              <small class="text-muted">Total registered</small>
+            </div>
           </div>
           <a href="{% url 'dashboard:users' %}" class="btn btn-sm btn-outline-primary">See all</a>
         </div>
       </div>
     </div>
-    <div class="col-md-4">
-      <div class="card h-100">
+    <div class="col-md-4 dashboard-animate delay-2">
+      <div class="card h-100 admin-stat-card card-orders shadow-sm">
         <div class="card-body d-flex justify-content-between align-items-start">
-          <div>
-            <h6 class="card-title text-muted">Orders</h6>
-            <h4 class="mb-0">{{ total_orders }}</h4>
-            <small class="text-muted">Total completed</small>
+          <div class="d-flex align-items-start gap-3">
+            <div class="stat-icon"><i class="bx bx-cart-alt"></i></div>
+            <div>
+              <h6 class="card-title text-muted mb-1">Orders</h6>
+              <h4 class="mb-0">{{ total_orders }}</h4>
+              <small class="text-muted">Total completed</small>
+            </div>
           </div>
           <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-primary">All orders</a>
         </div>
       </div>
     </div>
-    <div class="col-md-4">
-      <div class="card h-100">
+    <div class="col-md-4 dashboard-animate delay-3">
+      <div class="card h-100 admin-stat-card card-revenue shadow-sm">
         <div class="card-body d-flex justify-content-between align-items-start">
-          <div>
-            <h6 class="card-title text-muted">Revenue</h6>
-            <h4 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h4>
-            <small class="text-muted">Total sales</small>
+          <div class="d-flex align-items-start gap-3">
+            <div class="stat-icon"><i class="bx bx-trending-up"></i></div>
+            <div>
+              <h6 class="card-title text-muted mb-1">Revenue</h6>
+              <h4 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h4>
+              <small class="text-muted">Total sales</small>
+            </div>
           </div>
           <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary">Statistics</a>
         </div>
@@ -44,87 +222,107 @@
     </div>
   </div>
 
-  <!-- Top rated products widget -->
+  <!-- My sales: bar (Units Sold) + line (Total Transactions) - last 6 months -->
   <div class="row g-3 mb-4">
     <div class="col-12">
-      <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h5 class="mb-0">Top Rated Products</h5>
-          <a href="{% url 'dashboard:reviews' %}" class="btn btn-sm btn-outline-primary">Reviews</a>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-hover mb-0">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Avg Rating</th>
-                <th>Reviews</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p in top_rated_products %}
-              <tr>
-                <td>{{ p.product_name }}</td>
-                <td>{{ p.category.category_name|default:"—" }}</td>
-                <td>{{ p.avg_rating|floatformat:1 }} ★</td>
-                <td>{{ p.countReview }}</td>
-              </tr>
-              {% empty %}
-              <tr><td colspan="4" class="text-center text-muted">No reviews yet.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Second row: Weekly Sales, Total Order trend, Market Share -->
-  <div class="row g-3 mb-4">
-    <div class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <h6 class="card-title text-muted">Weekly Sales</h6>
-          <h4 class="mb-0">Rs {{ last_7_days_sales|floatformat:0 }}</h4>
-          <small class="text-muted">Last 7 days</small>
-        </div>
-      </div>
-    </div>
-    <div class="col-lg-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <h6 class="card-title text-muted">Total Orders</h6>
-          <h4 class="mb-0">{{ total_orders }}</h4>
-          <small class="text-muted">All time</small>
-        </div>
-      </div>
-    </div>
-    <div class="col-lg-4">
-      <div class="card h-100">
+      <div class="card admin-widget-card shadow-sm">
         <div class="card-header">
-          <h6 class="mb-0">Market Share (by category revenue)</h6>
+          <h5 class="mb-0">My sales</h5>
         </div>
-        <div class="card-body d-flex flex-column align-items-center">
-          <canvas id="marketShareChart" height="160" style="max-width:200px;"></canvas>
-          <div class="w-100 mt-2">
-            {% for m in market_share %}
-            <div class="d-flex justify-content-between align-items-center mb-1 small">
-              <span>{{ m.name }}</span>
-              <span class="badge bg-label-primary">{{ m.pct }}%</span>
-            </div>
-            {% empty %}
-            <p class="text-muted small mb-0">No sales data yet.</p>
-            {% endfor %}
+        <div class="card-body">
+          <div class="chart-container" style="position: relative; height: 280px;">
+            <canvas id="mySalesChart" height="280"></canvas>
+          </div>
+          <div class="d-flex justify-content-center gap-4 mt-2 flex-wrap">
+            <span class="d-inline-flex align-items-center gap-2 small">
+              <span class="d-inline-block rounded" style="width: 14px; height: 14px; background: #4A7FE7;"></span>
+              Units Sold
+            </span>
+            <span class="d-inline-flex align-items-center gap-2 small">
+              <span class="d-inline-block rounded" style="width: 20px; height: 3px; background: #FF7043;"></span>
+              Total Transactions
+            </span>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Second row: Sales, Profit, Yearly chart, Report -->
+  <!-- Cancellation Rate (99 file) -->
   <div class="row g-3 mb-4">
-    <div class="col-md-3">
+    <div class="col-12">
+      <div class="card cancellation-rate-card h-100">
+        <div class="card-body position-relative">
+          <div class="cancel-title">Cancellation Rate</div>
+          <div class="cancel-subtitle">Our average cancellation rate month over month is decreasing at a good rate.</div>
+          <div class="cancel-chart-area">
+            <canvas id="cancellationChart" height="220"></canvas>
+          </div>
+          <div class="cancel-divider cancel-div1"></div>
+          <div class="cancel-divider cancel-div2"></div>
+          <div class="cancel-info">
+            <div class="cancel-circle">✓</div>
+            <p>We have seen a <strong>400% decrease</strong> in the last 6 months.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sales Stats (circular progress) + Order Statistics -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-body text-center">
+          <h6 class="mb-3">Sales Stats</h6>
+          <div class="sales-stats-ring" data-pct="{{ weekly_order_pct|default:75 }}">
+            <svg width="120" height="120" viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="45"/>
+              <circle class="ring-fill" cx="60" cy="60" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            </svg>
+            <span class="sales-stats-value">{{ weekly_order_pct|default:75 }}%</span>
+          </div>
+          <p class="mb-1 small fw-semibold">Conversion Ratio</p>
+          <p class="mb-0 small text-muted">Total requirements</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Order Statistics</h5>
+          <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-primary">All orders</a>
+        </div>
+        <div class="card-body">
+          <p class="text-muted small mb-2">Rs {{ total_sales|floatformat:0 }} Total Sales</p>
+          <h3 class="mb-3">{{ total_orders }} Total Orders</h3>
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="sales-stats-ring" style="width:80px;height:80px;" data-pct="{{ weekly_order_pct }}">
+              <svg width="80" height="80" viewBox="0 0 80 80">
+                <circle class="ring-bg" cx="40" cy="40" r="32"/>
+                <circle class="ring-fill" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"></circle>
+              </svg>
+            </div>
+            <div><strong>{{ weekly_order_pct }}%</strong> Weekly</div>
+          </div>
+          <ul class="list-unstyled mb-0">
+            {% for m in market_share|slice:":4" %}
+            <li class="d-flex justify-content-between align-items-center py-1 small">
+              <span>{{ m.name }}</span>
+              <span class="badge bg-label-primary">{{ m.pct }}%</span>
+            </li>
+            {% empty %}
+            <li class="text-muted small">No category data yet.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sales & Transactions (left) | Profit & Products (center) | Yearly report & Report (right) -->
+  <div class="row g-3 mb-4 align-items-stretch">
+    <div class="col-md-3 d-flex flex-column gap-3">
       <div class="card">
         <div class="card-body">
           <div class="d-flex align-items-center">
@@ -139,8 +337,15 @@
           </div>
         </div>
       </div>
+      <div class="card">
+        <div class="card-body">
+          <h6 class="card-title">Transactions</h6>
+          <h5 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h5>
+          <small class="text-muted">Total revenue</small>
+        </div>
+      </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-3 d-flex flex-column gap-3">
       <div class="card">
         <div class="card-body">
           <div class="d-flex align-items-center">
@@ -155,28 +360,6 @@
           </div>
         </div>
       </div>
-    </div>
-    <div class="col-md-6">
-      <div class="card h-100">
-        <div class="card-body">
-          <h6 class="card-title mb-3">Yearly report overview</h6>
-          <canvas id="yearlyChart" height="120"></canvas>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="card">
-        <div class="card-body">
-          <h6 class="card-title">Transactions</h6>
-          <h5 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h5>
-          <small class="text-muted">Total revenue</small>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
       <div class="card">
         <div class="card-body">
           <h6 class="card-title">Products</h6>
@@ -185,20 +368,20 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4">
-      <div class="card">
+    <div class="col-md-6">
+      <div class="card h-100">
         <div class="card-body">
-          <h6 class="card-title">Report</h6>
-          <p class="mb-1 small">Income: Rs {{ total_sales|floatformat:0 }}</p>
-          <p class="mb-1 small">Orders: {{ total_orders }}</p>
-          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary mt-1">View report</a>
+          <h6 class="card-title mb-3">Yearly report overview</h6>
+          <div style="height: 160px;">
+            <canvas id="yearlyChart" height="160"></canvas>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Product/Order list table (like reference) + Total Balance -->
-  <div class="row g-3">
+  <!-- Product/Order list table + Total Balance (moved up) -->
+  <div class="row g-3 mb-4">
     <div class="col-lg-8">
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -222,7 +405,7 @@
                 <td>
                   <div class="d-flex align-items-center">
                     {% if item.product.images %}
-                      <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" class="rounded me-2" width="40" height="40" style="object-fit: cover;" />
+                      <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" class="rounded me-2" width="40" height="40" style="object-fit: cover;" loading="lazy" />
                     {% else %}
                       <span class="avatar-initial rounded bg-label-secondary me-2"><i class="bx bx-package"></i></span>
                     {% endif %}
@@ -268,31 +451,289 @@
         </div>
       </div>
     </div>
-    <div class="col-lg-4">
-      <div class="card">
-        <div class="card-body">
-          <h5 class="card-title mb-3">Total balance</h5>
-          <div class="mb-3">
-            <p class="mb-1 small text-muted">Revenue (orders)</p>
+    <div class="col-lg-4 d-flex flex-column gap-3">
+      <div class="card card-balance-match">
+        <div class="card-body py-3">
+          <h5 class="card-title mb-2">Total balance</h5>
+          <div class="mb-2">
+            <p class="mb-0 small text-muted">Revenue (orders)</p>
             <h5 class="mb-0">Rs {{ total_sales|floatformat:0 }}</h5>
           </div>
-          <div class="mb-3">
-            <p class="mb-1 small text-muted">Orders</p>
+          <div class="mb-2">
+            <p class="mb-0 small text-muted">Orders</p>
             <h5 class="mb-0">{{ total_orders }}</h5>
           </div>
-          <canvas id="balanceChart" height="120"></canvas>
-          <p class="mt-3 mb-0 small text-muted">You have done {{ total_orders }} orders. Check your new badge in your profile.</p>
-          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary mt-2">View report</a>
+          <div style="height: 80px;">
+            <canvas id="balanceChart" height="80"></canvas>
+          </div>
+          <p class="mt-2 mb-1 small text-muted">You have {{ total_orders }} orders.</p>
+          <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary">View report</a>
+        </div>
+      </div>
+      <!-- Customer Feedback (green analytics - second image) -->
+      <div class="green-widget green-widget-feedback flex-grow-1">
+        <div class="gw-row">
+          <div class="gw-results-card">
+            <p class="gw-card-title">RESULTS IN {% now "Y" %}</p>
+            <div class="gw-star-line"><span class="gw-stars">★</span> Bad</div>
+            <div class="gw-star-line"><span class="gw-stars">★★</span> Poor</div>
+            <div class="gw-star-line"><span class="gw-stars">★★★</span> Average</div>
+            <div class="gw-star-line"><span class="gw-stars">★★★★</span> Good</div>
+            <div class="gw-star-line"><span class="gw-stars">★★★★★</span> Excellent</div>
+          </div>
+          <div class="gw-gauge-wrap">
+            <p class="gw-gauge-title">Customer Feedback</p>
+            <svg class="gw-gauge-svg" id="balanceRowGaugeSvg" width="220" height="130" viewBox="0 0 220 130"></svg>
+            <div class="gw-gauge-legend">
+              <span><span class="gw-legend-sq" style="background:#5eead4"></span> Bad {{ feedback_pct.0 }}%</span>
+              <span><span class="gw-legend-sq" style="background:#2dd4bf"></span> Poor {{ feedback_pct.1 }}%</span>
+              <span><span class="gw-legend-sq" style="background:#14b8a6"></span> Average {{ feedback_pct.2 }}%</span>
+              <span><span class="gw-legend-sq" style="background:#0d9488"></span> Good {{ feedback_pct.3 }}%</span>
+              <span><span class="gw-legend-sq" style="background:#0f766e"></span> Excellent {{ feedback_pct.4 }}%</span>
+            </div>
+            <span class="gw-vertical-label">GAUGE {% now "Y" %}</span>
+          </div>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- 4 analytics widgets: 1 per row, full-width display (333, 99, 00, 43) -->
+  <div class="row g-3 mb-4 analytics-full-rows">
+    <div class="col-12"><h5 class="mb-2">Analytics</h5><p class="text-muted small mb-3">Account balance, cancellation rate, revenue lost &amp; sales vs profits.</p></div>
+    <div class="col-12">{% include "dashboard/includes/widget_333.html" %}</div>
+    <div class="col-12">{% include "dashboard/includes/widget_99.html" %}</div>
+    <div class="col-12">{% include "dashboard/includes/widget_00.html" %}</div>
+    <div class="col-12">{% include "dashboard/includes/widget_43.html" %}</div>
+  </div>
+
+  <!-- Latest Products: Product Name, Product ID, Category -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card admin-widget-card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Latest Products</h5>
+          <a href="{% url 'dashboard:products' %}" class="btn btn-sm btn-outline-primary">View all</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Product Name</th>
+                <th>Product ID</th>
+                <th>Category</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="table-border-bottom-0">
+              {% for p in latest_products %}
+              <tr>
+                <td><strong>{{ p.product_name }}</strong></td>
+                <td><span class="text-muted">#P{{ p.id }}</span></td>
+                <td>{{ p.category.category_name|default:"—" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'dashboard:product_edit' p.id %}" class="btn btn-sm btn-icon btn-outline-primary" title="Edit"><i class="bx bx-edit-alt"></i></a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center py-4 text-muted">No products yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top rated products widget (moved to bottom) -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card admin-widget-card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Top Rated Products</h5>
+          <a href="{% url 'dashboard:reviews' %}" class="btn btn-sm btn-outline-primary">Reviews</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Avg Rating</th>
+                <th>Reviews</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in top_rated_products %}
+              <tr>
+                <td>{{ p.product_name }}</td>
+                <td>{{ p.category.category_name|default:"—" }}</td>
+                <td>{{ p.avg_rating|floatformat:1 }} ★</td>
+                <td>{{ p.countReview }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No reviews yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'dashboard/sneat/vendor/libs/apexcharts/apexcharts.min.js' %}"></script>
+<script src="{% static 'dashboard/sneat/vendor/libs/chartjs/chart.umd.min.js' %}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    (function drawFiveOptions() {
+      var g = document.getElementById('fiveOptionsSegments');
+      if (!g) return;
+      var pcts = [{% for m in options_five %}{{ m.pct|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+      var total = pcts.reduce(function(a,b){ return a+b; }, 0);
+      if (total <= 0) { pcts = [20,20,20,20,20]; total = 100; }
+      var cx = 160, cy = 180, ro = 80, ri = 42;
+      var colors = ['url(#seg0)','url(#seg1)','url(#seg2)','url(#seg3)','url(#seg4)'];
+      var deg = function(angle) { return angle * Math.PI / 180; };
+      var cum = 0;
+      for (var i = 0; i < 5; i++) {
+        if (i === 0 || i === 4) { cum += (pcts[i] || 0) / 100 * 180; continue; }
+        var pct = pcts[i] || 0;
+        var startAngle = 180 - cum;
+        cum += (pct / 100) * 180;
+        var endAngle = 180 - cum;
+        var x1o = cx + ro * Math.cos(deg(startAngle)), y1o = cy + ro * Math.sin(deg(startAngle));
+        var x2o = cx + ro * Math.cos(deg(endAngle)),   y2o = cy + ro * Math.sin(deg(endAngle));
+        var x1i = cx + ri * Math.cos(deg(startAngle)), y1i = cy + ri * Math.sin(deg(startAngle));
+        var x2i = cx + ri * Math.cos(deg(endAngle)),   y2i = cy + ri * Math.sin(deg(endAngle));
+        var d = 'M '+x1i+' '+y1i+' L '+x1o+' '+y1o+' A '+ro+' '+ro+' 0 0 0 '+x2o+' '+y2o+' L '+x2i+' '+y2i+' A '+ri+' '+ri+' 0 0 1 '+x1i+' '+y1i+' Z';
+        var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', colors[i]);
+        path.setAttribute('stroke', 'rgba(255,255,255,0.3)');
+        path.setAttribute('stroke-width', '0.5');
+        g.appendChild(path);
+      }
+    })();
+    document.querySelectorAll('.sales-stats-ring[data-pct]').forEach(function(el) {
+      var pct = parseFloat(el.getAttribute('data-pct')) || 0;
+      var circle = el.querySelector('.ring-fill');
+      if (circle) {
+        var len = circle.getAttribute('stroke-dasharray');
+        var total = parseFloat(len) || 283;
+        circle.style.strokeDashoffset = total - (total * pct / 100);
+      }
+    });
+
+    (function greenWidgets() {
+      var gridColor = 'rgba(56, 167, 171, 0.2)';
+      var textColor = '#e6e8ec';
+      if (document.getElementById('dw333Chart') && typeof ApexCharts !== 'undefined') {
+        var candlestickData = [{% for d in account_balance_daily %}{ x: "{{ d.x }}", y: [{{ d.y.0 }}, {{ d.y.1 }}, {{ d.y.2 }}, {{ d.y.3 }}] }{% if not forloop.last %},{% endif %}{% endfor %}];
+        if (candlestickData.length === 0) candlestickData = [{ x: '1', y: [23000, 30000, 21000, 28000] }, { x: '2', y: [28000, 29000, 25000, 26000] }];
+        var chartH = document.querySelector('.analytics-full-rows #dw333Chart') ? 380 : 220;
+        new ApexCharts(document.querySelector("#dw333Chart"), { chart: { type: 'candlestick', height: chartH, background: 'transparent', toolbar: { show: false } }, series: [{ data: candlestickData }], theme: { mode: 'dark' }, grid: { borderColor: '#123', strokeDashArray: 3 }, xaxis: { type: 'category', labels: { style: { colors: '#aaa' } } }, yaxis: { labels: { style: { colors: '#aaa' } } }, plotOptions: { candlestick: { colors: { upward: '#00ffff', downward: '#c600ff' } } } }).render();
+      }
+      if (document.getElementById('dw99Chart') && typeof Chart !== 'undefined') {
+        var cancelLabels = [{% for l in cancellation_labels %}"{{ l }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        var cancelData = [{% for v in cancellation_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        if (cancelData.length === 0) { cancelLabels = ['Jan','Feb','Mar','Apr','May','Jun']; cancelData = [18,12,6,5,4,2]; }
+        new Chart(document.getElementById('dw99Chart').getContext('2d'), { type: 'line', data: { labels: cancelLabels, datasets: [{ data: cancelData, borderColor: '#ffffff', backgroundColor: 'transparent', tension: 0.25, pointRadius: 3.5, pointBackgroundColor: '#ffffff', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#ffffff', font: { size: 12 } } }, y: { min: 0, max: Math.max(20, Math.max.apply(null, cancelData) + 2) || 20, ticks: { stepSize: 2, color: '#ffffff' }, grid: { color: 'rgba(255,255,255,0.35)' } } } } });
+      }
+      if (document.getElementById('dw00Chart') && typeof Chart !== 'undefined') {
+        var revLabels = [{% for l in revenue_lost_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        var revData = [{% for v in revenue_lost_data %}{{ v|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        if (revData.length === 0) { revLabels = ['January','March','May']; revData = [16000, 20000, 30000]; }
+        new Chart(document.getElementById('dw00Chart').getContext('2d'), { type: 'line', data: { labels: revLabels, datasets: [{ data: revData, borderColor: '#00d0d4', backgroundColor: 'transparent', tension: 0.48, pointRadius: 3, pointBackgroundColor: '#00d0d4', borderWidth: 3 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#d6f0f0', font: { size: 10 }, maxRotation: 45 } }, y: { min: 0, ticks: { color: '#bfe6e6', callback: function(v) { return v.toLocaleString(); } }, grid: { color: 'rgba(0,255,255,0.05)' } } } } });
+      }
+      if (document.getElementById('dw43Chart') && typeof Chart !== 'undefined') {
+        var spMonths = [{% for m in sales_vs_profits_months %}"{{ m }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+        var spSales = [{% for v in sales_vs_profits_sales %}{{ v|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        var spProfits = [{% for v in sales_vs_profits_profits %}{{ v|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        if (spSales.length === 0) { spMonths = ['jan','feb','mar','apr','may','jun']; spSales = [26,28,34,25,30,47]; spProfits = [26,35,43,25,28,36]; }
+        var ctx43 = document.getElementById('dw43Chart').getContext('2d');
+        var grad43 = ctx43.createLinearGradient(0, 0, 0, 200);
+        grad43.addColorStop(0, 'rgba(0,210,215,0.8)'); grad43.addColorStop(1, 'rgba(0,210,215,0.15)');
+        new Chart(ctx43, { data: { labels: spMonths, datasets: [{ type: 'line', data: spSales, borderColor: '#00d0d4', backgroundColor: grad43, fill: true, tension: 0.5, pointRadius: 4, pointBackgroundColor: '#00d0d4' }, { type: 'bar', data: spProfits, backgroundColor: '#ffffff', borderRadius: 3, barPercentage: 0.18 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#d6f0f0', font: { size: 10 } } }, y: { min: 20, max: 50, ticks: { stepSize: 5, color: '#bfe2e2' }, grid: { color: 'rgba(0,255,255,0.06)' } } } } });
+      }
+      var gaugeSvg = document.getElementById('greenGaugeSvg');
+      if (gaugeSvg) {
+        var feedbackPct = [{{ feedback_pct.0|default:5 }}, {{ feedback_pct.1|default:10 }}, {{ feedback_pct.2|default:38 }}, {{ feedback_pct.3|default:29 }}, {{ feedback_pct.4|default:19 }}];
+        var cx = 110, cy = 105, r = 75;
+        var colors = ['#5eead4','#2dd4bf','#14b8a6','#0d9488','#0f766e'];
+        var ns = 'http://www.w3.org/2000/svg';
+        var cum = 0;
+        for (var i = 0; i < 5; i++) {
+          var a1 = 180 - cum;
+          cum += feedbackPct[i];
+          var a2 = 180 - cum * 1.8;
+          var rad1 = a1 * Math.PI / 180, rad2 = a2 * Math.PI / 180;
+          var x1 = cx + r * Math.cos(rad1), y1 = cy + r * Math.sin(rad1);
+          var x2 = cx + r * Math.cos(rad2), y2 = cy + r * Math.sin(rad2);
+          var large = feedbackPct[i] > 50 ? 1 : 0;
+          var d = 'M '+cx+' '+cy+' L '+x1+' '+y1+' A '+r+' '+r+' 0 '+large+' 0 '+x2+' '+y2+' Z';
+          var path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', colors[i]);
+          path.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+          gaugeSvg.appendChild(path);
+        }
+        var needleAngle = 180 - (feedbackPct[0] + feedbackPct[1] + feedbackPct[2] / 2) * 1.8;
+        var rad = needleAngle * Math.PI / 180;
+        var nx = cx + (r - 10) * Math.cos(rad), ny = cy + (r - 10) * Math.sin(rad);
+        var line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', cx);
+        line.setAttribute('y1', cy);
+        line.setAttribute('x2', nx);
+        line.setAttribute('y2', ny);
+        line.setAttribute('stroke', '#fff');
+        line.setAttribute('stroke-width', '2');
+        gaugeSvg.appendChild(line);
+        var circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', cx);
+        circle.setAttribute('cy', cy);
+        circle.setAttribute('r', '14');
+        circle.setAttribute('fill', '#94a3b8');
+        gaugeSvg.appendChild(circle);
+      }
+      var balanceRowGauge = document.getElementById('balanceRowGaugeSvg');
+      if (balanceRowGauge) {
+        var feedbackPct2 = [{{ feedback_pct.0|default:5 }}, {{ feedback_pct.1|default:10 }}, {{ feedback_pct.2|default:38 }}, {{ feedback_pct.3|default:29 }}, {{ feedback_pct.4|default:19 }}];
+        var cx2 = 110, cy2 = 105, r2 = 75;
+        var colors2 = ['#5eead4','#2dd4bf','#14b8a6','#0d9488','#0f766e'];
+        var ns2 = 'http://www.w3.org/2000/svg';
+        var cum2 = 0;
+        for (var j = 0; j < 5; j++) {
+          var a1 = 180 - cum2;
+          cum2 += feedbackPct2[j];
+          var a2 = 180 - cum2 * 1.8;
+          var rad1 = a1 * Math.PI / 180, rad2 = a2 * Math.PI / 180;
+          var x1 = cx2 + r2 * Math.cos(rad1), y1 = cy2 + r2 * Math.sin(rad1);
+          var x2 = cx2 + r2 * Math.cos(rad2), y2 = cy2 + r2 * Math.sin(rad2);
+          var large = feedbackPct2[j] > 50 ? 1 : 0;
+          var d = 'M '+cx2+' '+cy2+' L '+x1+' '+y1+' A '+r2+' '+r2+' 0 '+large+' 0 '+x2+' '+y2+' Z';
+          var path = document.createElementNS(ns2, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', colors2[j]);
+          path.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+          balanceRowGauge.appendChild(path);
+        }
+        var needleAngle2 = 180 - (feedbackPct2[0] + feedbackPct2[1] + feedbackPct2[2] / 2) * 1.8;
+        var rad2 = needleAngle2 * Math.PI / 180;
+        var nx2 = cx2 + (r2 - 10) * Math.cos(rad2), ny2 = cy2 + (r2 - 10) * Math.sin(rad2);
+        var line2 = document.createElementNS(ns2, 'line');
+        line2.setAttribute('x1', cx2); line2.setAttribute('y1', cy2); line2.setAttribute('x2', nx2); line2.setAttribute('y2', ny2);
+        line2.setAttribute('stroke', '#fff'); line2.setAttribute('stroke-width', '2');
+        balanceRowGauge.appendChild(line2);
+        var circle2 = document.createElementNS(ns2, 'circle');
+        circle2.setAttribute('cx', cx2); circle2.setAttribute('cy', cy2); circle2.setAttribute('r', '14'); circle2.setAttribute('fill', '#94a3b8');
+        balanceRowGauge.appendChild(circle2);
+      }
+    })();
+
     var yearlySales = [
       {% for d in yearly_sales %}
       { month: "{{ d.month }}", total: {{ d.total|default:0 }} }{% if not forloop.last %},{% endif %}
@@ -308,7 +749,12 @@
       return g;
     }
     var animOpts = { duration: 1200 };
-    var scalesOpts = { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } }, x: { grid: { display: false } } };
+    var maxVal = Math.max.apply(null, values.length ? values : [0]);
+    var suggestedMax = Math.max(maxVal, 1000);
+    var scalesOpts = {
+      y: { beginAtZero: true, suggestedMax: suggestedMax, grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { precision: 0 } },
+      x: { grid: { display: false } }
+    };
 
     if (document.getElementById('yearlyChart') && typeof Chart !== 'undefined') {
       var ctx1 = document.getElementById('yearlyChart').getContext('2d');
@@ -332,6 +778,7 @@
         },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           animation: animOpts,
           plugins: { legend: { display: false } },
           scales: scalesOpts
@@ -360,30 +807,138 @@
         },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           animation: animOpts,
           plugins: { legend: { display: false } },
           scales: scalesOpts
         }
       });
     }
-    if (document.getElementById('marketShareChart') && typeof Chart !== 'undefined') {
-      var marketLabels = [{% for m in market_share %}"{{ m.name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
-      var marketData = [{% for m in market_share %}{{ m.pct }}{% if not forloop.last %},{% endif %}{% endfor %}];
-      var colors = ['#01796F', '#71dd37', '#03c3ec', '#ffab00', '#ff3e1d', '#8592a3'];
-      new Chart(document.getElementById('marketShareChart').getContext('2d'), {
-        type: 'doughnut',
+    // Cancellation Rate (99 file) - line chart with value labels
+    if (document.getElementById('cancellationChart') && typeof Chart !== 'undefined') {
+      var cancelLabels = [{% for l in cancellation_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+      var cancelData = [{% for v in cancellation_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+      var valueLabelPlugin = {
+        id: 'valueLabel',
+        afterDatasetsDraw: function(chart) {
+          var ctx = chart.ctx;
+          ctx.save();
+          chart.getDatasetMeta(0).data.forEach(function(point, index) {
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText(chart.data.datasets[0].data[index], point.x, point.y - 12);
+          });
+          ctx.restore();
+        }
+      };
+      new Chart(document.getElementById('cancellationChart'), {
+        type: 'line',
         data: {
-          labels: marketLabels,
-          datasets: [{ data: marketData, backgroundColor: colors.slice(0, marketData.length), borderWidth: 0 }]
+          labels: cancelLabels,
+          datasets: [{
+            data: cancelData,
+            borderColor: '#ffffff',
+            backgroundColor: 'transparent',
+            tension: 0.25,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#ffffff',
+            borderWidth: 2
+          }]
         },
         options: {
           responsive: true,
-          animation: animOpts,
+          maintainAspectRatio: false,
           plugins: { legend: { display: false } },
-          cutout: '62%'
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#ffffff', font: { size: 12 } } },
+            y: {
+              min: 0,
+              max: Math.max(20, Math.max.apply(null, cancelData.length ? cancelData : [2]) + 2),
+              ticks: { stepSize: 2, color: '#ffffff' },
+              grid: { color: 'rgba(255,255,255,0.35)' }
+            }
+          }
+        },
+        plugins: [valueLabelPlugin]
+      });
+    }
+
+    // My sales: bar (Units Sold) + line (Total Transactions), dual Y-axis
+    if (document.getElementById('mySalesChart') && typeof Chart !== 'undefined') {
+      var mySalesData = [
+        {% for d in my_sales_months %}
+        { month: "{{ d.month }}", units: {{ d.units_sold }}, transactions: {{ d.total_transactions|floatformat:0 }} }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ];
+      var mySalesLabels = mySalesData.map(function(d) { return d.month; });
+      var unitsData = mySalesData.map(function(d) { return d.units; });
+      var transactionsData = mySalesData.map(function(d) { return d.transactions; });
+      var ctxSales = document.getElementById('mySalesChart').getContext('2d');
+      var isDark = document.documentElement.classList.contains('dark-style') || document.body.classList.contains('dark-style');
+      var gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+      var textColor = isDark ? '#a1acb8' : '#566a7f';
+      new Chart(ctxSales, {
+        type: 'bar',
+        data: {
+          labels: mySalesLabels,
+          datasets: [
+            {
+              label: 'Units Sold',
+              data: unitsData,
+              type: 'bar',
+              backgroundColor: 'rgba(74, 127, 231, 0.8)',
+              borderColor: '#4A7FE7',
+              borderWidth: 1,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              label: 'Total Transactions',
+              data: transactionsData,
+              type: 'line',
+              borderColor: '#FF7043',
+              backgroundColor: 'rgba(255, 112, 67, 0.1)',
+              fill: true,
+              tension: 0.3,
+              borderWidth: 2.5,
+              pointBackgroundColor: '#FF7043',
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: animOpts,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              grid: { color: gridColor },
+              ticks: { color: textColor },
+              title: { display: true, text: 'Units Sold', color: textColor }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              grid: { drawOnChartArea: false },
+              ticks: { color: textColor },
+              title: { display: true, text: 'Total Transactions (Rs)', color: textColor }
+            }
+          }
         }
       });
     }
+
   });
 </script>
 {% endblock %}

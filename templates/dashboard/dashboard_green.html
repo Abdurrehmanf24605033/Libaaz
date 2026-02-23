@@ -1,0 +1,706 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Analytics (Green){% endblock %}
+{% block extra_css %}
+<style>
+/* Green theme - Sales vs Profits + Source of New Contacts */
+.green-dash { font-family: 'Segoe UI', sans-serif; }
+.green-dash .green-bg { background: linear-gradient(180deg, #064646, #043b3b); color: white; border-radius: 16px; overflow: hidden; }
+.green-dash .mountain { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); width: 600px; height: 400px; background: linear-gradient(180deg, #042d2d, #022222); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); opacity: 0.7; z-index: 0; }
+.green-dash .bottom-curve { position: absolute; bottom: -150px; left: -10%; width: 120%; height: 300px; background: #032a2a; border-radius: 50%; z-index: 0; }
+.green-dash .top-line { width: 65%; height: 2px; background: #0f6f6f; margin: 0 auto 25px; }
+.green-dash .green-title { text-align: center; font-size: 2rem; font-weight: 600; color: #cfe6e6; }
+.green-dash .green-subtitle { text-align: center; margin-top: 8px; font-size: 1.1rem; color: #00c7cc; letter-spacing: 1px; }
+.green-dash .logo { position: absolute; top: 1rem; right: 1.5rem; font-size: 1rem; opacity: 0.9; }
+.green-dash .icon { position: absolute; top: 1rem; left: 1.5rem; width: 70px; height: 35px; }
+.green-dash .icon span { position: absolute; width: 3px; background: #00c7cc; bottom: 0; }
+.green-dash .icon span:nth-child(1){left:5px;height:10px;}
+.green-dash .icon span:nth-child(2){left:20px;height:18px;}
+.green-dash .icon span:nth-child(3){left:35px;height:8px;}
+.green-dash .icon span:nth-child(4){left:50px;height:22px;}
+.green-dash .chart-area { position: relative; height: 280px; margin-top: 1.5rem; z-index: 2; }
+.green-dash .vertical-left { position: absolute; left: -30px; top: 50%; transform: rotate(-90deg); transform-origin: left; font-size: 12px; opacity: 0.7; }
+.green-dash .vertical-right { position: absolute; right: -30px; top: 50%; transform: rotate(90deg); transform-origin: right; font-size: 12px; opacity: 0.7; }
+.green-dash .month-label { text-align: center; margin-top: 12px; letter-spacing: 4px; opacity: 0.8; font-size: 0.8rem; }
+/* Source of New Contacts */
+.green-dash .contacts-bg { background: #062f2f; border-radius: 16px; padding: 1.5rem; color: white; }
+.green-dash .contacts-bg .header { text-align: center; margin-bottom: 1rem; }
+.green-dash .contacts-bg .divider { width: 60%; height: 1px; background: #0f5a5a; margin: 10px auto; }
+.green-dash .contacts-bg .title { font-size: 1.5rem; font-weight: 300; }
+.green-dash .contacts-bg .title span { color: #00d0d4; font-weight: 600; }
+.green-dash .contacts-bg .chart-container { height: 240px; }
+.green-dash .contacts-bg .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; font-size: 0.9rem; }
+.green-dash .contacts-bg .legend-item { display: flex; align-items: center; gap: 8px; }
+.green-dash .contacts-bg .dot { width: 14px; height: 14px; border-radius: 50%; }
+.green-dash .contacts-bg .organic { background: #d9e0df; }
+.green-dash .contacts-bg .paid { background: #a7b9b9; }
+.green-dash .contacts-bg .referral { background: #083f3f; }
+.green-dash .contacts-bg .social { background: #00c7cc; }
+/* Customer Churn Rate (00 file) - same green theme */
+.green-dash .churn-card { background: linear-gradient(180deg, #054444, #033737); color: #d7eeee; border-radius: 16px; overflow: hidden; position: relative; padding: 2rem; }
+.green-dash .churn-card .churn-mountain { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); width: 820px; height: 380px; max-width: 100%; background: linear-gradient(180deg, #022f2f, #011f1f); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); opacity: 0.85; z-index: 0; }
+.green-dash .churn-card .churn-curve { position: absolute; bottom: -120px; left: -5%; width: 110%; height: 280px; background: #022c2c; border-radius: 50%; z-index: 0; }
+.green-dash .churn-card .churn-top-line { width: 72%; height: 2px; background: #0b6a6a; margin: 0 auto 20px; }
+.green-dash .churn-card .churn-title { text-align: center; font-size: 1.75rem; font-weight: 600; color: #cfeaea; letter-spacing: 1px; }
+.green-dash .churn-card .churn-left-header { position: absolute; top: 1.5rem; left: 1.5rem; font-size: 0.75rem; letter-spacing: 4px; color: #00d0d4; }
+.green-dash .churn-card .churn-left-header::before { content: ""; position: absolute; top: -18px; left: 0; width: 50px; height: 24px; border-bottom: 2px solid #00d0d4; border-left: 2px solid #00d0d4; transform: skewX(-25deg); }
+.green-dash .churn-card .churn-logo { position: absolute; top: 1.5rem; right: 1.5rem; font-size: 1rem; }
+.green-dash .churn-card .churn-chart-area { position: relative; height: 280px; margin-top: 1.5rem; z-index: 2; }
+.green-dash .churn-card .churn-vertical-left { position: absolute; left: -40px; top: 50%; transform: rotate(-90deg); transform-origin: left; font-size: 11px; letter-spacing: 2px; opacity: 0.85; }
+.green-dash .churn-card .churn-bottom-label { text-align: center; margin-top: 14px; letter-spacing: 5px; font-size: 0.75rem; opacity: 0.85; }
+.green-dash .churn-card .churn-highlight { position: absolute; right: 1.5rem; top: 50%; transform: translateY(-50%); width: 140px; height: 100px; border: 2px solid rgba(0,208,212,0.25); border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 3; }
+.green-dash .churn-card .churn-highlight::before { content: ""; position: absolute; width: 140px; height: 100px; border: 2px solid rgba(0,208,212,0.15); border-radius: 50%; transform: rotate(28deg); }
+.green-dash .churn-card .churn-highlight h2 { color: #00d0d4; font-size: 1.5rem; font-weight: 600; margin: 0; }
+.green-dash .churn-card .churn-highlight p { font-size: 0.7rem; letter-spacing: 2px; margin: 0; }
+/* Account Balance (333<!DOCTYPE html>.html) - green theme */
+.green-dash .balance-card { padding: 30px; border-radius: 30px; background: rgba(5, 25, 28, 0.85); backdrop-filter: blur(25px); color: #fff; border: 1px solid rgba(0, 234, 255, 0.25); box-shadow: 0 0 60px rgba(0, 255, 255, 0.2), inset 0 0 40px rgba(0, 255, 255, 0.05); }
+.green-dash .balance-card .balance-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.green-dash .balance-card .balance-title { font-size: 28px; font-weight: 600; }
+.green-dash .balance-card .balance-controls { display: flex; gap: 0.5rem; }
+.green-dash .balance-card .balance-controls span { background: #14383c; padding: 8px 16px; border-radius: 12px; color: #ccc; font-size: 0.9rem; }
+.green-dash .balance-card .balance-filters { display: flex; gap: 12px; margin-top: 20px; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.green-dash .balance-card .balance-filters button { background: #14383c; border: none; padding: 8px 15px; border-radius: 12px; color: #aaa; cursor: pointer; font-size: 0.85rem; transition: 0.3s; }
+.green-dash .balance-card .balance-filters button.active { background: #00eaff; color: #021416; box-shadow: 0 0 15px #00eaff; }
+.green-dash .balance-card .balance-chart-wrap { position: relative; margin-top: 30px; }
+.green-dash .balance-card .price-bubble { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); background: rgba(0, 234, 255, 0.2); border: 1px solid #00eaff; padding: 10px 18px; border-radius: 15px; font-weight: 600; font-size: 1rem; box-shadow: 0 0 20px rgba(0, 234, 255, 0.5); z-index: 2; pointer-events: none; }
+.green-dash .balance-card .balance-highlight { display: none; }
+/* Customer Feedback Gauge (<head>.html) - green theme */
+.green-dash .gauge-card { background: linear-gradient(135deg, #002f2f, #014d4d); border-radius: 18px; padding: 2rem; color: #fff; border: 1px solid rgba(0, 198, 204, 0.25); position: relative; }
+.green-dash .gauge-card .gauge-logo { text-align: center; font-size: 1.25rem; font-weight: bold; margin-bottom: 5px; color: #3fd6d0; }
+.green-dash .gauge-card .gauge-title { text-align: center; font-size: 2.25rem; color: #3fd6d0; margin-bottom: 2rem; font-weight: 300; }
+.green-dash .gauge-card .gauge-left-card { background: linear-gradient(180deg, #0a3d3d, #062f2f); color: #d7eeee; padding: 1.25rem 1.5rem; border-radius: 18px; border: 1px solid rgba(0, 199, 204, 0.2); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.green-dash .gauge-card .gauge-left-card h3 { text-align: center; margin-bottom: 1rem; font-weight: 600; color: #cfe6e6; font-size: 1rem; }
+.green-dash .gauge-card .gauge-left-card .gauge-star-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; font-size: 0.95rem; }
+.green-dash .gauge-card .gauge-left-card .gauge-star-row .gauge-stars { display: inline-block; letter-spacing: 1px; color: #fbbf24; white-space: nowrap; }
+.green-dash .gauge-card .gauge-right-vertical { position: absolute; right: -60px; top: 50%; transform: rotate(90deg); transform-origin: center; letter-spacing: 5px; color: #bfbfbf; font-size: 14px; }
+.green-dash .gauge-card .gauge-chart-area { width: 100%; max-width: 420px; margin: 0 auto; position: relative; }
+.green-dash .gauge-card .gauge-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 30px; margin-top: 30px; font-size: 15px; }
+.green-dash .gauge-card .gauge-legend span { display: flex; align-items: center; gap: 8px; }
+.green-dash .gauge-card .gauge-legend .box { width: 16px; height: 16px; border-radius: 2px; }
+@media (max-width: 768px) {
+  .green-dash .gauge-card .gauge-right-vertical { display: none; }
+}
+
+/* Chart 1: Dark quarterly bar - same dark teal as rest, rounded bars, value above (white/red), y-axis red square ticks */
+.green-dash .chart-quarterly-wrap { background: linear-gradient(180deg, #064646 0%, #043b3b 50%, #062f2f 100%); border-radius: 16px; padding: 1.5rem; position: relative; overflow: hidden; border: 1px solid rgba(0,199,204,0.2); }
+.green-dash .chart-quarterly-wrap .quarterly-dot { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 10px; height: 10px; border-radius: 50%; background: #00d0d4; box-shadow: 0 0 10px #00d0d4; z-index: 2; }
+.green-dash .chart-quarterly-wrap canvas { max-height: 280px; }
+/* Chart 2: 3D-style bar - dark teal card, light grid, 6 bars teal-to-cyan with dots on top */
+.green-dash .chart-3d-wrap { background: linear-gradient(180deg, #0a3d3d 0%, #062f2f 100%); border-radius: 16px; padding: 1.5rem; border: 1px solid rgba(0,199,204,0.2); }
+.green-dash .chart-3d-wrap canvas { max-height: 280px; }
+/* Chart 3: Financial 3D pie - solid teal card, blue-teal segments, title right, 6 callout labels with lines */
+.green-dash .chart-financial-wrap { background: #0d9488; border-radius: 16px; padding: 2rem; position: relative; border: 1px solid rgba(0,199,204,0.3); }
+.green-dash .chart-financial-wrap .financial-title { color: #cfe6e6; font-size: 1.1rem; font-weight: 600; position: absolute; right: 1.5rem; top: 50%; transform: translateY(-50%); }
+.green-dash .chart-financial-wrap canvas { max-height: 260px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2)); }
+.green-dash .chart-financial-wrap .financial-callouts { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.green-dash .chart-financial-wrap .financial-callouts .fc-item { position: absolute; color: rgba(255,255,255,0.95); font-size: 0.7rem; white-space: nowrap; }
+/* Chart 4: Throughput donut - dark teal card, white center, 8 segments with white gaps, labels around */
+.green-dash .chart-throughput-wrap { background: linear-gradient(180deg, #054444 0%, #033737 100%); border-radius: 16px; padding: 1.5rem; border: 1px solid rgba(0,199,204,0.2); }
+.green-dash .chart-throughput-wrap .throughput-title { font-size: 1rem; font-weight: 600; color: #cfe6e6; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px; }
+.green-dash .chart-throughput-wrap .throughput-title .tt-icon { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #00d0d4; background: rgba(0,208,212,0.15); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; color: #00d0d4; }
+.green-dash .chart-throughput-wrap .throughput-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
+.green-dash .chart-throughput-wrap .throughput-center .tc-value { font-size: 1.25rem; font-weight: 700; color: #0f766e; }
+.green-dash .chart-throughput-wrap .throughput-center .tc-label { font-size: 0.7rem; color: #0d9488; }
+.green-dash .chart-throughput-wrap .throughput-center .tc-note { font-size: 0.6rem; color: #64748b; }
+.green-dash .chart-throughput-wrap .throughput-legend .tl-name { color: #d7eeee; font-weight: 600; }
+.green-dash .chart-throughput-wrap .throughput-legend .tl-value { color: #00d0d4; font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y green-dash">
+  <h4 class="fw-bold mb-4">Analytics (Green theme)</h4>
+
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="green-bg card border-0 position-relative" style="padding: 2.5rem 2rem;">
+        <div class="mountain"></div>
+        <div class="bottom-curve"></div>
+        <div class="icon"><span></span><span></span><span></span><span></span></div>
+        <div class="logo">Your LOGO</div>
+        <div class="top-line"></div>
+        <div class="green-title">Sales vs Profits</div>
+        <div class="green-subtitle">JAN - JUN {% now "Y" %}</div>
+        <div class="chart-area">
+          <canvas id="greenSalesProfitsChart" height="280"></canvas>
+          <div class="vertical-left">SALES (IN UNITS) K</div>
+          <div class="vertical-right">PROFITS (IN USD)</div>
+        </div>
+        <div class="month-label">MONTHS</div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="contacts-bg card border-0">
+        <div class="header">
+          <div class="logo">Your LOGO</div>
+          <div class="divider"></div>
+          <div class="title">Source of <span>NEW CONTACTS</span></div>
+          <div class="divider"></div>
+        </div>
+        <div class="chart-container">
+          <canvas id="greenContactsChart"></canvas>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="dot organic"></div> Organic search</div>
+          <div class="legend-item"><div class="dot paid"></div> Paid ads</div>
+          <div class="legend-item"><div class="dot referral"></div> Referral links</div>
+          <div class="legend-item"><div class="dot social"></div> Social Media</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="churn-card card border-0 position-relative">
+        <div class="churn-mountain"></div>
+        <div class="churn-curve"></div>
+        <div class="churn-left-header">LINE CHART</div>
+        <div class="churn-logo">Your LOGO</div>
+        <div class="churn-top-line"></div>
+        <div class="churn-title">Customer Churn Rate</div>
+        <div class="churn-chart-area">
+          <canvas id="greenChurnChart" height="280"></canvas>
+          <div class="churn-vertical-left">($) REVENUE LOST (LINE)</div>
+          <div class="churn-highlight">
+            <h2 id="churnHighlightValue">43,000</h2>
+            <p>REVENUE LOST</p>
+          </div>
+        </div>
+        <div class="churn-bottom-label">DATE (X) ({% now "Y" %})</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Balance (333) + Customer Feedback Gauge (head) -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="card border-0 balance-card">
+        <div class="balance-header">
+          <div class="balance-title">Account balance</div>
+          <div class="balance-controls">
+            <span>⚙</span>
+            <span>↗️</span>
+            <span>7 Days ▼</span>
+          </div>
+        </div>
+        <div class="balance-filters">
+          <button type="button">1s</button>
+          <button type="button">15m</button>
+          <button type="button">1h</button>
+          <button type="button">4h</button>
+          <button type="button" class="active">1d</button>
+          <button type="button">1w</button>
+        </div>
+        <div class="balance-chart-wrap">
+          <div class="price-bubble" id="accountBalanceBubble">Rs {{ account_balance_highlight_sum|floatformat:0 }}</div>
+          <div id="accountBalanceChart" style="min-height: 320px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card border-0 gauge-card position-relative">
+        <div class="gauge-logo">Your LOGO</div>
+        <div class="gauge-title">Customer Feedback</div>
+        <div class="gauge-right-vertical">GAUGE CHART {% now "Y" %}</div>
+        <div class="row align-items-start">
+          <div class="col-12 col-md-5 mb-3 mb-md-0">
+            <div class="gauge-left-card">
+              <h3>RESULTS IN {% now "Y" %}</h3>
+              <div class="gauge-star-row"><span class="gauge-stars">⭐</span> Bad</div>
+              <div class="gauge-star-row"><span class="gauge-stars">⭐⭐</span> Poor</div>
+              <div class="gauge-star-row"><span class="gauge-stars">⭐⭐⭐</span> Average</div>
+              <div class="gauge-star-row"><span class="gauge-stars">⭐⭐⭐⭐</span> Good</div>
+              <div class="gauge-star-row"><span class="gauge-stars">⭐⭐⭐⭐⭐</span> Excellent</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-7">
+            <div class="gauge-chart-area">
+              <canvas id="gaugeChart" height="200"></canvas>
+            </div>
+            <div class="gauge-legend">
+              <span><div class="box" style="background:#00d4cc"></div>Bad {{ feedback_pct.0|default:5 }}%</span>
+              <span><div class="box" style="background:#00b8b0"></div>Poor {{ feedback_pct.1|default:10 }}%</span>
+              <span><div class="box" style="background:#009c99"></div>Average {{ feedback_pct.2|default:38 }}%</span>
+              <span><div class="box" style="background:#007f7f"></div>Good {{ feedback_pct.3|default:29 }}%</span>
+              <span><div class="box" style="background:#006666"></div>Excellent {{ feedback_pct.4|default:19 }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart 1: Dark quarterly bar (Q1-Q3, Rs, red for decline) -->
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="chart-quarterly-wrap card border-0">
+        <div class="quarterly-dot"></div>
+        <div style="position:relative; height:300px;">
+          <canvas id="quarterlyBarChart" height="280"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart 2: 3D-style bar + Chart 3: Financial concentric -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="chart-3d-wrap card border-0">
+        <div style="position:relative; height:300px;">
+          <canvas id="sixBarChart" height="280"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="chart-financial-wrap card border-0 position-relative">
+        <div class="financial-title">Financial Chart</div>
+        <div style="position:relative; height:280px;">
+          <canvas id="financialDonutChart" height="260"></canvas>
+          <div class="financial-callouts">
+            <span class="fc-item" style="left:0; top:12%;">1) {{ financial_ring.0.name }}</span>
+            <span class="fc-item" style="left:0; top:28%;">2) {{ financial_ring.1.name }}</span>
+            <span class="fc-item" style="left:0; top:48%;">3) {{ financial_ring.2.name }}</span>
+            <span class="fc-item" style="right:0; left:auto; top:58%;">4) {{ financial_ring.3.name }}</span>
+            <span class="fc-item" style="right:0; left:auto; top:75%;">5) {{ financial_ring.4.name }}</span>
+            <span class="fc-item" style="right:0; left:auto; top:88%;">6) {{ financial_ring.5.name }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart 4: Data visualization / Total throughput donut -->
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="chart-throughput-wrap card border-0">
+        <div class="throughput-title">
+          <span class="tt-icon">↻</span>
+          Data visualization chart
+        </div>
+        <div style="position:relative; height:340px;">
+          <canvas id="throughputDonutChart" height="320"></canvas>
+          <div class="throughput-center">
+            <div class="tc-value">Rs {{ throughput_total|floatformat:0 }}</div>
+            <div class="tc-label">Total throughput</div>
+            <div class="tc-note">*{{ throughput_list|length }} options</div>
+          </div>
+        </div>
+        <div class="throughput-legend d-flex flex-wrap justify-content-around gap-3 mt-3">
+          {% for s in throughput_list %}
+          <div class="d-flex align-items-center gap-2 small">
+            <span class="rounded-circle d-inline-block border border-2 border-white" style="width:14px;height:14px;background:#00d0d4;"></span>
+            <span class="tl-name">{{ s.name }}</span>
+            <span class="tl-value">{{ s.value }} {{ s.unit }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'dashboard/sneat/vendor/libs/apexcharts/apexcharts.min.js' %}"></script>
+<script src="{% static 'dashboard/sneat/vendor/libs/chartjs/chart.umd.min.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var months = [{% for m in chart_months %}"{{ m }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  var salesData = [{% for v in chart_sales %}{{ v|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  var profitsData = [{% for v in chart_profits %}{{ v|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  if (salesData.length === 0) { salesData = [26,28,34,25,30,47]; profitsData = [26,35,43,25,28,36]; }
+
+  var ctx1 = document.getElementById('greenSalesProfitsChart');
+  if (ctx1 && typeof Chart !== 'undefined') {
+    ctx1 = ctx1.getContext('2d');
+    var grad = ctx1.createLinearGradient(0,0,0,400);
+    grad.addColorStop(0,'rgba(0,210,215,0.8)');
+    grad.addColorStop(1,'rgba(0,210,215,0.15)');
+    new Chart(ctx1, {
+      data: {
+        labels: months,
+        datasets: [
+          { type: 'line', data: salesData, borderColor: '#00d0d4', backgroundColor: grad, fill: true, tension: 0.5, pointRadius: 4, pointBackgroundColor: '#00d0d4' },
+          { type: 'bar', data: profitsData, backgroundColor: '#ffffff', borderRadius: 3, barPercentage: 0.18 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#d6f0f0', font: { size: 12 } } },
+          y: { min: 20, max: 50, ticks: { stepSize: 5, color: '#bfe2e2' }, grid: { color: 'rgba(0,255,255,0.06)' } }
+        }
+      }
+    });
+  }
+
+  var ctx2 = document.getElementById('greenContactsChart');
+  if (ctx2 && typeof Chart !== 'undefined') {
+    ctx2 = ctx2.getContext('2d');
+    var years = [{% for y in contacts_years %}"{{ y }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var organic = [{% for v in contacts_organic %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var paid = [{% for v in contacts_paid %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var referral = [{% for v in contacts_referral %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var social = [{% for v in contacts_social %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    new Chart(ctx2, {
+      type: 'line',
+      data: {
+        labels: years,
+        datasets: [
+          { label: 'Organic', data: organic, borderColor: '#d9e0df', backgroundColor: '#d9e0df', fill: true, tension: 0.4, stack: 'combined' },
+          { label: 'Paid', data: paid, borderColor: '#a7b9b9', backgroundColor: '#a7b9b9', fill: true, tension: 0.4, stack: 'combined' },
+          { label: 'Referral', data: referral, borderColor: '#083f3f', backgroundColor: '#083f3f', fill: true, tension: 0.4, stack: 'combined' },
+          { label: 'Social', data: social, borderColor: '#00c7cc', backgroundColor: '#00c7cc', fill: true, tension: 0.4, stack: 'combined' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { stacked: true, ticks: { color: '#c8d8d8' }, grid: { display: false } },
+          y: { stacked: true, ticks: { color: '#c8d8d8' }, grid: { color: '#0f5a5a' } }
+        }
+      }
+    });
+  }
+
+  var ctx3 = document.getElementById('greenChurnChart');
+  if (ctx3 && typeof Chart !== 'undefined') {
+    ctx3 = ctx3.getContext('2d');
+    var churnLabels = [{% for l in revenue_labels %}"{{ l }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var churnData = [{% for v in revenue_lost_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    if (churnData.length === 0) { churnLabels = ['January','March','May','July','September','November']; churnData = [16000,20000,30000,40000,42000,43000]; }
+    new Chart(ctx3, {
+      type: 'line',
+      data: {
+        labels: churnLabels,
+        datasets: [{
+          data: churnData,
+          borderColor: '#00d0d4',
+          backgroundColor: 'transparent',
+          tension: 0.48,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          pointBackgroundColor: '#00d0d4',
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#d6f0f0', font: { size: 12 } } },
+          y: {
+            min: Math.max(0, Math.min.apply(null, churnData) - 5000),
+            max: Math.max.apply(null, churnData) + 5000,
+            ticks: { stepSize: 5000, color: '#bfe6e6', callback: function(v) { return v.toLocaleString(); } },
+            grid: { color: 'rgba(0,255,255,0.05)' }
+          }
+        }
+      }
+    });
+    var lastVal = churnData.length ? churnData[churnData.length - 1] : 43000;
+    var el = document.getElementById('churnHighlightValue');
+    if (el) el.textContent = lastVal.toLocaleString();
+  }
+
+  // Account Balance candlestick (333) - ApexCharts
+  var balanceEl = document.getElementById('accountBalanceChart');
+  if (balanceEl && typeof ApexCharts !== 'undefined') {
+    var balanceLabels = [{% for l in account_balance_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var balanceData = [{% for v in account_balance_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var highlightCount = 4;
+    if (balanceData.length === 0) {
+      balanceLabels = ['08 Feb', '09 Feb', '10 Feb', '11 Feb', '12 Feb', '13 Feb', '14 Feb', '15 Feb'];
+      balanceData = [1700, 3500, 3500, 1000, 800, 500, 400, 400];
+    }
+    var n = balanceLabels.length;
+    var highlightStartIdx = Math.max(0, n - highlightCount);
+    var highlightEndIdx = n - 1;
+    var yMax = Math.max.apply(null, balanceData);
+    if (yMax < 1000) yMax = 1000;
+    yMax = Math.ceil(yMax / 1000) * 1000 + 500;
+    var balanceOptions = {
+      chart: { type: 'bar', height: 320, background: 'transparent', toolbar: { show: false } },
+      series: [{ name: 'Balance', data: balanceData }],
+      plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
+      colors: ['#00eaff'],
+      theme: { mode: 'dark' },
+      grid: { borderColor: 'rgba(0, 234, 255, 0.15)', strokeDashArray: 2, xaxis: { lines: { show: false } } },
+      xaxis: { categories: balanceLabels, labels: { style: { colors: '#aaa' } } },
+      yaxis: {
+        min: 0,
+        max: yMax,
+        tickAmount: 5,
+        labels: { style: { colors: '#aaa' } }
+      },
+      dataLabels: { enabled: false },
+      legend: { show: false },
+      annotations: {
+        xaxis: [
+          {
+            x: balanceLabels[highlightStartIdx],
+            x2: balanceLabels[highlightEndIdx],
+            fillColor: 'rgba(0, 234, 255, 0.22)',
+            opacity: 1
+          }
+        ]
+      }
+    };
+    new ApexCharts(balanceEl, balanceOptions).render();
+  }
+
+  // Customer Feedback Gauge (head file) - Chart.js doughnut + needle
+  var gaugeEl = document.getElementById('gaugeChart');
+  if (gaugeEl && typeof Chart !== 'undefined') {
+    var gaugeData = [{{ feedback_pct.0|default:5 }}, {{ feedback_pct.1|default:10 }}, {{ feedback_pct.2|default:38 }}, {{ feedback_pct.3|default:29 }}, {{ feedback_pct.4|default:19 }}];
+    var needleVal = {{ feedback_needle|default:38 }};
+    var needlePlugin = {
+      id: 'needle',
+      afterDatasetDraw: function(chart, args, options) {
+        var ctx = chart.ctx;
+        var meta = chart.getDatasetMeta(0);
+        var x = meta.data[0].x;
+        var y = meta.data[0].y;
+        var radius = meta.data[0].outerRadius;
+        var angle = Math.PI + (needleVal / 100) * Math.PI;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(radius - 10, 0);
+        ctx.lineTo(0, 6);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, 2 * Math.PI);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+        ctx.font = '16px Segoe UI';
+        ctx.fillStyle = 'white';
+        ctx.textAlign = 'center';
+        ctx.fillText('AVERAGE ' + needleVal + '%', x, y + 28);
+      }
+    };
+    new Chart(gaugeEl, {
+      type: 'doughnut',
+      data: {
+        datasets: [{
+          data: gaugeData,
+          backgroundColor: ['#00d4cc', '#00b8b0', '#009c99', '#007f7f', '#006666'],
+          borderWidth: 0,
+          circumference: 180,
+          rotation: 270,
+          cutout: '65%'
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } },
+      plugins: [needlePlugin]
+    });
+  }
+
+  // Chart 1: Dark quarterly bar - dark teal bg, bar gradient bottom teal to top cyan, rounded tops, value above (white or red)
+  var qEl = document.getElementById('quarterlyBarChart');
+  if (qEl && typeof Chart !== 'undefined') {
+    var qLabels = [{% for l in quarterly_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var qValues = [{% for v in quarterly_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var qDecline = [{% for d in quarterly_decline %}{% if d %}true{% else %}false{% endif %}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var qMax = Math.max.apply(null, qValues) || 600;
+    qMax = Math.ceil(qMax / 100) * 100 + 100;
+    var valueColorPlugin = {
+      id: 'quarterlyValueLabel',
+      afterDatasetsDraw: function(chart) {
+        var ctx = chart.ctx;
+        chart.getDatasetMeta(0).data.forEach(function(bar, i) {
+          var val = chart.data.datasets[0].data[i];
+          var isRed = chart.data.datasets[0].decline && chart.data.datasets[0].decline[i];
+          ctx.fillStyle = isRed ? '#ef4444' : '#fff';
+          ctx.font = 'bold 15px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText(val, bar.x, bar.y - 12);
+        });
+      }
+    };
+    var redTickPlugin = {
+      id: 'yAxisRedSquares',
+      afterDraw: function(chart) {
+        var yAxis = chart.scales.y;
+        if (!yAxis) return;
+        var ctx = chart.ctx;
+        yAxis.ticks.forEach(function(tick, i) {
+          var y = yAxis.getPixelForTick(i);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(yAxis.left - 8, y - 3, 6, 6);
+        });
+      }
+    };
+    var qCtx = qEl.getContext('2d');
+    var qGrad = qCtx.createLinearGradient(0, 300, 0, 0);
+    qGrad.addColorStop(0, '#0f766e');
+    qGrad.addColorStop(0.6, '#0d9488');
+    qGrad.addColorStop(1, '#00eaff');
+    new Chart(qEl, {
+      type: 'bar',
+      data: {
+        labels: qLabels,
+        datasets: [{
+          data: qValues,
+          backgroundColor: qGrad,
+          borderSkipped: 'bottom',
+          borderRadius: { topLeft: 8, topRight: 8 },
+          decline: qDecline
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: 'rgba(255,255,255,0.5)' },
+            ticks: { color: '#fff', font: { size: 12 } }
+          },
+          y: {
+            min: 0,
+            max: qMax,
+            border: { display: true, color: '#fff' },
+            grid: { color: 'rgba(255,255,255,0.12)' },
+            ticks: { color: '#fff', font: { size: 11 }, callback: function(v) { return 'Rs ' + v; } }
+          }
+        }
+      },
+      plugins: [valueColorPlugin, redTickPlugin]
+    });
+  }
+
+  // Chart 2: 3D-style 6 bars - dark teal card, progressive teal-to-cyan bars, dots on top
+  var sixEl = document.getElementById('sixBarChart');
+  if (sixEl && typeof Chart !== 'undefined') {
+    var sixLabels = [{% for l in six_bar_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var sixValues = [{% for v in six_bar_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var sixColors = ['#0f766e', '#0d9488', '#14b8a6', '#2dd4bf', '#5eead4', '#99f6e4'];
+    var sixMax = Math.max.apply(null, sixValues) ? Math.ceil(Math.max.apply(null, sixValues) / 100) * 100 + 100 : 900;
+    var sixDotPlugin = {
+      id: 'sixBarDots',
+      afterDatasetsDraw: function(chart) {
+        var ctx = chart.ctx;
+        chart.getDatasetMeta(0).data.forEach(function(bar, i) {
+          ctx.save();
+          ctx.fillStyle = sixColors[i];
+          ctx.shadowColor = 'rgba(0,0,0,0.3)';
+          ctx.shadowBlur = 4;
+          ctx.beginPath();
+          ctx.arc(bar.x, bar.y - 8, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+    };
+    new Chart(sixEl, {
+      type: 'bar',
+      data: {
+        labels: sixLabels,
+        datasets: [{
+          data: sixValues,
+          backgroundColor: sixColors,
+          borderSkipped: 'bottom',
+          borderRadius: { topLeft: 6, topRight: 6 }
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#d7eeee', font: { size: 12 } } },
+          y: {
+            min: 0,
+            max: sixMax,
+            grid: { color: 'rgba(255,255,255,0.12)' },
+            ticks: { color: '#d7eeee' }
+          }
+        }
+      },
+      plugins: [sixDotPlugin]
+    });
+  }
+
+  // Chart 3: Financial 3D-style donut - teal card, 6 segments (teal to cyan), % in segment, title right
+  var finEl = document.getElementById('financialDonutChart');
+  if (finEl && typeof Chart !== 'undefined') {
+    var finData = [{% for r in financial_ring %}{{ r.pct }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var finLabels = [{% for r in financial_ring %}"{{ r.name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var finColors = ['#0a3d3d', '#0f5a5a', '#0d9488', '#14b8a6', '#2dd4bf', '#5eead4'];
+    new Chart(finEl, {
+      type: 'doughnut',
+      data: {
+        labels: finLabels,
+        datasets: [{
+          data: finData,
+          backgroundColor: finColors,
+          borderWidth: 2,
+          borderColor: 'rgba(0,0,0,0.15)',
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: function(ctx) { return ctx.label + ': ' + ctx.raw + '%'; } } }
+        }
+      },
+      plugins: [{
+        id: 'financialPctLabels',
+        afterDatasetsDraw: function(chart) {
+          var ctx = chart.ctx;
+          var meta = chart.getDatasetMeta(0);
+          meta.data.forEach(function(arc, i) {
+            var mid = (arc.startAngle + arc.endAngle) / 2;
+            var x = arc.x + Math.cos(mid) * (arc.outerRadius + arc.innerRadius) / 2;
+            var y = arc.y + Math.sin(mid) * (arc.outerRadius + arc.innerRadius) / 2;
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 15px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText(chart.data.datasets[0].data[i] + '%', x, y);
+          });
+        }
+      }]
+    });
+  }
+
+  // Chart 4: Throughput donut - dark teal card, 8 segments with white gaps, center in HTML
+  var thruEl = document.getElementById('throughputDonutChart');
+  if (thruEl && typeof Chart !== 'undefined') {
+    var thruValues = [{% for s in throughput_list %}{{ s.value }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var thruLabels = [{% for s in throughput_list %}"{{ s.name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var thruSegColor = '#20c997';
+    new Chart(thruEl, {
+      type: 'doughnut',
+      data: {
+        labels: thruLabels,
+        datasets: [{
+          data: thruValues,
+          backgroundColor: [thruSegColor, thruSegColor, thruSegColor, thruSegColor, thruSegColor, thruSegColor, thruSegColor, thruSegColor],
+          borderWidth: 3,
+          borderColor: '#fff',
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

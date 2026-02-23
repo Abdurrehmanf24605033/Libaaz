@@ -114,7 +114,7 @@ def add_cart(request, product_id):
             cart_item.save()
         if _is_ajax(request):
             return JsonResponse(
-                {"ok": True, "message": "Added to cart.", "cart_count": _cart_count_for_request(request)},
+                {"ok": True, "message": "Added to cart.", "product_name": product.product_name, "cart_count": _cart_count_for_request(request)},
                 status=200,
             )
         return redirect('cart')
@@ -193,7 +193,7 @@ def add_cart(request, product_id):
             cart_item.save()
         if _is_ajax(request):
             return JsonResponse(
-                {"ok": True, "message": "Added to cart.", "cart_count": _cart_count_for_request(request)},
+                {"ok": True, "message": "Added to cart.", "product_name": product.product_name, "cart_count": _cart_count_for_request(request)},
                 status=200,
             )
         return redirect('cart')
@@ -372,26 +372,26 @@ def checkout(request, total=0, quantity=0, cart_items=None):
 
     total, quantity, tax, grand_total, discount, applied_coupon, cart_items = _get_cart_totals(request)
     userprofile = None
-    try:
-        userprofile = UserProfile.objects.get(user=request.user)
-    except UserProfile.DoesNotExist:
-        pass
     initial = {}
-    if request.user:
+    if request.user.is_authenticated:
+        try:
+            userprofile = UserProfile.objects.get(user=request.user)
+        except UserProfile.DoesNotExist:
+            pass
         initial = {
             'first_name': request.user.first_name or '',
             'last_name': request.user.last_name or '',
             'email': request.user.email or '',
-            'phone': request.user.phone_number or '',
+            'phone': getattr(request.user, 'phone_number', '') or '',
         }
-    if userprofile:
-        initial.update({
-            'address_line_1': userprofile.address_line_1 or '',
-            'address_line_2': userprofile.address_line_2 or '',
-            'city': userprofile.city or '',
-            'state': userprofile.state or '',
-            'country': userprofile.country or '',
-        })
+        if userprofile:
+            initial.update({
+                'address_line_1': userprofile.address_line_1 or '',
+                'address_line_2': userprofile.address_line_2 or '',
+                'city': userprofile.city or '',
+                'state': userprofile.state or '',
+                'country': userprofile.country or '',
+            })
     form = OrderForm(initial=initial)
     try:
         from django.conf import settings

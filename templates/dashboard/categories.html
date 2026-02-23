@@ -49,7 +49,7 @@
         <tbody>
           {% for category in categories %}
           <tr>
-            <td>{% if category.cat_image %}<img src="{{ category.cat_image.url }}" alt="{{ category.category_name }}" class="rounded" width="48" height="48" style="object-fit: cover;" />{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+            <td>{% if category.cat_image %}<img src="{{ category.cat_image.url }}" alt="{{ category.category_name }}" class="rounded" width="48" height="48" style="object-fit: cover;" loading="lazy" />{% else %}<span class="text-muted small">—</span>{% endif %}</td>
             <td><strong>{{ category.category_name }}</strong></td>
             <td>{{ category.slug }}</td>
             <td>{{ category.description|default:"-" }}</td>
@@ -66,6 +66,7 @@
         </tbody>
       </table>
     </div>
+    {% include "dashboard/includes/paginator_admin.html" with page_obj=page_obj pagination_query_string=pagination_query_string per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
   </div>
 {% endblock %}
 

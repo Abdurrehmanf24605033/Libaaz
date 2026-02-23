@@ -94,5 +94,6 @@
       </tbody>
     </table>
   </div>
+  {% include "dashboard/includes/paginator_admin.html" with page_obj=page_obj pagination_query_string=pagination_query_string per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
 </div>
 {% endblock %}

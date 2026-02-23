@@ -18,11 +18,11 @@ class Payment(models.Model):
 
 class Order(models.Model):
     STATUS = (
-        ('New', 'New'),
-        ('Accepted', 'Accepted'),
-        ('Completed', 'Completed'),
-        ('Delivered', 'Delivered'),
-        ('Cancelled', 'Cancelled'),
+        ('New', 'Order Placed'),
+        ('Accepted', 'Order Received'),
+        ('Completed', 'Order Confirmed'),
+        ('Delivered', 'Order Delivered'),
+        ('Cancelled', 'Order Cancelled'),
     )
 
     user = models.ForeignKey(Account, on_delete=models.SET_NULL, null=True)
@@ -50,6 +50,7 @@ class Order(models.Model):
     # Optional: from Google Maps picker
     address_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     address_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    tracking_number = models.CharField(max_length=100, blank=True, help_text="Courier tracking number")
     assigned_delivery_boy = models.ForeignKey(
         "dashboard.DeliveryBoy",
         on_delete=models.SET_NULL,
@@ -58,6 +59,12 @@ class Order(models.Model):
         related_name="assigned_orders",
     )
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["is_ordered", "created_at"]),
+            models.Index(fields=["is_ordered", "status"]),
+            models.Index(fields=["created_at"]),
+        ]
 
     def full_name(self):
         return f'{self.first_name} {self.last_name}'
@@ -78,8 +85,18 @@ class OrderProduct(models.Model):
     quantity = models.IntegerField()
     product_price = models.FloatField()
     ordered = models.BooleanField(default=False)
+    inventory_reserved = models.BooleanField(
+        default=False,
+        help_text="True when stock was decreased for this order; set False when order cancelled.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["order"]),
+            models.Index(fields=["product"]),
+        ]
 
     def __str__(self):
         return self.product.product_name

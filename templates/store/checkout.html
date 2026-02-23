@@ -63,7 +63,7 @@
           <tbody>
             {% for item in cart_items %}
             <tr>
-              <td><img src="{{ item.product.images.url }}" class="order__img" alt="" /></td>
+              <td><img src="{{ item.product.images.url }}" class="order__img" alt="" width="48" height="48" loading="lazy" /></td>
               <td>
                 <h3 class="table__title">{{ item.product.product_name }}</h3>
                 <p class="table__quantity">x {{ item.quantity }}</p>
@@ -105,38 +105,58 @@
   </section>
 </main>
 
-<!-- Address selection modal (centered, attractive, manual entry supported) -->
+<!-- ── Leaflet CSS (no API key needed) ── -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<!-- Address selection modal — Leaflet / OpenStreetMap -->
 <div id="address-modal" class="address-modal">
   <div class="address-modal__backdrop"></div>
   <div class="address-modal__box">
     <div class="address-modal__header">
-      <h3 class="address-modal__title">Search and select your location</h3>
+      <h3 class="address-modal__title">📍 Select your delivery location</h3>
       <button type="button" id="address-modal-close" class="address-modal__close" aria-label="Close">&times;</button>
     </div>
     <div class="address-modal__body">
-      <p class="address-modal__intro">Search above or click on the map to set your address. If the map or search is not working, type your full address below and click Select to save it.</p>
+      <p class="address-modal__intro">Search for your address or click anywhere on the map to drop a pin. Drag the pin to fine-tune. Then click <strong>Confirm Location</strong>.</p>
+
+      <!-- Search row -->
       <div class="address-modal__search-row">
         <label class="address-modal__label">Search address</label>
-        <input type="text" id="address-modal-search" class="address-modal__input" placeholder="e.g. street, area, city" autocomplete="off" />
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="lf-search" class="address-modal__input" placeholder="e.g. Gulberg, Lahore" autocomplete="off" style="flex:1;" />
+          <button type="button" id="lf-search-btn" class="address-modal__search-btn">Search</button>
+        </div>
+        <ul id="lf-suggestions" class="lf-suggestions"></ul>
       </div>
-      <div id="address-modal-map" class="address-modal__map"></div>
-      <div id="address-modal-map-unavailable" class="address-modal__map-unavailable hidden">
-        <span class="address-modal__map-unavailable-icon">📍</span>
-        <p>Map unavailable. Please enter your full address manually below.</p>
+
+      <!-- Leaflet map -->
+      <div id="lf-map" class="address-modal__map"></div>
+
+      <!-- Selected address preview -->
+      <div id="lf-preview" class="lf-preview" style="display:none;">
+        <span class="lf-preview__pin">📍</span>
+        <span id="lf-preview-text" class="lf-preview__text"></span>
       </div>
+
+      <!-- Manual fallback -->
       <div class="address-modal__manual-row">
-        <label class="address-modal__label">Or type your full address manually</label>
-        <textarea id="address-modal-manual" class="address-modal__textarea" rows="3" placeholder="Street, area, city (e.g. 123 Main St, Gulberg, Lahore)"></textarea>
-        <p class="address-modal__hint">Use this when search or map is not working. Your address is stored when you click Select.</p>
+        <label class="address-modal__label">Or type your address manually</label>
+        <textarea id="address-modal-manual" class="address-modal__textarea" rows="2" placeholder="Street, area, city (e.g. 123 Main St, Gulberg, Lahore)"></textarea>
+        <p class="address-modal__hint">Use this if the map is not working. Your address is saved when you click Confirm.</p>
       </div>
     </div>
     <div class="address-modal__footer">
-      <button type="button" id="address-modal-select" class="address-modal__select-btn">Select</button>
+      <button type="button" id="lf-use-location-btn" class="address-modal__locate-btn" title="Use my current GPS location">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/></svg>
+        My Location
+      </button>
+      <button type="button" id="address-modal-select" class="address-modal__select-btn">Confirm Location</button>
     </div>
   </div>
 </div>
 
 <style>
+/* ── Form fields ── */
 .checkout-form-vertical .form-block { margin-bottom: 1.25rem; }
 .checkout-form-vertical .form-block__label { display: block; font-weight: 600; margin-bottom: 0.35rem; color: #333; }
 .checkout-form-vertical .form-block__input { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
@@ -144,320 +164,279 @@
 .checkout-form-vertical .form-block__error { color: #dc2626; font-size: 0.875rem; margin-top: 0.25rem; }
 .address-trigger:hover { border-color: #01796F; }
 
-/* Address modal – attractive, well-positioned */
-.address-modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  box-sizing: border-box;
-}
+/* ── Modal shell ── */
+.address-modal { display: none; position: fixed; inset: 0; z-index: 10001; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; }
 .address-modal.show { display: flex !important; }
-.address-modal__backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(1,121,111,0.08);
-  backdrop-filter: blur(8px);
-}
-.address-modal__box {
-  position: relative;
-  background: #fff;
-  border-radius: 20px;
-  max-width: 560px;
-  width: 100%;
-  max-height: 90vh;
-  overflow: hidden;
-  box-shadow: 0 32px 64px -12px rgba(1,121,111,0.15), 0 0 0 1px rgba(1,121,111,0.08);
-}
-.address-modal__header {
-  padding: 1.35rem 1.5rem;
-  border-bottom: 1px solid #e8f5f3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: linear-gradient(180deg, #f0fdfa 0%, #fff 100%);
-}
-.address-modal__title {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #0f766e;
-}
-.address-modal__close {
-  background: #e8f5f3;
-  border: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-  color: #0f766e;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s, color 0.2s;
-}
+.address-modal__backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px); }
+.address-modal__box { position: relative; background: #fff; border-radius: 20px; max-width: 600px; width: 100%; max-height: 92vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 32px 64px rgba(0,0,0,0.18); }
+.address-modal__header { padding: 1.1rem 1.4rem; border-bottom: 1px solid #e8f5f3; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(180deg,#f0fdfa,#fff); flex-shrink: 0; }
+.address-modal__title { margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f766e; }
+.address-modal__close { background: #e8f5f3; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 1.3rem; cursor: pointer; color: #0f766e; display: flex; align-items: center; justify-content: center; transition: background .2s; }
 .address-modal__close:hover { background: #01796F; color: #fff; }
-.address-modal__body {
-  padding: 1.35rem 1.5rem;
-  overflow-y: auto;
-}
-.address-modal__intro {
-  margin: 0 0 1.1rem;
-  font-size: 0.9rem;
-  color: #475569;
-  line-height: 1.5;
-}
-.address-modal__search-row {
-  margin-bottom: 1rem;
-}
-.address-modal__manual-row {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
-  margin-left: -1.5rem;
-  margin-right: -1.5rem;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-  padding-bottom: 0.5rem;
-  border-radius: 0 0 20px 20px;
-}
-.address-modal__label {
-  display: block;
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: #334155;
-  margin-bottom: 0.5rem;
-}
-.address-modal__input {
-  width: 100%;
-  padding: 0.7rem 1rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  font-size: 1rem;
-  box-sizing: border-box;
-}
-.address-modal__input:focus {
-  outline: none;
-  border-color: #01796F;
-  box-shadow: 0 0 0 3px rgba(1,121,111,0.15);
-}
-.address-modal__textarea {
-  width: 100%;
-  padding: 0.7rem 1rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  font-size: 1rem;
-  font-family: inherit;
-  resize: vertical;
-  min-height: 80px;
-  box-sizing: border-box;
-}
-.address-modal__textarea:focus {
-  outline: none;
-  border-color: #01796F;
-  box-shadow: 0 0 0 3px rgba(1,121,111,0.15);
-}
-.address-modal__map {
-  height: 240px;
-  width: 100%;
-  border-radius: 14px;
-  background: #f1f5f9;
-}
-.address-modal__map.hidden { display: none !important; }
-.address-modal__map-unavailable {
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: #fef3c7;
-  border-radius: 14px;
-  padding: 1rem;
-  font-size: 0.9rem;
-  color: #92400e;
-}
-.address-modal__map-unavailable.hidden { display: none !important; }
-.address-modal__map-unavailable-icon { font-size: 1.5rem; }
-.address-modal__hint {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  color: #64748b;
-}
-.address-modal__footer {
-  padding: 1.1rem 1.5rem 1.35rem;
-  border-top: 1px solid #e5e7eb;
-  background: #fff;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.address-modal__select-btn {
-  min-width: 140px;
-  max-width: 50%;
-  padding: 0.85rem 2rem;
-  background: #01796F;
-  color: #fff;
-  border: none;
-  border-radius: 9999px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-  box-shadow: 0 4px 14px rgba(1,121,111,0.35);
-}
+.address-modal__body { padding: 1.1rem 1.4rem; overflow-y: auto; flex: 1; }
+.address-modal__intro { margin: 0 0 0.9rem; font-size: 0.875rem; color: #475569; line-height: 1.5; }
+.address-modal__search-row { margin-bottom: 0.85rem; position: relative; }
+.address-modal__label { display: block; font-weight: 600; font-size: 0.875rem; color: #334155; margin-bottom: 0.45rem; }
+.address-modal__input { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.95rem; box-sizing: border-box; }
+.address-modal__input:focus { outline: none; border-color: #01796F; box-shadow: 0 0 0 3px rgba(1,121,111,0.15); }
+.address-modal__search-btn { padding: 0 1.1rem; background: #01796F; color: #fff; border: none; border-radius: 10px; font-weight: 600; font-size: 0.875rem; cursor: pointer; white-space: nowrap; transition: background .2s; height: 42px; }
+.address-modal__search-btn:hover { background: #01655c; }
+
+/* ── Suggestions dropdown ── */
+.lf-suggestions { list-style: none; margin: 4px 0 0; padding: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; max-height: 180px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.1); position: absolute; width: 100%; z-index: 9999; display: none; }
+.lf-suggestions.open { display: block; }
+.lf-suggestions li { padding: 0.6rem 0.9rem; font-size: 0.875rem; cursor: pointer; border-bottom: 1px solid #f1f5f9; transition: background .15s; }
+.lf-suggestions li:last-child { border-bottom: none; }
+.lf-suggestions li:hover { background: #f0fdfa; color: #0f766e; }
+
+/* ── Leaflet map ── */
+.address-modal__map { height: 280px; width: 100%; border-radius: 14px; overflow: hidden; margin-bottom: 0.75rem; }
+
+/* ── Selected address preview ── */
+.lf-preview { display: flex; align-items: flex-start; gap: 8px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 0.65rem 0.9rem; margin-bottom: 0.75rem; font-size: 0.875rem; color: #0f766e; }
+.lf-preview__pin { font-size: 1rem; flex-shrink: 0; }
+.lf-preview__text { line-height: 1.5; }
+
+/* ── Manual fallback ── */
+.address-modal__manual-row { border-top: 1px solid #e2e8f0; padding-top: 0.9rem; margin-top: 0.25rem; }
+.address-modal__textarea { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem; font-family: inherit; resize: vertical; min-height: 68px; box-sizing: border-box; }
+.address-modal__textarea:focus { outline: none; border-color: #01796F; box-shadow: 0 0 0 3px rgba(1,121,111,0.15); }
+.address-modal__hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: #64748b; }
+
+/* ── Footer ── */
+.address-modal__footer { padding: 0.9rem 1.4rem; border-top: 1px solid #e5e7eb; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0; }
+.address-modal__locate-btn { display: flex; align-items: center; gap: 6px; padding: 0.65rem 1.1rem; background: #f0fdfa; color: #0f766e; border: 1.5px solid #99f6e4; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+.address-modal__locate-btn:hover { background: #ccfbf1; }
+.address-modal__select-btn { padding: 0.75rem 2rem; background: #01796F; color: #fff; border: none; border-radius: 9999px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; box-shadow: 0 4px 14px rgba(1,121,111,0.35); }
 .address-modal__select-btn:hover { background: #01655c; }
 .address-modal__select-btn:active { transform: scale(0.98); }
 </style>
 
 <script src="{% static 'js/main.js' %}"></script>
+<!-- Leaflet JS — free, no API key -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-(function() {
-  var apiKey = '{{ GOOGLE_MAPS_API_KEY|default:""|escapejs }}';
-  var modal = document.getElementById('address-modal');
+(function () {
+  /* ── DOM refs ── */
+  var modal       = document.getElementById('address-modal');
+  var backdrop    = document.querySelector('.address-modal__backdrop');
+  var closeBtn    = document.getElementById('address-modal-close');
+  var selectBtn   = document.getElementById('address-modal-select');
+  var locateBtn   = document.getElementById('lf-use-location-btn');
+  var searchInput = document.getElementById('lf-search');
+  var searchBtn   = document.getElementById('lf-search-btn');
+  var suggList    = document.getElementById('lf-suggestions');
+  var preview     = document.getElementById('lf-preview');
+  var previewText = document.getElementById('lf-preview-text');
+  var manualTA    = document.getElementById('address-modal-manual');
+
+  /* ── Checkout hidden fields ── */
   var addressDisplay = document.getElementById('address-display');
-  var addressLine1 = document.getElementById('id_address_line_1');
-  var cityInput = document.getElementById('id_city');
-  var stateInput = document.getElementById('id_state');
-  var countryInput = document.getElementById('id_country');
-  var latInput = document.getElementById('id_address_lat');
-  var lngInput = document.getElementById('id_address_lng');
-  var mapEl = document.getElementById('address-modal-map');
-  var searchInput = document.getElementById('address-modal-search');
-  var selectBtn = document.getElementById('address-modal-select');
-  var closeBtn = document.getElementById('address-modal-close');
-  var form = document.getElementById('checkout-form');
-  var defaultLat = 31.5204, defaultLng = 74.3587;
+  var addressLine1   = document.getElementById('id_address_line_1');
+  var latInput       = document.getElementById('id_address_lat');
+  var lngInput       = document.getElementById('id_address_lng');
+  var cityInput      = document.getElementById('id_city');
+  var stateInput     = document.getElementById('id_state');
+  var countryInput   = document.getElementById('id_country');
+  var form           = document.getElementById('checkout-form');
+
+  /* ── State ── */
   var map = null, marker = null;
-  var pendingAddress = '';
-  var pendingLat = null, pendingLng = null;
+  var pending = { address: '', lat: null, lng: null, city: '', state: '', country: '' };
+  var searchTimer = null;
 
-  function fillPending(formatted, lat, lng, components) {
-    pendingAddress = formatted || '';
-    pendingLat = lat;
-    pendingLng = lng;
-    var city = '', state = '', country = '';
-    if (components && components.length) {
-      components.forEach(function(c) {
-        if (c.types.indexOf('locality') !== -1) city = c.long_name;
-        if (c.types.indexOf('administrative_area_level_1') !== -1) state = c.long_name;
-        if (c.types.indexOf('country') !== -1) country = c.long_name;
-      });
-    }
-    if (cityInput) cityInput.value = city;
-    if (stateInput) stateInput.value = state;
-    if (countryInput) countryInput.value = country;
+  /* ── Restore existing value ── */
+  if (addressLine1 && addressLine1.value && addressDisplay) {
+    addressDisplay.value = addressLine1.value;
   }
 
-  function tryInitMap() {
-    if (!mapEl || !apiKey) return;
-    if (typeof google === 'undefined' || !google.maps) return;
-    if (map) {
-      try { map.resize(); } catch (e) {}
-      return;
-    }
-    var center = { lat: defaultLat, lng: defaultLng };
-    if (latInput && lngInput && latInput.value && lngInput.value) {
-      center = { lat: parseFloat(latInput.value), lng: parseFloat(lngInput.value) };
-    }
-    map = new google.maps.Map(mapEl, { zoom: 14, center: center, mapTypeControl: true, fullscreenControl: true });
-    marker = new google.maps.Marker({ map: map, position: center, draggable: true });
-    marker.addListener('dragend', function() {
-      var p = marker.getPosition();
-      new google.maps.Geocoder().geocode({ location: p }, function(results, status) {
-        if (status === 'OK' && results[0]) fillPending(results[0].formatted_address, p.lat(), p.lng(), results[0].address_components);
+  /* ──────────────────────────────────────
+     Nominatim reverse geocode (lat/lng → address)
+  ────────────────────────────────────── */
+  function reverseGeocode(lat, lng) {
+    fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&addressdetails=1')
+      .then(function(r){ return r.json(); })
+      .then(function(data) {
+        var addr = data.address || {};
+        pending.address = data.display_name || '';
+        pending.lat = lat;
+        pending.lng = lng;
+        pending.city    = addr.city || addr.town || addr.village || addr.county || '';
+        pending.state   = addr.state || addr.region || '';
+        pending.country = addr.country || '';
+        /* fill both the search bar AND the manual textarea */
+        if (searchInput) searchInput.value = pending.address;
+        if (manualTA) manualTA.value = pending.address;
+        hideSugg();
+        showPreview(pending.address);
+      })
+      .catch(function(){
+        var fallback = 'Location selected (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')';
+        if (searchInput) searchInput.value = fallback;
+        if (manualTA) manualTA.value = fallback;
+        showPreview(fallback);
       });
-    });
-    map.addListener('click', function(e) {
-      var lat = e.latLng.lat(), lng = e.latLng.lng();
-      marker.setPosition(e.latLng);
-      new google.maps.Geocoder().geocode({ location: e.latLng }, function(results, status) {
-        if (status === 'OK' && results[0]) fillPending(results[0].formatted_address, lat, lng, results[0].address_components);
-      });
-    });
-    if (searchInput) initAutocomplete();
   }
 
-  var mapUnavailableEl = document.getElementById('address-modal-map-unavailable');
+  /* ──────────────────────────────────────
+     Nominatim forward search (text → suggestions)
+  ────────────────────────────────────── */
+  function doSearch(q) {
+    if (!q || q.length < 3) { hideSugg(); return; }
+    fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=6&addressdetails=1')
+      .then(function(r){ return r.json(); })
+      .then(function(results) {
+        suggList.innerHTML = '';
+        if (!results.length) { hideSugg(); return; }
+        results.forEach(function(r) {
+          var li = document.createElement('li');
+          li.textContent = r.display_name;
+          li.addEventListener('click', function() {
+            var lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+            var addr = r.address || {};
+            pending.address = r.display_name;
+            pending.lat = lat; pending.lng = lng;
+            pending.city    = addr.city || addr.town || addr.village || addr.county || '';
+            pending.state   = addr.state || addr.region || '';
+            pending.country = addr.country || '';
+            /* fill both the search bar AND the manual textarea */
+            if (searchInput) searchInput.value = r.display_name;
+            if (manualTA) manualTA.value = r.display_name;
+            showPreview(pending.address);
+            hideSugg();
+            if (map) { map.setView([lat, lng], 16); }
+            if (marker) { marker.setLatLng([lat, lng]); } else { marker = L.marker([lat, lng], {draggable:true}).addTo(map); bindMarker(); }
+          });
+          suggList.appendChild(li);
+        });
+        suggList.classList.add('open');
+      })
+      .catch(hideSugg);
+  }
 
+  function hideSugg() { suggList.innerHTML=''; suggList.classList.remove('open'); }
+  function showPreview(txt) {
+    if (!txt) { preview.style.display='none'; return; }
+    previewText.textContent = txt;
+    preview.style.display = 'flex';
+  }
+
+  /* ──────────────────────────────────────
+     Init Leaflet map (lazy — only when modal opens)
+  ────────────────────────────────────── */
+  function initMap() {
+    if (map) { setTimeout(function(){ map.invalidateSize(); }, 320); return; }
+    var startLat = (latInput && latInput.value) ? parseFloat(latInput.value) : 31.5204;
+    var startLng = (lngInput && lngInput.value) ? parseFloat(lngInput.value) : 74.3587;
+    map = L.map('lf-map').setView([startLat, startLng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+    /* If we already have a saved lat/lng, show marker */
+    if (latInput && latInput.value && lngInput && lngInput.value) {
+      marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+      bindMarker();
+    }
+
+    map.on('click', function(e) {
+      var lat = e.latlng.lat, lng = e.latlng.lng;
+      if (marker) { marker.setLatLng(e.latlng); } else { marker = L.marker(e.latlng, {draggable:true}).addTo(map); bindMarker(); }
+      reverseGeocode(lat, lng);
+    });
+
+    setTimeout(function(){ map.invalidateSize(); }, 320);
+  }
+
+  function bindMarker() {
+    marker.on('dragend', function() {
+      var p = marker.getLatLng();
+      reverseGeocode(p.lat, p.lng);
+    });
+  }
+
+  /* ──────────────────────────────────────
+     GPS geolocation
+  ────────────────────────────────────── */
+  if (locateBtn) {
+    locateBtn.addEventListener('click', function() {
+      if (!navigator.geolocation) { alert('Geolocation is not supported by your browser.'); return; }
+      locateBtn.textContent = 'Locating…';
+      navigator.geolocation.getCurrentPosition(function(pos) {
+        locateBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/></svg> My Location';
+        var lat = pos.coords.latitude, lng = pos.coords.longitude;
+        if (map) { map.setView([lat, lng], 16); }
+        if (marker) { marker.setLatLng([lat, lng]); } else { marker = L.marker([lat, lng], {draggable:true}).addTo(map); bindMarker(); }
+        reverseGeocode(lat, lng);
+      }, function() {
+        locateBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/></svg> My Location';
+        alert('Could not get your location. Please click the map or search instead.');
+      });
+    });
+  }
+
+  /* ──────────────────────────────────────
+     Search
+  ────────────────────────────────────── */
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function(){ doSearch(searchInput.value.trim()); }, 400);
+    });
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); doSearch(searchInput.value.trim()); }
+    });
+  }
+  if (searchBtn) { searchBtn.addEventListener('click', function(){ doSearch(searchInput.value.trim()); }); }
+
+  /* ──────────────────────────────────────
+     Open / close modal
+  ────────────────────────────────────── */
   function openModal() {
-    if (modal) modal.classList.add('show');
-    var manual = document.getElementById('address-modal-manual');
-    if (manual && addressLine1 && addressLine1.value) manual.value = addressLine1.value;
-    if (apiKey && mapEl) {
-      mapEl.classList.remove('hidden');
-      if (mapUnavailableEl) mapUnavailableEl.classList.add('hidden');
-      if (typeof google !== 'undefined' && google.maps) {
-        setTimeout(function() { tryInitMap(); }, 400);
-      } else if (!window.__addressMapLoaded) {
-        window.__addressMapLoaded = true;
-        window.__addressMapReady = function() {
-          setTimeout(function() { tryInitMap(); }, 400);
-        };
-        var s = document.createElement('script');
-        s.src = 'https://maps.googleapis.com/maps/api/js?key=' + apiKey + '&callback=__addressMapReady&libraries=places';
-        s.async = true;
-        s.defer = true;
-        document.head.appendChild(s);
-      } else {
-        setTimeout(function() { tryInitMap(); }, 400);
-      }
-    } else {
-      if (mapEl) mapEl.classList.add('hidden');
-      if (mapUnavailableEl) mapUnavailableEl.classList.remove('hidden');
-    }
+    modal.classList.add('show');
+    if (manualTA && addressLine1 && addressLine1.value) manualTA.value = addressLine1.value;
+    setTimeout(initMap, 200);
   }
+  function closeModal() { modal.classList.remove('show'); hideSugg(); }
 
-  function closeModal() {
-    if (modal) modal.classList.remove('show');
-  }
+  document.querySelectorAll('.address-trigger').forEach(function(el) {
+    el.addEventListener('click', openModal);
+  });
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (backdrop) backdrop.addEventListener('click', closeModal);
 
-  function initAutocomplete() {
-    if (typeof google === 'undefined' || !google.maps.places || !searchInput) return;
-    var autocomplete = new google.maps.places.Autocomplete(searchInput, { types: ['address'], fields: ['address_components', 'formatted_address', 'geometry'] });
-    autocomplete.addListener('place_changed', function() {
-      var place = autocomplete.getPlace();
-      if (!place.geometry) return;
-      var loc = place.geometry.location;
-      fillPending(place.formatted_address, loc.lat(), loc.lng(), place.address_components);
-      if (map && marker) { map.setCenter(loc); marker.setPosition(loc); }
-      searchInput.value = '';
+  /* ──────────────────────────────────────
+     Confirm / Select button
+  ────────────────────────────────────── */
+  if (selectBtn) {
+    selectBtn.addEventListener('click', function() {
+      var manualVal = (manualTA && manualTA.value) ? manualTA.value.trim() : '';
+      var chosen = pending.address || manualVal || (addressLine1 ? addressLine1.value : '') || '';
+      if (!chosen) { alert('Please click the map or search for a location first.'); return; }
+
+      if (addressDisplay) addressDisplay.value = chosen;
+      if (addressLine1)   addressLine1.value   = chosen;
+      if (latInput  && pending.lat != null) latInput.value  = Number(pending.lat).toFixed(6);
+      if (lngInput  && pending.lng != null) lngInput.value  = Number(pending.lng).toFixed(6);
+      if (cityInput)    cityInput.value    = pending.city    || '';
+      if (stateInput)   stateInput.value   = pending.state   || '';
+      if (countryInput) countryInput.value = pending.country || '';
+
+      closeModal();
     });
   }
 
-  if (document.querySelector('.address-trigger')) {
-    document.querySelector('.address-trigger').addEventListener('click', function() { openModal(); });
+  /* ──────────────────────────────────────
+     Form submit guard
+  ────────────────────────────────────── */
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      var addr = (addressLine1 && addressLine1.value) ? addressLine1.value.trim() : '';
+      if (!addr) {
+        e.preventDefault();
+        alert('Please select your delivery address by clicking the Address field.');
+        if (addressDisplay) addressDisplay.focus();
+      }
+    });
   }
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  var backdrop = document.querySelector('.address-modal__backdrop');
-  if (backdrop) backdrop.addEventListener('click', closeModal);
-  if (selectBtn) selectBtn.addEventListener('click', function() {
-    var manual = document.getElementById('address-modal-manual');
-    var manualVal = (manual && manual.value) ? manual.value.trim() : '';
-    var chosen = pendingAddress || manualVal || (addressLine1 ? addressLine1.value : '') || '';
-    if (addressDisplay) addressDisplay.value = chosen;
-    if (addressLine1) addressLine1.value = chosen;
-    if (latInput && pendingLat != null) latInput.value = Number(pendingLat).toFixed(6);
-    if (lngInput && pendingLng != null) lngInput.value = Number(pendingLng).toFixed(6);
-    closeModal();
-  });
-  if (addressLine1 && addressLine1.value && addressDisplay) addressDisplay.value = addressLine1.value;
-
-  if (form) form.addEventListener('submit', function(e) {
-    var addr = (addressLine1 && addressLine1.value) ? addressLine1.value.trim() : '';
-    if (!addr) {
-      e.preventDefault();
-      alert('Please select your delivery address by clicking the Address field and choosing a location.');
-      if (addressDisplay) addressDisplay.focus();
-      return false;
-    }
-  });
 })();
 </script>
 {% endblock %}

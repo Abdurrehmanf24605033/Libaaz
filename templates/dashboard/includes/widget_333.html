@@ -1,0 +1,20 @@
+{% load static %}
+<!-- 333: Account balance - candlestick (from 333<!DOCTYPE html>.html), no picture divs -->
+<div class="card border-0 h-100 dw-333-card">
+  <div class="dw-header">
+    <div class="dw-title">Account balance</div>
+    <div class="dw-top-controls">
+      <span>7 Days</span>
+    </div>
+  </div>
+  <div class="dw-filters">
+    <button type="button" class="dw-filter-btn">1s</button>
+    <button type="button" class="dw-filter-btn">15m</button>
+    <button type="button" class="dw-filter-btn">1h</button>
+    <button type="button" class="dw-filter-btn">4h</button>
+    <button type="button" class="dw-filter-btn active">1d</button>
+    <button type="button" class="dw-filter-btn">1w</button>
+  </div>
+  <div id="dw333Chart" class="w-100" style="min-height: 220px;"></div>
+  <div class="dw-price-bubble">Rs {{ account_balance_bubble|floatformat:0|default:"0" }}</div>
+</div>

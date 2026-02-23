@@ -1,0 +1,9 @@
+{% autoescape off %}
+Low Stock Alert
+
+Product: {{ product.product_name }}
+Current stock: {{ stock }}
+Threshold: {{ product.low_stock_threshold }}
+
+Please restock soon.
+{% endautoescape %}

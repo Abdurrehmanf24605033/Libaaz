@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Product, Variation, ReviewRating, ProductGallery, Wishlist, Compare, Deal
+from .models import Product, Variation, ReviewRating, ProductGallery, Wishlist, Compare, Deal, HeroSliderProduct
 import admin_thumbnails
 
 
@@ -98,6 +98,16 @@ class CompareAdmin(admin.ModelAdmin):
         if obj.product and obj.product.category:
             return obj.product.category.segment or "All"
         return "—"
+
+
+@admin.register(HeroSliderProduct)
+class HeroSliderProductAdmin(admin.ModelAdmin):
+    list_display = ("product", "sort_order", "discount_percent", "is_active", "created_at")
+    list_filter = ("is_active",)
+    list_editable = ("sort_order", "discount_percent", "is_active")
+    search_fields = ("product__product_name",)
+    raw_id_fields = ("product",)
+    ordering = ("sort_order", "id")
 
 
 @admin.register(Deal)

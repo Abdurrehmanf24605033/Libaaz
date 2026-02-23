@@ -5,34 +5,20 @@
 
     <!--=============== MAIN ===============-->
     <main class="main">
-      <!--=============== HOME ===============-->
-      <section class="home section--lg">
-        <div class="home__container container grid">
-          <div class="home__content">
-            <span class="home__subtitle">Hot Promotions</span>
-            <h1 class="home__title">
-              Fashion Trending <span>Great Collection</span>
-            </h1>
-            <p class="home__description">
-              Save more with coupons & up to 20% off
-            </p>
-            <a href="{% url 'store' %}" class="btn">Shop Now</a>
-          </div>
-          <img src="{% static '/img/home-img.png' %}"  class="home__img" alt="hats" />
-        </div>
-      </section>
+      <!-- Hero Slider (replaces Hot Promotions) -->
+      {% include "includes/hero_slider.html" %}
 
       <!--=============== CATEGORIES ===============-->
       <section class="categories container section">
         <div class="categories__header">
           <h3 class="section__title"><span>Popular</span> Categories</h3>
           <div class="categories__nav">
-            <div class="swiper-button-prev categories__arrow" aria-label="Previous">
-              <i class="fi fi-rs-angle-left"></i>
-            </div>
-            <div class="swiper-button-next categories__arrow" aria-label="Next">
-              <i class="fi fi-rs-angle-right"></i>
-            </div>
+            <button class="nav-arr swiper-button-prev categories__arrow" aria-label="Previous">
+              <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
+            </button>
+            <button class="nav-arr swiper-button-next categories__arrow" aria-label="Next">
+              <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+            </button>
           </div>
         </div>
         <div class="categories__container swiper">
@@ -62,8 +48,8 @@
               <div class="product__item">
                 <div class="product__banner">
                   <a href="{{ product.get_url }}" class="product__images">
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" />
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"/>
+                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
+                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
                   </a>
                   <div class="product__actions">
                     <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
@@ -133,8 +119,8 @@
               <div class="product__item">
                 <div class="product__banner">
                   <a href="{{ product.get_url }}" class="product__images">
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" />
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"/>
+                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
+                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
                   </a>
                   <div class="product__actions">
                     <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
@@ -204,8 +190,8 @@
               <div class="product__item">
                 <div class="product__banner">
                   <a href="{{ product.get_url }}" class="product__images">
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" />
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"/>
+                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
+                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
                   </a>
                   <div class="product__actions">
                     <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
@@ -315,10 +301,10 @@
           <h3 class="section__title"><span>New</span> Arrivals</h3>
           <div class="new__nav">
             <div class="swiper-button-prev new__arrow" aria-label="Previous">
-              <i class="fi fi-rs-angle-left"></i>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,18 9,12 15,6"/></svg>
             </div>
             <div class="swiper-button-next new__arrow" aria-label="Next">
-              <i class="fi fi-rs-angle-right"></i>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9,18 15,12 9,6"/></svg>
             </div>
           </div>
         </div>
@@ -328,8 +314,8 @@
             <div class="product__item swiper-slide">
               <div class="product__banner">
                 <a href="{{ product.get_url }}" class="product__images">
-                  <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" />
-                  <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" />
+                  <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
+                  <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
                 </a>
                 <div class="product__actions">
                   <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
@@ -371,248 +357,217 @@
       <!--=============== SHOWCASE ===============-->
       <section class="showcase section">
         <div class="showcase__container container grid">
+
+          <!-- Hot Releases -->
           <div class="showcase__wrapper">
             <h3 class="section__title">Hot Releases</h3>
+            {% for product in hot_releases %}
             <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-1.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
+              <a href="{{ product.get_url }}" class="showcase__img-box">
+                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
               </a>
               <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">
-                    Floral Print Casual Cotton Dress
-                  </h4>
+                <a href="{{ product.get_url }}">
+                  <h4 class="showcase__title">{{ product.product_name }}</h4>
                 </a>
                 <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
+                  <span class="new__price">${{ product.price }}</span>
                 </div>
               </div>
             </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-2.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">
-                    Ruffled Solid Long Sleeve Blouse
-                  </h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
-              </div>
-            </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-3.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">
-                    Multi-Color Print V-neck T-shirt
-                  </h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
-              </div>
-            </div>
+            {% empty %}
+            <p class="showcase__empty">No products yet.</p>
+            {% endfor %}
           </div>
+
+          <!-- Deals & Outlet -->
           <div class="showcase__wrapper">
-            <h3 class="section__title">Deals & Outlet</h3>
+            <h3 class="section__title">Deals &amp; Outlet</h3>
+            {% for product in deals_outlet_showcase %}
             <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-4.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
+              <a href="{{ product.get_url }}" class="showcase__img-box">
+                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
               </a>
               <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">Fish Print Patched T-shirt</h4>
+                <a href="{{ product.get_url }}">
+                  <h4 class="showcase__title">{{ product.product_name }}</h4>
                 </a>
                 <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
+                  <span class="new__price">${{ product.price }}</span>
                 </div>
               </div>
             </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-5.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">Fintage Floral Print Dress</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
-              </div>
-            </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-6.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">
-                    Multi-Color Stripe Circle T-shirt
-                  </h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
-              </div>
-            </div>
+            {% empty %}
+            <p class="showcase__empty">No products yet.</p>
+            {% endfor %}
           </div>
+
+          <!-- Top Selling -->
           <div class="showcase__wrapper">
             <h3 class="section__title">Top Selling</h3>
+            {% for product in top_selling_showcase %}
             <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-7.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
+              <a href="{{ product.get_url }}" class="showcase__img-box">
+                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
               </a>
               <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">
-                    Geometric Printed Long Sleeve Blouse
-                  </h4>
+                <a href="{{ product.get_url }}">
+                  <h4 class="showcase__title">{{ product.product_name }}</h4>
                 </a>
                 <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
+                  <span class="new__price">${{ product.price }}</span>
                 </div>
               </div>
             </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-8.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">Print Patchwork Maxi Dress</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
-              </div>
-            </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-9.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">
-                    Daisy Floral Print Straps Jumpsuit
-                  </h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
-              </div>
-            </div>
+            {% empty %}
+            <p class="showcase__empty">No products yet.</p>
+            {% endfor %}
           </div>
+
+          <!-- Trendy -->
           <div class="showcase__wrapper">
             <h3 class="section__title">Trendy</h3>
+            {% for product in trendy_showcase %}
             <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-7.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
+              <a href="{{ product.get_url }}" class="showcase__img-box">
+                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
               </a>
               <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">Floral Print Casual Cotton</h4>
+                <a href="{{ product.get_url }}">
+                  <h4 class="showcase__title">{{ product.product_name }}</h4>
                 </a>
                 <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
+                  <span class="new__price">${{ product.price }}</span>
                 </div>
               </div>
             </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-8.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">Ruffled Solid Long Sleeve</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
+            {% empty %}
+            <p class="showcase__empty">No products yet.</p>
+            {% endfor %}
+          </div>
+
+        </div>
+      </section>
+      <!--=============== ABOUT US ===============-->
+      <section class="about-section" id="about">
+        <div class="about-section-header">
+          <span class="about-section-eyebrow">Our Story</span>
+          <h2 class="about-section-title">About <span>Us</span></h2>
+          <div class="about-section-line"></div>
+        </div>
+        <div class="about-container">
+
+          <!-- Left: Text + Stats -->
+          <div class="about-left" id="aLeft">
+            <div class="about-eyebrow">Who We Are</div>
+            <h2 class="about-title">Built on Trust,<br>Driven by <span>Quality</span></h2>
+            <p class="about-desc">Since 2018, we've been on a simple mission — to bring you products that genuinely improve everyday life. We carefully select, rigorously test, and proudly stand behind everything in our store.</p>
+            <p class="about-desc">From our team to your doorstep — thank you for being part of this journey.</p>
+            <div class="about-stats" id="statsWrap">
+              <div class="stat">
+                <div class="stat-num" data-target="50" data-suffix="K+">0</div>
+                <div class="stat-label">Happy Customers</div>
               </div>
-            </div>
-            <div class="showcase__item">
-              <a href="details.html" class="showcase__img-box">
-                <img
-                  src="{% static 'img/showcase-img-9.jpg' %}"
-                  alt=""
-                  class="showcase__img"
-                />
-              </a>
-              <div class="showcase__content">
-                <a href="details.html">
-                  <h4 class="showcase__title">Multi-Color Print V-neck</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">$238.85</span>
-                  <span class="old__price">$245.8</span>
-                </div>
+              <div class="stat">
+                <div class="stat-num" data-target="1200" data-suffix="+">0</div>
+                <div class="stat-label">Products</div>
+              </div>
+              <div class="stat">
+                <div class="stat-num" data-target="7" data-suffix=" Yrs">0</div>
+                <div class="stat-label">Experience</div>
               </div>
             </div>
           </div>
+
+          <!-- Right: 4 Feature Cards -->
+          <div class="about-right" id="aRight">
+            <div class="feat-grid">
+              <div class="feat-card">
+                <div class="fc-icon-wrap">
+                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div class="fc-title">Quality Assured</div>
+                <div class="fc-desc">Every item passes our strict quality check before it reaches you.</div>
+              </div>
+              <div class="feat-card">
+                <div class="fc-icon-wrap">
+                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <div class="fc-title">Fast Delivery</div>
+                <div class="fc-desc">Express shipping available. We get it to you as fast as possible.</div>
+              </div>
+              <div class="feat-card">
+                <div class="fc-icon-wrap">
+                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </div>
+                <div class="fc-title">Customer First</div>
+                <div class="fc-desc">24/7 dedicated support. Your satisfaction is always our priority.</div>
+              </div>
+              <div class="feat-card">
+                <div class="fc-icon-wrap">
+                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </div>
+                <div class="fc-title">Free Returns</div>
+                <div class="fc-desc">Not satisfied? Return it within 30 days — no questions asked.</div>
+              </div>
+            </div>
+          </div>
+
         </div>
       </section>
+
+      <div class="about-sep"></div>
+
+      <!--=============== REVIEWS ===============-->
+      {% if reviews %}
+      <section class="reviews-section">
+        <div class="rev-header" id="revHeader">
+          <div class="rev-eyebrow">Customer Reviews</div>
+          <h2 class="rev-title">What People Are Saying</h2>
+          <p class="rev-sub">Verified buyers across all our products</p>
+        </div>
+
+        <div class="rev-slider-wrap" id="revSliderWrap">
+          <div class="rev-track" id="revTrack">
+            {% for review in reviews %}
+            <div class="rc" data-delay="{% widthratio forloop.counter0 1 80 %}">
+              <div class="rc-top">
+                <div class="rc-stars">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
+                  {% endfor %}
+                </div>
+                <p class="rc-text">"{{ review.review|default:review.subject }}"</p>
+              </div>
+              <div class="rc-bottom">
+                <div class="rc-product">{{ review.product.category.category_name|default:"Product" }}</div>
+                <div class="rc-footer">
+                  <div class="av">{{ review.user.first_name|first|upper|default:review.user.username|first|upper }}</div>
+                  <div>
+                    <div class="rname">{{ review.user.first_name|default:review.user.username }}</div>
+                    <div class="rtag">Verified Buyer · {{ review.created_at|date:"Y" }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="rev-nav">
+          <button class="rev-nbtn" id="revPrev">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="rev-dots" id="revDots"></div>
+          <button class="rev-nbtn" id="revNext">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      </section>
+      {% endif %}
+
+      <div class="about-sep"></div>
+
       <!--=============== NEWSLETTER ===============-->
       <section class="newsletter section home__newsletter">
         <div class="newsletter__container container grid">
@@ -639,4 +594,125 @@
       </section>
     </main>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+  // ── Scroll reveal ──
+  function revealOnScroll(id, threshold){
+    var el = document.getElementById(id);
+    if(!el) return;
+    new IntersectionObserver(function(entries, io){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ el.classList.add('show'); io.disconnect(); }
+      });
+    },{threshold: threshold||0.18}).observe(el);
+  }
+  revealOnScroll('aLeft');
+  revealOnScroll('aRight');
+  revealOnScroll('revHeader', 0.2);
+
+  // ── Count-up stats ──
+  var statsWrap = document.getElementById('statsWrap');
+  if(statsWrap){
+    new IntersectionObserver(function(entries, io){
+      if(!entries[0].isIntersecting) return;
+      io.disconnect();
+      document.querySelectorAll('.stat-num').forEach(function(el){
+        var target = +el.dataset.target, suffix = el.dataset.suffix, val = 0;
+        var inc = target / (1800/15);
+        var t = setInterval(function(){
+          val += inc;
+          if(val >= target){ val = target; clearInterval(t); }
+          el.textContent = Math.floor(val) + suffix;
+        }, 15);
+      });
+    },{threshold:0.4}).observe(statsWrap);
+  }
+
+  // ── Reviews slider ──
+  var track   = document.getElementById('revTrack');
+  var dotsEl  = document.getElementById('revDots');
+  if(!track) return;
+  var cards   = Array.from(track.querySelectorAll('.rc'));
+  var cur     = 0;
+  var autoInt = null;
+
+  // Reveal cards on scroll
+  cards.forEach(function(c, i){
+    new IntersectionObserver(function(entries, io){
+      if(entries[0].isIntersecting){
+        setTimeout(function(){ c.classList.add('show'); }, i * 80);
+        io.disconnect();
+      }
+    },{threshold:0.05}).observe(c);
+  });
+
+  function getVis(){
+    return window.innerWidth < 560 ? 1 : window.innerWidth < 900 ? 2 : 3;
+  }
+  function totalGroups(){ return Math.ceil(cards.length / getVis()); }
+
+  function setCardSizes(){
+    var wrap = document.getElementById('revSliderWrap');
+    if(!wrap) return;
+    var vis = getVis(), gap = 22;
+    var w = (wrap.offsetWidth - gap*(vis-1)) / vis;
+    cards.forEach(function(c){
+      c.style.width    = w + 'px';
+      c.style.height   = Math.round(w * 0.52) + 'px';
+      c.style.minWidth = 'unset';
+    });
+  }
+
+  function buildDots(){
+    if(!dotsEl) return;
+    dotsEl.innerHTML = '';
+    var total = totalGroups();
+    for(var i=0; i<total; i++){
+      (function(idx){
+        var d = document.createElement('div');
+        d.className = 'rev-dot' + (idx===cur ? ' active':'');
+        d.onclick = function(){ go(idx); };
+        dotsEl.appendChild(d);
+      })(i);
+    }
+  }
+
+  function go(i){
+    var vis = getVis(), gap = 22;
+    var total = totalGroups();
+    cur = ((i % total) + total) % total;
+    setCardSizes();
+    var wrap = document.getElementById('revSliderWrap');
+    if(!wrap) return;
+    var w = (wrap.offsetWidth - gap*(vis-1)) / vis;
+    track.style.transform = 'translateX(-' + (cur * vis * (w+gap)) + 'px)';
+    document.querySelectorAll('.rev-dot').forEach(function(d,j){
+      d.classList.toggle('active', j===cur);
+    });
+  }
+
+  function startAuto(){
+    stopAuto();
+    autoInt = setInterval(function(){ go(cur+1); }, 4500);
+  }
+  function stopAuto(){ if(autoInt){ clearInterval(autoInt); autoInt=null; } }
+
+  window.addEventListener('resize', function(){ setCardSizes(); buildDots(); go(cur); });
+  var prevBtn = document.getElementById('revPrev');
+  var nextBtn = document.getElementById('revNext');
+  if(prevBtn) prevBtn.onclick = function(){ stopAuto(); go(cur-1); startAuto(); };
+  if(nextBtn) nextBtn.onclick = function(){ stopAuto(); go(cur+1); startAuto(); };
+
+  setCardSizes();
+  buildDots();
+  startAuto();
+})();
+</script>
+{% endblock %}
+
+{% block scroll_restore %}
+  {% if scroll_position %}<script>window.scrollTo(0, parseInt('{{ scroll_position }}', 10));</script>{% endif %}
 {% endblock %}

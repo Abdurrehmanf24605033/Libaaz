@@ -36,7 +36,7 @@
               <td style="padding:1rem;">
                 <div style="display:flex; align-items:center; gap:1rem;">
                   <a href="{{ item.product.get_url }}" style="flex-shrink:0;">
-                    <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" style="width:56px; height:56px; object-fit:cover; border-radius:8px;" />
+                    <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" width="56" height="56" style="object-fit:cover; border-radius:8px;" loading="lazy" />
                   </a>
                   <div>
                     <a href="{{ item.product.get_url }}" style="font-weight:600; color:#0f172a; text-decoration:none;">{{ item.product.product_name }}</a>

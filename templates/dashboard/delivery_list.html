@@ -50,7 +50,7 @@
           <tr>
             <td>
               {% if b.picture %}
-                <img src="{{ b.picture.url }}" alt="" class="rounded me-2" width="36" height="36" style="object-fit:cover;" />
+                <img src="{{ b.picture.url }}" alt="" class="rounded me-2" width="36" height="36" style="object-fit:cover;" loading="lazy" />
               {% else %}
                 <span class="avatar-initial rounded bg-label-secondary me-2"><i class="bx bx-user"></i></span>
               {% endif %}
@@ -85,5 +85,6 @@
         </tbody>
       </table>
     </div>
+    {% include "dashboard/includes/paginator_admin.html" with page_obj=page_obj pagination_query_string=pagination_query_string per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
   </div>
 {% endblock %}

@@ -1,0 +1,17 @@
+{% load static %}
+<!-- 00: Revenue Lost / Customer Churn (from 00<!DOCTYPE html>.html), no picture divs -->
+<div class="dw-00-wrapper h-100">
+  <div class="dw-mountain"></div>
+  <div class="dw-bottom-curve"></div>
+  <div class="dw-top-line"></div>
+  <div class="dw-title">Revenue Lost</div>
+  <div class="dw-chart-area">
+    <canvas id="dw00Chart" height="160"></canvas>
+    <div class="dw-vertical-left">(Rs) REVENUE LOST</div>
+  </div>
+  <div class="dw-bottom-label">MONTH (X)</div>
+  <div class="dw-highlight">
+    <h2>{{ revenue_lost_highlight|floatformat:0|default:"0" }}</h2>
+    <p>REVENUE LOST</p>
+  </div>
+</div>

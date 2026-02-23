@@ -3,58 +3,65 @@
 {% block header_title %}Order Details{% endblock %}
 
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-      <h5 class="mb-0">Order #{{ order.order_number }}</h5>
-      <div class="text-muted" style="font-size: 13px;">
-        Created: {{ order.created_at|date:"M d, Y H:i" }}
-        · Status: <strong>{{ order.status }}</strong>
-        · Paid: <strong>{% if order.is_ordered %}Yes{% else %}No{% endif %}</strong>
+<style>
+.od-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.75rem; }
+.od-meta { display:flex; flex-direction:column; gap:0.35rem; }
+.od-order-num { font-size:1.45rem; font-weight:700; color:#A0C9A5; letter-spacing:0.5px; margin:0; }
+.od-meta-row { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; font-size:0.8rem; color:#A0C9A5; opacity:0.85; }
+.od-meta-row .od-sep { opacity:0.4; }
+.od-badge { display:inline-flex; align-items:center; padding:0.2rem 0.65rem; border-radius:20px; font-size:0.75rem; font-weight:600; letter-spacing:0.3px; }
+.od-badge-status { background:rgba(123,180,129,0.18); color:#7BB481; border:1px solid rgba(123,180,129,0.35); }
+.od-badge-paid   { background:rgba(56,167,171,0.15); color:#38A7AB; border:1px solid rgba(56,167,171,0.3); }
+.od-badge-unpaid { background:rgba(220,80,80,0.15);  color:#e06b6b; border:1px solid rgba(220,80,80,0.25); }
+
+/* Stat cards */
+.od-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.5rem; }
+@media(max-width:576px){ .od-cards{ grid-template-columns:1fr 1fr; } }
+.od-card { background:#123035; border:1px solid rgba(160,201,165,0.18); border-radius:14px; padding:1.1rem 1.25rem; display:flex; flex-direction:column; gap:0.25rem; position:relative; overflow:hidden; }
+.od-card::before { content:''; position:absolute; top:-18px; right:-18px; width:64px; height:64px; border-radius:50%; opacity:0.07; }
+.od-card-price::before  { background:#7BB481; }
+.od-card-items::before  { background:#38A7AB; }
+.od-card-num::before    { background:#A0C9A5; }
+.od-card__label { font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:#A0C9A5; opacity:0.65; font-weight:600; }
+.od-card__value { font-size:1.55rem; font-weight:700; color:#E0E0E0; line-height:1.1; }
+.od-card-price .od-card__value { color:#7BB481; }
+.od-card-items .od-card__value { color:#38A7AB; }
+.od-card-num   .od-card__value { font-size:1.1rem; color:#A0C9A5; letter-spacing:0.5px; }
+</style>
+
+  <!-- Header -->
+  <div class="od-header">
+    <div class="od-meta">
+      <h2 class="od-order-num">Order #{{ order.order_number }}</h2>
+      <div class="od-meta-row">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.6;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        {{ order.created_at|date:"M d, Y · H:i" }}
+        <span class="od-sep">·</span>
+        <span class="od-badge od-badge-status">{{ order.status }}</span>
+        <span class="od-badge {% if order.is_ordered %}od-badge-paid{% else %}od-badge-unpaid{% endif %}">
+          {% if order.is_ordered %}Paid{% else %}Unpaid{% endif %}
+        </span>
       </div>
     </div>
-    <div>
-      <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-secondary me-2">Back</a>
+    <div style="display:flex;gap:0.5rem;">
+      <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-secondary">Back</a>
       <a href="{% url 'dashboard:order_edit' order.id %}" class="btn btn-sm btn-primary">Edit Status</a>
     </div>
   </div>
 
-  <!-- Stats / analytics cards (certificate style) -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm h-100 bg-primary text-white">
-        <div class="card-body text-center py-3">
-          <div class="small opacity-90">Total Price</div>
-          <div class="h5 mb-0">Rs {{ order.order_total|floatformat:0 }}</div>
-        </div>
-      </div>
+  <!-- Stat cards (3 — no QR) -->
+  <div class="od-cards">
+    <div class="od-card od-card-price">
+      <span class="od-card__label">Total Price</span>
+      <span class="od-card__value">Rs {{ order.order_total|floatformat:0 }}</span>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm h-100 bg-success text-white">
-        <div class="card-body text-center py-3">
-          <div class="small opacity-90">Items</div>
-          <div class="h5 mb-0">{{ items|length }}</div>
-        </div>
-      </div>
+    <div class="od-card od-card-items">
+      <span class="od-card__label">Items</span>
+      <span class="od-card__value">{{ items|length }}</span>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm h-100 bg-info text-white">
-        <div class="card-body text-center py-3">
-          <div class="small opacity-90">Order #</div>
-          <div class="h6 mb-0">{{ order.order_number }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm h-100 bg-secondary text-white">
-        <div class="card-body text-center py-3">
-          <div class="small opacity-90">Delivery QR</div>
-          {% if scan_url %}
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data={{ scan_url|urlencode }}" alt="Scan to deliver" width="60" height="60" class="d-block mx-auto" />
-          {% else %}
-          <span class="small">—</span>
-          {% endif %}
-        </div>
-      </div>
+    <div class="od-card od-card-num">
+      <span class="od-card__label">Order Number</span>
+      <span class="od-card__value">{{ order.order_number }}</span>
     </div>
   </div>
 
@@ -70,8 +77,35 @@
           <div><strong>Address:</strong></div>
           <div>{{ order.address_line_1 }}</div>
           {% if order.address_line_2 %}<div>{{ order.address_line_2 }}</div>{% endif %}
-          <div>{{ order.city }}, {{ order.state }}</div>
+          <div>{{ order.city }}{% if order.state %}, {{ order.state }}{% endif %}</div>
           <div>{{ order.country }}</div>
+
+          {% if order.address_lat and order.address_lng %}
+          <!-- Delivery location map -->
+          <hr>
+          <div style="font-size:12px; color:#6b7280; margin-bottom:6px;">
+            <strong>Delivery Location</strong>
+            &nbsp;·&nbsp;
+            <a href="https://www.google.com/maps?q={{ order.address_lat }},{{ order.address_lng }}" target="_blank" rel="noopener" style="color:#01796F;">Open in Google Maps ↗</a>
+          </div>
+          <div id="admin-order-map" style="height:220px; border-radius:10px; overflow:hidden; border:1px solid #e2e8f0;"></div>
+          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+          <script>
+          (function(){
+            var lat = {{ order.address_lat }}, lng = {{ order.address_lng }};
+            var map = L.map('admin-order-map', { zoomControl: true, scrollWheelZoom: false }).setView([lat, lng], 16);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+            var icon = L.divIcon({
+              html: '<div style="background:#01796F;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);"></div>',
+              iconSize: [16,16], iconAnchor: [8,8], className: ''
+            });
+            L.marker([lat, lng], { icon: icon }).addTo(map)
+              .bindPopup('<strong>{{ order.full_name|escapejs }}</strong><br>{{ order.address_line_1|escapejs }}').openPopup();
+          })();
+          </script>
+          {% endif %}
+
           {% if order.order_note %}
             <hr>
             <div><strong>Note:</strong> {{ order.order_note }}</div>
@@ -104,7 +138,7 @@
               <tr>
                 <td>
                   {% if item.product.images %}
-                    <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}"
+                    <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" loading="lazy"
                          style="width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;">
                   {% endif %}
                 </td>

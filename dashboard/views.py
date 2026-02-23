@@ -1,9 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db import models as _dm
 from django.db.models import Sum, Count, Q, F, Avg
+from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.core.cache import cache
 from datetime import timedelta, date
 from django.http import JsonResponse
 
@@ -12,7 +15,7 @@ from accounts.models import Account, UserProfile
 from category.models import Category
 from core.models import Coupon, Setting
 from carts.models import Cart, CartItem
-from store.models import Product, ReviewRating, Wishlist
+from store.models import HeroSliderProduct, Product, ReviewRating, Wishlist
 from orders.models import Order as OrderModel, OrderProduct
 from .models import DeliveryBoy
 
@@ -21,6 +24,7 @@ from .forms import (
     CategoryForm,
     CouponForm,
     DeliveryBoyForm,
+    HeroSliderProductForm,
     OrderAdminForm,
     ProductForm,
     UserAdminForm,
@@ -33,8 +37,36 @@ def index(request):
     #     return redirect("login")
     # if not getattr(request.user, "is_dashboard_admin", False):
     #     return render(request, "dashboard/access_denied.html", status=403)
-    
-    # Calculate stats
+
+    # Cache only heavy stats/chart data (no model instances) for 5 min; always fetch recent lists fresh
+    cache_key = "dashboard_index_heavy"
+    cached_heavy = cache.get(cache_key)
+
+    if cached_heavy is not None:
+        # Fast path: 4 quick queries only
+        recent_orders = list(OrderModel.objects.filter(is_ordered=True).order_by('-created_at')[:10])
+        order_items = list(
+            OrderProduct.objects.filter(order__is_ordered=True)
+            .select_related("order", "product", "product__category", "payment")
+            .order_by("-created_at")[:15]
+        )
+        latest_products = list(Product.objects.select_related('category').order_by('-id')[:8])
+        top_rated = list(
+            Product.objects.filter(reviewrating__status=True)
+            .annotate(avg_rating=_dm.Avg('reviewrating__rating'), countReview=Count('reviewrating__id'))
+            .filter(avg_rating__isnull=False)
+            .order_by('-avg_rating')[:5]
+        )
+        context = {
+            **cached_heavy,
+            'recent_orders': recent_orders,
+            'order_items': order_items,
+            'latest_products': latest_products,
+            'top_rated_products': top_rated,
+        }
+        return render(request, "dashboard/index.html", context)
+
+    # Calculate stats (cache miss – full computation)
     today = timezone.now().date()
     last_7_days = today - timedelta(days=7)
     last_30_days = today - timedelta(days=30)
@@ -69,32 +101,36 @@ def index(request):
     available_products = Product.objects.filter(is_available=True).count()
     low_stock_products = Product.objects.filter(stock__lte=10, is_available=True).count()
     
-    # Recent orders
-    recent_orders = OrderModel.objects.filter(is_ordered=True).order_by('-created_at')[:10]
-    
+    # Recent orders (evaluate for cache)
+    recent_orders = list(OrderModel.objects.filter(is_ordered=True).order_by('-created_at')[:10])
+
     # Order items for dashboard product/order table (product image, category, payment, status)
-    order_items = (
+    order_items = list(
         OrderProduct.objects.filter(order__is_ordered=True)
         .select_related("order", "product", "product__category", "payment")
         .order_by("-created_at")[:15]
     )
     
-    # Yearly report (last 12 months)
+    # Yearly report (last 12 months) – one query instead of 12
+    year_ago = today - timedelta(days=365)
+    monthly = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=year_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(t=Sum("order_total"))
+        .order_by("month")
+    )
+    month_to_total = {d["month"].date() if hasattr(d["month"], "date") else d["month"]: float(d["t"] or 0) for d in monthly}
     yearly_sales = []
     for i in range(11, -1, -1):
         month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        val = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).aggregate(t=Sum("order_total"))["t"] or 0
-        yearly_sales.append({"month": month_start.strftime("%b"), "total": float(val)})
+        total = month_to_total.get(month_start, 0)
+        yearly_sales.append({"month": month_start.strftime("%b"), "total": total})
     
-    # Top selling products
-    top_products = OrderProduct.objects.values('product__product_name').annotate(
+    # Top selling products (evaluate for cache)
+    top_products = list(OrderProduct.objects.values('product__product_name').annotate(
         total_sold=Sum('quantity')
-    ).order_by('-total_sold')[:5]
+    ).order_by('-total_sold')[:5])
     
     # Conversion-style metrics (orders vs total users)
     total_cart_items = CartItem.objects.filter(is_active=True).count()
@@ -112,28 +148,39 @@ def index(request):
         for c in cat_revenue[:6]
     ]
     
-    # Top rated products (from ReviewRating, average rating)
-    from django.db.models import Avg
-    top_rated = (
+    # Top rated products (from ReviewRating, average rating) (evaluate for cache)
+    top_rated = list(
         Product.objects.filter(reviewrating__status=True)
-        .annotate(avg_rating=Avg('reviewrating__rating'), countReview=Count('reviewrating__id'))
+        .annotate(avg_rating=_dm.Avg('reviewrating__rating'), countReview=Count('reviewrating__id'))
         .filter(avg_rating__isnull=False)
         .order_by('-avg_rating')[:5]
     )
     
-    # Last 7 days: orders per day and sales per day (for charts)
+    # Last 7 days: one query for per-day counts and one for per-day sales
+    last_7_days_labels = [(today - timedelta(days=i)).strftime('%a') for i in range(6, -1, -1)]
+    days_ago_6 = today - timedelta(days=6)
+    daily_counts = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=days_ago_6)
+        .annotate(day=TruncDate("created_at"))
+        .values("day")
+        .annotate(c=Count("id"))
+        .order_by("day")
+    )
+    daily_sales = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=days_ago_6)
+        .annotate(day=TruncDate("created_at"))
+        .values("day")
+        .annotate(t=Sum("order_total"))
+        .order_by("day")
+    )
+    day_to_count = {d["day"]: d["c"] for d in daily_counts}
+    day_to_sales = {d["day"]: float(d["t"] or 0) for d in daily_sales}
     last_7_days_order_counts = []
     last_7_days_sales_per_day = []
-    last_7_days_labels = []
     for i in range(6, -1, -1):
         d = today - timedelta(days=i)
-        cnt = OrderModel.objects.filter(is_ordered=True, created_at__date=d).count()
-        sales = OrderModel.objects.filter(
-            is_ordered=True, created_at__date=d
-        ).aggregate(total=Sum('order_total'))['total'] or 0
-        last_7_days_order_counts.append(cnt)
-        last_7_days_sales_per_day.append(float(sales))
-        last_7_days_labels.append(d.strftime('%a'))  # Mon, Tue, ...
+        last_7_days_order_counts.append(day_to_count.get(d, 0))
+        last_7_days_sales_per_day.append(day_to_sales.get(d, 0))
     last_7_days_max = max(last_7_days_order_counts) if last_7_days_order_counts else 1
     
     # Previous 7 days sales for growth %
@@ -158,48 +205,76 @@ def index(request):
     expense_estimate = total_sales * 0.15  # placeholder
     profit_estimate = total_sales - expense_estimate
     
-    # My sales chart: last 6 months - units sold (bar) and total transactions/revenue (line)
+    # My sales chart: last 6 months – one query for revenue by month, one for units by month
+    six_months_ago = (today.replace(day=1) - timedelta(days=30 * 6)).replace(day=1)
+    rev_by_month = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=six_months_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(t=Sum("order_total"))
+        .order_by("month")
+    )
+    order_ids_in_range = OrderModel.objects.filter(
+        is_ordered=True, created_at__date__gte=six_months_ago
+    ).values_list("id", flat=True)
+    units_by_month = list(
+        OrderProduct.objects.filter(order_id__in=order_ids_in_range)
+        .annotate(month=TruncMonth("order__created_at"))
+        .values("month")
+        .annotate(u=Sum("quantity"))
+        .order_by("month")
+    )
+    month_to_rev = {}
+    for r in rev_by_month:
+        m = r["month"].date().replace(day=1) if hasattr(r["month"], "date") else r["month"]
+        month_to_rev[m] = float(r["t"] or 0)
+    month_to_units = {}
+    for u in units_by_month:
+        m = u["month"].date().replace(day=1) if hasattr(u["month"], "date") else u["month"]
+        month_to_units[m] = int(u["u"] or 0)
     my_sales_months = []
     for i in range(5, -1, -1):
         month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        orders_in_month = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        )
-        units = OrderProduct.objects.filter(order__in=orders_in_month).aggregate(
-            u=Sum('quantity')
-        )['u'] or 0
-        revenue = orders_in_month.aggregate(t=Sum('order_total'))['t'] or 0
         my_sales_months.append({
             'month': month_start.strftime("%b"),
-            'units_sold': int(units),
-            'total_transactions': float(revenue),
+            'units_sold': month_to_units.get(month_start, 0),
+            'total_transactions': month_to_rev.get(month_start, 0),
         })
     
     # Latest products for quick product table (Product Name, Product ID, Category)
-    latest_products = Product.objects.select_related('category').order_by('-id')[:8]
+    latest_products = list(Product.objects.select_related('category').order_by('-id')[:8])
 
-    # Cancellation rate (last 6 months) - count cancelled per month, or rate %
+    # Cancellation rate (last 6 months) – two queries (cancelled by month, total by month)
     cancellation_labels = []
+    six_m_ago = (today.replace(day=1) - timedelta(days=30 * 6)).replace(day=1)
+    cancelled_by_month = list(
+        OrderModel.objects.filter(is_ordered=True, status='Cancelled', created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(c=Count("id"))
+        .order_by("month")
+    )
+    total_by_month = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(c=Count("id"))
+        .order_by("month")
+    )
+    month_cancelled = {}
+    for r in cancelled_by_month:
+        m = r["month"].date().replace(day=1) if hasattr(r["month"], "date") else r["month"]
+        month_cancelled[m] = r["c"]
+    month_total = {}
+    for r in total_by_month:
+        m = r["month"].date().replace(day=1) if hasattr(r["month"], "date") else r["month"]
+        month_total[m] = r["c"]
     cancellation_data = []
     for i in range(5, -1, -1):
         month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        cancelled = OrderModel.objects.filter(
-            is_ordered=True,
-            status='Cancelled',
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).count()
-        total_in_month = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).count()
-        rate = round(cancelled / total_in_month * 100, 1) if total_in_month else 0
         cancellation_labels.append(month_start.strftime('%b'))
+        tot = month_total.get(month_start, 0)
+        rate = round(month_cancelled.get(month_start, 0) / tot * 100, 1) if tot else 0
         cancellation_data.append(rate)
     if not cancellation_data or max(cancellation_data) == 0:
         cancellation_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
@@ -213,33 +288,47 @@ def index(request):
     while len(options_five) < 5:
         options_five.append({'name': 'Other', 'revenue': 0, 'pct': 0})
     
-    # Account balance candlestick (333): last 8 days daily revenue as OHLC
+    # Account balance candlestick: last 8 days – one query
+    eight_days_ago = today - timedelta(days=7)
+    daily_rev = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=eight_days_ago)
+        .annotate(day=TruncDate("created_at"))
+        .values("day")
+        .annotate(t=Sum("order_total"))
+        .order_by("day")
+    )
+    day_to_rev = {d["day"]: float(d["t"] or 0) for d in daily_rev}
     account_balance_daily = []
     prev_close = 0
     for i in range(7, -1, -1):
         d = today - timedelta(days=i)
-        rev = float(OrderModel.objects.filter(is_ordered=True, created_at__date=d).aggregate(t=Sum('order_total'))['t'] or 0)
+        rev = day_to_rev.get(d, 0)
         if not account_balance_daily:
             o, h, l, c = rev, rev, 0, rev
         else:
             o, h, l, c = prev_close, max(prev_close, rev), min(prev_close, rev), rev
         account_balance_daily.append({'x': d.isoformat(), 'y': [round(o, 0), round(h, 0), round(l, 0), round(c, 0)]})
         prev_close = c
-    account_balance_bubble = total_sales  # current total revenue as "balance"
+    account_balance_bubble = total_sales
     
-    # Revenue lost / churn (00): cancelled orders revenue by month, last 6 months
+    # Revenue lost / churn: cancelled revenue by month, last 6 months – one query
     revenue_lost_labels = []
+    lost_by_month = list(
+        OrderModel.objects.filter(status='Cancelled', created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(t=Sum("order_total"))
+        .order_by("month")
+    )
+    month_to_lost = {}
+    for r in lost_by_month:
+        m = r["month"].date().replace(day=1) if hasattr(r["month"], "date") else r["month"]
+        month_to_lost[m] = float(r["t"] or 0)
     revenue_lost_data = []
     for i in range(5, -1, -1):
         month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        lost = OrderModel.objects.filter(
-            status='Cancelled',
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).aggregate(t=Sum('order_total'))['t'] or 0
         revenue_lost_labels.append(month_start.strftime('%B'))
-        revenue_lost_data.append(float(lost))
+        revenue_lost_data.append(month_to_lost.get(month_start, 0))
     revenue_lost_highlight = sum(revenue_lost_data)
     if not revenue_lost_data or max(revenue_lost_data) == 0:
         revenue_lost_data = [16000, 20000, 30000, 40000, 42000, 43000]
@@ -332,6 +421,9 @@ def index(request):
         'revenue_lost_data': revenue_lost_data,
         'revenue_lost_highlight': revenue_lost_highlight,
     }
+    # Cache only heavy data (no model instances) so cache get/set stays fast and small
+    heavy_context = {k: v for k, v in context.items() if k not in ('recent_orders', 'order_items', 'latest_products', 'top_rated_products')}
+    cache.set(cache_key, heavy_context, 900)  # 15 min – persistent cache (DatabaseCache) keeps admin fast
     return render(request, 'dashboard/index.html', context)
 
 
@@ -642,7 +734,7 @@ def orders_list(request):
     #     return render(request, "dashboard/access_denied.html", status=403)
     
     # Show ALL orders (paid + pending) so checkout orders appear immediately
-    orders = OrderModel.objects.all().order_by('-created_at')
+    orders = OrderModel.objects.select_related('user').all().order_by('-created_at')
 
     # Filter by status
     status_filter = request.GET.get('status', '')
@@ -712,8 +804,25 @@ def products_list(request):
     #     return redirect("login")
     # if not getattr(request.user, "is_dashboard_admin", False):
     #     return render(request, "dashboard/access_denied.html", status=403)
-    
-    products = Product.objects.all().select_related("category").order_by('-created_date')
+
+    # Cache stat-card counts for 5 min so product list page doesn't hang (persistent cache)
+    stats_key = "dashboard_products_stats"
+    stats = cache.get(stats_key)
+    if stats is None:
+        stats = {
+            "total_products": Product.objects.count(),
+            "available_products": Product.objects.filter(is_available=True).count(),
+            "low_stock_products": Product.objects.filter(stock__lte=10, is_available=True).count(),
+            "total_categories": Category.objects.count(),
+        }
+        cache.set(stats_key, stats, 300)
+
+    products = (
+        Product.objects.all()
+        .select_related("category")
+        .defer("description")
+        .order_by("-created_date")
+    )
 
     # Search
     search_query = request.GET.get('search', '')
@@ -755,10 +864,6 @@ def products_list(request):
             low = max(1, num_pages - 4)
         paginator_display_pages = list(range(low, high + 1))
 
-    total_products = Product.objects.count()
-    available_products = Product.objects.filter(is_available=True).count()
-    low_stock_products = Product.objects.filter(stock__lte=10, is_available=True).count()
-    total_categories = Category.objects.count()
     context = {
         'products': page_obj.object_list,
         'page_obj': page_obj,
@@ -769,10 +874,10 @@ def products_list(request):
         'per_page_options': per_page_options,
         'paginator_display_pages': paginator_display_pages,
         'scroll_position': request.GET.get('scroll'),
-        'total_products': total_products,
-        'available_products': available_products,
-        'low_stock_products': low_stock_products,
-        'total_categories': total_categories,
+        'total_products': stats["total_products"],
+        'available_products': stats["available_products"],
+        'low_stock_products': stats["low_stock_products"],
+        'total_categories': stats["total_categories"],
     }
     return render(request, 'dashboard/products.html', context)
 
@@ -919,6 +1024,7 @@ def product_create(request):
         form = ProductForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
+            cache.delete("dashboard_products_stats")
             return redirect("dashboard:products")
     else:
         form = ProductForm()
@@ -936,6 +1042,7 @@ def product_edit(request, product_id):
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
             form.save()
+            cache.delete("dashboard_products_stats")
             return redirect("dashboard:products")
     else:
         form = ProductForm(instance=product)
@@ -951,6 +1058,7 @@ def product_delete(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     if request.method == "POST":
         product.delete()
+        cache.delete("dashboard_products_stats")
         return redirect("dashboard:products")
     return render(request, "dashboard/confirm_delete.html", {"object": product, "type": "Product"})
 
@@ -961,16 +1069,50 @@ def categories_list(request):
     # if not getattr(request.user, "is_dashboard_admin", False):
     #     return render(request, "dashboard/access_denied.html", status=403)
 
-    categories = Category.objects.all().order_by("category_name")
-    total_categories = categories.count()
+    categories_qs = Category.objects.all().order_by("category_name")
+    total_categories = categories_qs.count()
     total_products = Product.objects.count()
     categories_with_products = Category.objects.annotate(prod_count=Count('product')).filter(prod_count__gt=0).count()
-    return render(request, "dashboard/categories.html", {
-        "categories": categories,
+
+    per_page_options = [10, 20, 50]
+    try:
+        per_page = int(request.GET.get('per_page', 20))
+        if per_page not in per_page_options:
+            per_page = 20
+    except (TypeError, ValueError):
+        per_page = 20
+    paginator = Paginator(categories_qs, per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    get_copy = request.GET.copy()
+    for k in ('page', 'per_page'):
+        if k in get_copy:
+            get_copy.pop(k)
+    pagination_query_string = get_copy.urlencode()
+    num_pages = paginator.num_pages
+    current = page_obj.number
+    if num_pages <= 7:
+        paginator_display_pages = list(range(1, num_pages + 1))
+    else:
+        low = max(1, current - 2)
+        high = min(num_pages, current + 2)
+        if low <= 2:
+            high = min(num_pages, 5)
+        if high >= num_pages - 1:
+            low = max(1, num_pages - 4)
+        paginator_display_pages = list(range(low, high + 1))
+
+    context = {
+        "categories": page_obj.object_list,
+        "page_obj": page_obj,
+        "pagination_query_string": pagination_query_string,
+        "per_page": per_page,
+        "per_page_options": per_page_options,
+        "paginator_display_pages": paginator_display_pages,
         "total_categories": total_categories,
         "total_products": total_products,
         "categories_with_products": categories_with_products,
-    })
+    }
+    return render(request, "dashboard/categories.html", context)
 
 
 def category_create(request):
@@ -983,6 +1125,7 @@ def category_create(request):
         form = CategoryForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
+            cache.delete("dashboard_products_stats")
             return redirect("dashboard:categories")
     else:
         form = CategoryForm()
@@ -1000,6 +1143,7 @@ def category_edit(request, category_id):
         form = CategoryForm(request.POST, request.FILES, instance=category)
         if form.is_valid():
             form.save()
+            cache.delete("dashboard_products_stats")
             return redirect("dashboard:categories")
     else:
         form = CategoryForm(instance=category)
@@ -1015,6 +1159,7 @@ def category_delete(request, category_id):
     category = get_object_or_404(Category, id=category_id)
     if request.method == "POST":
         category.delete()
+        cache.delete("dashboard_products_stats")
         return redirect("dashboard:categories")
     return render(request, "dashboard/confirm_delete.html", {"object": category, "type": "Category"})
 
@@ -1037,16 +1182,34 @@ def user_edit(request, user_id):
 
 
 def order_edit(request, order_id):
-    # if not request.user.is_authenticated:
-    #     return redirect("login")
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return render(request, "dashboard/access_denied.html", status=403)
-
     order = get_object_or_404(OrderModel, id=order_id)
     if request.method == "POST":
         form = OrderAdminForm(request.POST, instance=order)
         if form.is_valid():
+            old_status = order.status
             form.save()
+            order.refresh_from_db()
+            # Audit log
+            try:
+                from core.audit import log_activity
+                log_activity(
+                    request.user,
+                    "order_edit",
+                    "order",
+                    resource_id=order.id,
+                    details=f"status {old_status} -> {order.status}",
+                    ip=request.META.get("REMOTE_ADDR"),
+                )
+            except Exception:
+                pass
+            # Notify customer when status changes (except New → same or Cancelled)
+            if order.is_ordered and order.status != "Cancelled" and order.status != old_status:
+                if order.status in ("Accepted", "Completed", "Delivered"):
+                    try:
+                        from core.notifications import notify_order_status_update
+                        notify_order_status_update(order, order.status, user=order.user)
+                    except Exception:
+                        pass
             return redirect("dashboard:orders")
     else:
         form = OrderAdminForm(instance=order)
@@ -1208,12 +1371,43 @@ def calendar_page(request):
 
 # --- Delivery boys ---
 def delivery_list(request):
-    boys = DeliveryBoy.objects.all().order_by("-created_at")
+    boys_qs = DeliveryBoy.objects.all().order_by("-created_at")
     total_delivery_boys = DeliveryBoy.objects.count()
     delivery_active_count = DeliveryBoy.objects.filter(is_active=True).count()
     delivery_online_count = DeliveryBoy.objects.filter(is_online=True).count()
+    per_page_options = [10, 20, 50]
+    try:
+        per_page = int(request.GET.get('per_page', 20))
+        if per_page not in per_page_options:
+            per_page = 20
+    except (TypeError, ValueError):
+        per_page = 20
+    paginator = Paginator(boys_qs, per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    get_copy = request.GET.copy()
+    for k in ('page', 'per_page'):
+        if k in get_copy:
+            get_copy.pop(k)
+    pagination_query_string = get_copy.urlencode()
+    num_pages = paginator.num_pages
+    current = page_obj.number
+    if num_pages <= 7:
+        paginator_display_pages = list(range(1, num_pages + 1))
+    else:
+        low = max(1, current - 2)
+        high = min(num_pages, current + 2)
+        if low <= 2:
+            high = min(num_pages, 5)
+        if high >= num_pages - 1:
+            low = max(1, num_pages - 4)
+        paginator_display_pages = list(range(low, high + 1))
     context = {
-        "delivery_boys": boys,
+        "delivery_boys": page_obj.object_list,
+        "page_obj": page_obj,
+        "pagination_query_string": pagination_query_string,
+        "per_page": per_page,
+        "per_page_options": per_page_options,
+        "paginator_display_pages": paginator_display_pages,
         "total_delivery_boys": total_delivery_boys,
         "delivery_active_count": delivery_active_count,
         "delivery_online_count": delivery_online_count,
@@ -1255,15 +1449,15 @@ def delivery_delete(request, boy_id):
 
 # --- Reviews (moderation) ---
 def reviews_list(request):
-    reviews = ReviewRating.objects.all().select_related("product", "user").order_by("-created_at")
+    reviews_qs = ReviewRating.objects.all().select_related("product", "product__category", "user").order_by("-created_at")
     status_filter = request.GET.get("status", "")
     if status_filter == "approved":
-        reviews = reviews.filter(status=True)
+        reviews_qs = reviews_qs.filter(status=True)
     elif status_filter == "pending":
-        reviews = reviews.filter(status=False)
+        reviews_qs = reviews_qs.filter(status=False)
     search = request.GET.get("search", "")
     if search:
-        reviews = reviews.filter(
+        reviews_qs = reviews_qs.filter(
             Q(subject__icontains=search) | Q(review__icontains=search) | Q(product__product_name__icontains=search)
         )
     total_reviews = ReviewRating.objects.count()
@@ -1271,8 +1465,43 @@ def reviews_list(request):
     pending_reviews = ReviewRating.objects.filter(status=False).count()
     avg_rating_result = ReviewRating.objects.aggregate(avg=Avg('rating'))
     avg_rating = round(avg_rating_result['avg'] or 0, 1)
+    per_page_options = [10, 20, 50]
+    try:
+        per_page = int(request.GET.get('per_page', 20))
+        if per_page not in per_page_options:
+            per_page = 20
+    except (TypeError, ValueError):
+        per_page = 20
+    paginator = Paginator(reviews_qs, per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    get_copy = request.GET.copy()
+    for k in ('page', 'per_page'):
+        if k in get_copy:
+            get_copy.pop(k)
+    if status_filter:
+        get_copy['status'] = status_filter
+    if search:
+        get_copy['search'] = search
+    pagination_query_string = get_copy.urlencode()
+    num_pages = paginator.num_pages
+    current = page_obj.number
+    if num_pages <= 7:
+        paginator_display_pages = list(range(1, num_pages + 1))
+    else:
+        low = max(1, current - 2)
+        high = min(num_pages, current + 2)
+        if low <= 2:
+            high = min(num_pages, 5)
+        if high >= num_pages - 1:
+            low = max(1, num_pages - 4)
+        paginator_display_pages = list(range(low, high + 1))
     return render(request, "dashboard/reviews.html", {
-        "reviews": reviews,
+        "reviews": page_obj.object_list,
+        "page_obj": page_obj,
+        "pagination_query_string": pagination_query_string,
+        "per_page": per_page,
+        "per_page_options": per_page_options,
+        "paginator_display_pages": paginator_display_pages,
         "status_filter": status_filter,
         "search_query": search,
         "total_reviews": total_reviews,
@@ -1298,12 +1527,43 @@ def review_reject(request, review_id):
 
 # --- Coupons ---
 def coupons_list(request):
-    coupons = Coupon.objects.all().order_by("-created_at")
+    coupons_qs = Coupon.objects.all().order_by("-created_at")
     total_coupons = Coupon.objects.count()
     active_coupons = Coupon.objects.filter(is_active=True).count()
     expired_coupons = Coupon.objects.filter(expiry_date__isnull=False, expiry_date__lt=timezone.now()).count()
+    per_page_options = [10, 20, 50]
+    try:
+        per_page = int(request.GET.get('per_page', 20))
+        if per_page not in per_page_options:
+            per_page = 20
+    except (TypeError, ValueError):
+        per_page = 20
+    paginator = Paginator(coupons_qs, per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    get_copy = request.GET.copy()
+    for k in ('page', 'per_page'):
+        if k in get_copy:
+            get_copy.pop(k)
+    pagination_query_string = get_copy.urlencode()
+    num_pages = paginator.num_pages
+    current = page_obj.number
+    if num_pages <= 7:
+        paginator_display_pages = list(range(1, num_pages + 1))
+    else:
+        low = max(1, current - 2)
+        high = min(num_pages, current + 2)
+        if low <= 2:
+            high = min(num_pages, 5)
+        if high >= num_pages - 1:
+            low = max(1, num_pages - 4)
+        paginator_display_pages = list(range(low, high + 1))
     return render(request, "dashboard/coupons.html", {
-        "coupons": coupons,
+        "coupons": page_obj.object_list,
+        "page_obj": page_obj,
+        "pagination_query_string": pagination_query_string,
+        "per_page": per_page,
+        "per_page_options": per_page_options,
+        "paginator_display_pages": paginator_display_pages,
         "total_coupons": total_coupons,
         "active_coupons": active_coupons,
         "expired_coupons": expired_coupons,
@@ -1339,6 +1599,117 @@ def coupon_delete(request, coupon_id):
         coupon.delete()
         return redirect("dashboard:coupons")
     return render(request, "dashboard/confirm_delete.html", {"object": coupon, "type": "Coupon"})
+
+
+# --- Hero Slider (homepage sale slider products) ---
+def hero_slider_list(request):
+    """List hero slider products; suggest top-selling products for adding."""
+    if request.method == "POST" and "save_settings" in request.POST:
+        _set_setting("hero_slider_countdown_end", request.POST.get("hero_countdown_end", ""), "ISO datetime for countdown end")
+        _set_setting("hero_slider_badge_main", request.POST.get("hero_badge_main", "MEGA SALE"), "Main badge text")
+        _set_setting("hero_slider_badge_sub", request.POST.get("hero_badge_sub", "60% OFF"), "Sub badge text")
+        messages.success(request, "Hero slider settings saved.")
+        return redirect("dashboard:hero_slider_list")
+
+    items = list(
+        HeroSliderProduct.objects.filter(is_active=True)
+        .select_related("product", "product__category")
+        .order_by("sort_order", "id")
+    )
+    # Top-selling products for suggestions (according to sales)
+    top_selling = list(
+        OrderProduct.objects.filter(order__is_ordered=True)
+        .values("product_id", "product__product_name", "product__price", "product__images", "product__category__category_name")
+        .annotate(total_sold=Sum("quantity"))
+        .order_by("-total_sold")[:20]
+    )
+    existing_ids = {h.product_id for h in items}
+    top_selling = [t for t in top_selling if t["product_id"] not in existing_ids]
+    context = {
+        "hero_items": items,
+        "top_selling": top_selling,
+        "hero_countdown_end": _get_setting("hero_slider_countdown_end", ""),
+        "hero_badge_main": _get_setting("hero_slider_badge_main", "MEGA SALE"),
+        "hero_badge_sub": _get_setting("hero_slider_badge_sub", "60% OFF"),
+    }
+    return render(request, "dashboard/hero_slider.html", context)
+
+
+def hero_slider_add(request):
+    """Add a product to the hero slider (form or quick-add from product_id)."""
+    if request.method == "POST":
+        product_id = request.POST.get("product_id")
+        if product_id:
+            # Quick-add from top sellers or product picker
+            discount_percent = request.POST.get("discount_percent", "0")
+            try:
+                product = Product.objects.get(id=product_id, is_available=True)
+                disc = int(discount_percent) if discount_percent else 0
+                disc = max(0, min(100, disc))
+                max_order = HeroSliderProduct.objects.aggregate(
+                    m=_dm.Max("sort_order")
+                )["m"] or 0
+                HeroSliderProduct.objects.create(
+                    product=product,
+                    sort_order=max_order + 1,
+                    discount_percent=disc,
+                    is_active=True,
+                )
+                messages.success(request, f"Added {product.product_name} to hero slider.")
+            except (Product.DoesNotExist, ValueError):
+                messages.error(request, "Invalid product or discount.")
+        else:
+            form = HeroSliderProductForm(request.POST)
+            if form.is_valid():
+                obj = form.save(commit=False)
+                max_order = HeroSliderProduct.objects.aggregate(
+                    m=_dm.Max("sort_order")
+                )["m"] or 0
+                obj.sort_order = max_order + 1
+                obj.save()
+                messages.success(request, f"Added {obj.product.product_name} to hero slider.")
+                return redirect("dashboard:hero_slider_list")
+            return render(request, "dashboard/hero_slider_form.html", {"form": form, "mode": "add"})
+        return redirect("dashboard:hero_slider_list")
+    return render(request, "dashboard/hero_slider_form.html", {"form": HeroSliderProductForm(), "mode": "add"})
+
+
+def hero_slider_edit(request, item_id):
+    """Edit hero slider item (discount, order)."""
+    item = get_object_or_404(HeroSliderProduct, id=item_id)
+    if request.method == "POST":
+        form = HeroSliderProductForm(request.POST, instance=item)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Hero slider item updated.")
+            return redirect("dashboard:hero_slider_list")
+    else:
+        form = HeroSliderProductForm(instance=item)
+    return render(request, "dashboard/hero_slider_form.html", {"form": form, "mode": "edit", "item": item})
+
+
+def hero_slider_remove(request, item_id):
+    """Remove a product from the hero slider."""
+    item = get_object_or_404(HeroSliderProduct, id=item_id)
+    if request.method == "POST":
+        name = item.product.product_name
+        item.delete()
+        messages.success(request, f"Removed {name} from hero slider.")
+        return redirect("dashboard:hero_slider_list")
+    return render(request, "dashboard/confirm_delete.html", {"object": item, "type": "Hero slider item"})
+
+
+def hero_slider_reorder(request):
+    """Reorder hero slider items (POST with ordered ids)."""
+    if request.method == "POST":
+        ids = request.POST.getlist("order[]")
+        for i, pk in enumerate(ids):
+            try:
+                HeroSliderProduct.objects.filter(id=int(pk)).update(sort_order=i)
+            except (ValueError, HeroSliderProduct.DoesNotExist):
+                pass
+        return JsonResponse({"ok": True})
+    return JsonResponse({"ok": False}, status=400)
 
 
 # --- Cart / Wishlist overview (admin read-only) ---
@@ -1378,22 +1749,36 @@ def wishlist_remove_admin(request, item_id):
 # --- Reports ---
 def _desktop_widgets_context(today):
     """Shared context for report-style widgets: Weekly Sales, Total Orders, Market Share."""
-    last_7 = today - timedelta(days=7)
+    days_ago_6 = today - timedelta(days=6)
+    from django.db.models import F
+
+    # One query for daily counts, one for daily revenue (replaces 7 per-day loops)
+    daily_counts = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=days_ago_6)
+        .annotate(day=TruncDate('created_at'))
+        .values('day').annotate(c=Count('id')).order_by('day')
+    )
+    daily_rev = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=days_ago_6)
+        .annotate(day=TruncDate('created_at'))
+        .values('day').annotate(t=Sum('order_total')).order_by('day')
+    )
+    day_to_count = {d['day']: d['c'] for d in daily_counts}
+    day_to_rev   = {d['day']: float(d['t'] or 0) for d in daily_rev}
+
     last_7_days_labels = []
     last_7_days_sales_per_day = []
     last_7_days_order_counts = []
     for i in range(6, -1, -1):
         d = today - timedelta(days=i)
-        day_orders = OrderModel.objects.filter(is_ordered=True, created_at__date=d)
-        rev = float(day_orders.aggregate(t=Sum('order_total'))['t'] or 0)
-        cnt = day_orders.count()
         last_7_days_labels.append(d.strftime('%a'))
-        last_7_days_sales_per_day.append(round(rev, 0))
-        last_7_days_order_counts.append(cnt)
+        last_7_days_sales_per_day.append(round(day_to_rev.get(d, 0), 0))
+        last_7_days_order_counts.append(day_to_count.get(d, 0))
     last_7_days_sales = sum(last_7_days_sales_per_day)
+
     total_orders = OrderModel.objects.filter(is_ordered=True).count()
-    from django.db.models import F
-    cat_revenue = (
+
+    cat_revenue = list(
         OrderProduct.objects.filter(order__is_ordered=True)
         .values('product__category__category_name')
         .annotate(revenue=Sum(F('product_price') * F('quantity')))
@@ -1416,80 +1801,90 @@ def _desktop_widgets_context(today):
 
 
 def _analytics_four_widgets_context(today):
-    """Context for 333 (Account balance), 99 (Cancellation), 00 (Revenue lost), 43 (Sales vs Profits) widgets. Used on dashboard and report pages."""
-    # Account balance (333): last 8 days daily revenue as OHLC for candlestick
+    """Context for 333/99/00/43 widgets — uses bulk queries instead of per-day/month loops."""
+    six_m_ago = (today.replace(day=1) - timedelta(days=30 * 5)).replace(day=1)
+    eight_days_ago = today - timedelta(days=7)
+
+    # ── 333 Account balance: 8-day OHLC (2 queries replace 8 loop queries) ──
+    daily_rev_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=eight_days_ago)
+        .annotate(day=TruncDate('created_at'))
+        .values('day').annotate(t=Sum('order_total')).order_by('day')
+    )
+    day_to_rev = {r['day']: float(r['t'] or 0) for r in daily_rev_rows}
+    total_sales = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum('order_total'))['t'] or 0
+    account_balance_bubble = total_sales
     account_balance_daily = []
     prev_close = 0
     for i in range(7, -1, -1):
         d = today - timedelta(days=i)
-        rev = float(OrderModel.objects.filter(is_ordered=True, created_at__date=d).aggregate(t=Sum('order_total'))['t'] or 0)
+        rev = day_to_rev.get(d, 0)
         if not account_balance_daily:
             o, h, l, c = rev, rev, 0, rev
         else:
             o, h, l, c = prev_close, max(prev_close, rev), min(prev_close, rev), rev
-        account_balance_daily.append({'x': d.isoformat(), 'y': [round(o, 0), round(h, 0), round(l, 0), round(c, 0)]})
+        account_balance_daily.append({'x': d.isoformat(), 'y': [round(o,0), round(h,0), round(l,0), round(c,0)]})
         prev_close = c
-    total_sales = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum('order_total'))['t'] or 0
-    account_balance_bubble = total_sales
 
-    # Cancellation rate (99): last 6 months cancellation % and decrease
+    # ── 99 Cancellation rate: last 6 months (2 queries replace 12 loop queries) ──
+    total_by_month_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth('created_at')).values('month').annotate(c=Count('id')).order_by('month')
+    )
+    cancelled_by_month_rows = list(
+        OrderModel.objects.filter(status='Cancelled', created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth('created_at')).values('month').annotate(c=Count('id')).order_by('month')
+    )
+    def _month_key(v): return v.date().replace(day=1) if hasattr(v, 'date') else v
+    month_total     = {_month_key(r['month']): r['c'] for r in total_by_month_rows}
+    month_cancelled = {_month_key(r['month']): r['c'] for r in cancelled_by_month_rows}
     cancellation_labels = []
     cancellation_data = []
     for i in range(5, -1, -1):
-        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        total_in_month = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).count()
-        cancelled = OrderModel.objects.filter(
-            status='Cancelled',
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).count()
-        rate = round(cancelled / total_in_month * 100, 1) if total_in_month else 0
-        cancellation_labels.append(month_start.strftime('%b'))
+        ms = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        cancellation_labels.append(ms.strftime('%b'))
+        tot = month_total.get(ms, 0)
+        rate = round(month_cancelled.get(ms, 0) / tot * 100, 1) if tot else 0
         cancellation_data.append(rate)
     if not cancellation_data or max(cancellation_data) == 0:
         cancellation_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
         cancellation_data = [18, 12, 6, 5, 4, 2]
     first_rate = cancellation_data[0] if cancellation_data else 0
-    last_rate = cancellation_data[-1] if cancellation_data else 0
+    last_rate  = cancellation_data[-1] if cancellation_data else 0
     cancellation_decrease_pct = round((first_rate - last_rate) / first_rate * 100, 0) if first_rate else 400
 
-    # Revenue lost (00): cancelled orders revenue by month, last 6 months
+    # ── 00 Revenue lost: cancelled revenue by month (1 query replaces 6) ──
+    lost_rows = list(
+        OrderModel.objects.filter(status='Cancelled', created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth('created_at')).values('month').annotate(t=Sum('order_total')).order_by('month')
+    )
+    month_to_lost = {_month_key(r['month']): float(r['t'] or 0) for r in lost_rows}
     revenue_lost_labels = []
     revenue_lost_data = []
     for i in range(5, -1, -1):
-        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        lost = OrderModel.objects.filter(
-            status='Cancelled',
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).aggregate(t=Sum('order_total'))['t'] or 0
-        revenue_lost_labels.append(month_start.strftime('%B'))
-        revenue_lost_data.append(float(lost))
+        ms = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        revenue_lost_labels.append(ms.strftime('%B'))
+        revenue_lost_data.append(month_to_lost.get(ms, 0))
     revenue_lost_highlight = sum(revenue_lost_data)
     if not revenue_lost_data or max(revenue_lost_data) == 0:
         revenue_lost_data = [16000, 20000, 30000, 40000, 42000, 43000]
         revenue_lost_highlight = 43000
 
-    # Sales vs Profits (43): last 6 months revenue (K) and ~15% profit
-    months_agg = []
+    # ── 43 Sales vs Profits: last 6 months revenue (1 query replaces 6) ──
+    rev_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=six_m_ago)
+        .annotate(month=TruncMonth('created_at')).values('month').annotate(t=Sum('order_total')).order_by('month')
+    )
+    month_to_rev = {_month_key(r['month']): float(r['t'] or 0) for r in rev_rows}
+    sales_vs_profits_months = []
+    sales_vs_profits_sales = []
+    sales_vs_profits_profits = []
     for i in range(5, -1, -1):
-        month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        rev = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        ).aggregate(t=Sum('order_total'))['t'] or 0
-        months_agg.append({'month': month_start.strftime('%b').lower(), 'total_transactions': float(rev)})
-    sales_vs_profits_months = [m['month'] for m in months_agg]
-    sales_vs_profits_sales = [m['total_transactions'] / 1000 for m in months_agg]
-    sales_vs_profits_profits = [(m['total_transactions'] * 0.15) for m in months_agg]
+        ms = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
+        rev = month_to_rev.get(ms, 0)
+        sales_vs_profits_months.append(ms.strftime('%b').lower())
+        sales_vs_profits_sales.append(rev / 1000)
+        sales_vs_profits_profits.append(rev * 0.15)
     if not sales_vs_profits_profits or max(sales_vs_profits_profits) == 0:
         sales_vs_profits_profits = [30, 35, 28, 42, 38, 45]
 

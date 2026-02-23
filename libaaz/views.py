@@ -5,7 +5,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from datetime import date
 from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
-from store.models import Compare, Deal, Product, ReviewRating
+from core.models import Setting
+from store.models import Compare, Deal, HeroSliderProduct, Product, ReviewRating
 from category.models import Category
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
@@ -52,9 +53,11 @@ def home(request):
         paginator_display_pages = list(range(low, high + 1))
 
     categories = Category.objects.all()
-    reviews = None
-    for product in paged_products:
-        reviews = ReviewRating.objects.filter(product_id=product.id, status=True)
+    reviews = list(
+        ReviewRating.objects.filter(status=True)
+        .select_related("user", "product", "product__category")
+        .order_by("-created_at")[:12]
+    )
 
     # New arrivals carousel (recent 8)
     new_arrivals = list(
@@ -89,6 +92,31 @@ def home(request):
         Product.objects.filter(is_available=True).select_related("category").order_by("-created_date")[:12]
     )
 
+    # Hero slider products (homepage sale slider)
+    hero_slider_items = list(
+        HeroSliderProduct.objects.filter(is_active=True)
+        .select_related("product", "product__category")
+        .order_by("sort_order", "id")
+    )
+    # Fallback: if no hero items, use top popular or featured products so slider always shows
+    if not hero_slider_items:
+        fallback_products = popular_products[:10] if popular_products else list(paged_products.object_list[:10])
+        if fallback_products:
+            class _FallbackHeroItem:
+                def __init__(self, product, discount_percent=0):
+                    self.product = product
+                    self.discount_percent = discount_percent
+
+                def sale_price(self):
+                    if self.discount_percent:
+                        return int(max(0, self.product.price - self.product.price * self.discount_percent / 100))
+                    return self.product.price
+
+                def original_price(self):
+                    return self.product.price
+
+            hero_slider_items = [_FallbackHeroItem(p) for p in fallback_products]
+
     today = date.today()
     deals_qs = (
         Deal.objects.filter(is_active=True)
@@ -105,10 +133,58 @@ def home(request):
     if not deals:
         deals = list(deals_qs[:3])
 
+    # Showcase sections – 4 curated product lists (3 each)
+    hot_releases = list(
+        Product.objects.filter(is_available=True)
+        .select_related("category")
+        .order_by("-created_date")[:3]
+    )
+
+    top_selling_showcase = list(
+        Product.objects.filter(is_available=True)
+        .select_related("category")
+        .annotate(
+            total_sold=Coalesce(
+                Sum(
+                    "orderproduct__quantity",
+                    filter=Q(orderproduct__order__is_ordered=True),
+                ),
+                0,
+            )
+        )
+        .order_by("-total_sold", "-created_date")[:3]
+    )
+
+    deals_outlet_showcase = list(
+        Product.objects.filter(is_available=True)
+        .select_related("category")
+        .order_by("-price")[:3]
+    )
+
+    trendy_showcase = list(
+        Product.objects.filter(is_available=True)
+        .select_related("category")
+        .order_by("?")[:3]
+    )
+
+    def _get_setting(key, default=""):
+        try:
+            return Setting.objects.get(key=key).value
+        except Setting.DoesNotExist:
+            return default
+
+    hero_countdown_end = _get_setting("hero_slider_countdown_end", "")
+    hero_badge_main = _get_setting("hero_slider_badge_main", "MEGA SALE")
+    hero_badge_sub = _get_setting("hero_slider_badge_sub", "60% OFF")
+
     context = {
         "products": paged_products,
         "reviews": reviews,
         "Categories": categories,
+        "hero_slider_items": hero_slider_items,
+        "hero_countdown_end": hero_countdown_end,
+        "hero_badge_main": hero_badge_main,
+        "hero_badge_sub": hero_badge_sub,
         "popular_products": popular_products,
         "new_added_products": new_added_products,
         "new_arrivals": new_arrivals,
@@ -117,6 +193,11 @@ def home(request):
         "per_page": per_page,
         "per_page_options": per_page_options,
         "paginator_display_pages": paginator_display_pages,
+        "scroll_position": request.GET.get("scroll"),
+        "hot_releases": hot_releases,
+        "top_selling_showcase": top_selling_showcase,
+        "deals_outlet_showcase": deals_outlet_showcase,
+        "trendy_showcase": trendy_showcase,
     }
     return render(request, "home.html", context)
 
@@ -133,7 +214,7 @@ def shop(request):
 
 
 
-@login_required(login_url="/accounts/login/")
+
 def wishlist_page(request):
     if not request.user.is_authenticated:
         return redirect("/accounts/login/?next=" + request.path)
@@ -141,7 +222,7 @@ def wishlist_page(request):
     return render(request, "wishlist.html", {"wishlist_items": items})
 
 
-@login_required(login_url="/accounts/login/")
+
 def wishlist_add(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_available=True)
     Wishlist.objects.get_or_create(user=request.user, product=product)
@@ -149,7 +230,7 @@ def wishlist_add(request, product_id):
     return redirect(request.META.get("HTTP_REFERER", "wishlist_page"))
 
 
-@login_required(login_url="/accounts/login/")
+
 def wishlist_remove(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     Wishlist.objects.filter(user=request.user, product=product).delete()

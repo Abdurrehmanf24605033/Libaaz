@@ -1,7 +1,7 @@
 from django.db import models
+from django.conf import settings
 from category.models import Category
 from django.urls import reverse
-from accounts.models import Account
 from django.db.models import Avg, Count
 
 
@@ -14,6 +14,11 @@ class Product(models.Model):
     price           = models.IntegerField()
     images          = models.ImageField(upload_to='photos/products')
     stock           = models.IntegerField()
+    low_stock_threshold = models.PositiveIntegerField(
+        default=5,
+        blank=True,
+        help_text="Alert when stock falls at or below this value.",
+    )
     is_available    = models.BooleanField(default=True)
     category        = models.ForeignKey(Category, on_delete=models.CASCADE)
     created_date    = models.DateTimeField(auto_now_add=True)
@@ -21,6 +26,19 @@ class Product(models.Model):
 
     def get_url(self):
         return reverse('product_detail', args=[self.category.slug, self.slug])
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["category", "is_available"], name="product_cat_avail_idx"),
+            models.Index(fields=["is_available"], name="product_available_idx"),
+        ]
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["category", "is_available"]),
+            models.Index(fields=["is_available"]),
+            models.Index(fields=["created_date"]),
+        ]
 
     def __str__(self):
         return self.product_name
@@ -66,7 +84,7 @@ class Variation(models.Model):
 
 class ReviewRating(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    user = models.ForeignKey(Account, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     subject = models.CharField(max_length=100, blank=True)
     review = models.TextField(max_length=500, blank=True)
     rating = models.FloatField()
@@ -74,6 +92,12 @@ class ReviewRating(models.Model):
     status = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["product", "status"]),
+            models.Index(fields=["status", "created_at"]),
+        ]
 
     def __str__(self):
         return self.subject
@@ -93,7 +117,7 @@ class ProductGallery(models.Model):
 
 class Wishlist(models.Model):
     """Wishlist: per-user or per-guest (session_key)."""
-    user = models.ForeignKey(Account, on_delete=models.CASCADE, null=True, blank=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     session_key = models.CharField(max_length=100, blank=True, default='')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -147,9 +171,42 @@ class Deal(models.Model):
         return self.product.price if self.product else 0
 
 
+class HeroSliderProduct(models.Model):
+    """
+    Products to display in the homepage hero section slider.
+    Admin adds products (typically bestsellers) in desired order.
+    """
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    sort_order = models.PositiveIntegerField(default=0)
+    discount_percent = models.PositiveIntegerField(
+        default=0, blank=True,
+        help_text="Optional discount % for display (e.g. 50 for 50% OFF)"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+        verbose_name = "hero slider product"
+        verbose_name_plural = "hero slider products"
+
+    def __str__(self):
+        return f"{self.product.product_name} (order {self.sort_order})"
+
+    def sale_price(self):
+        """Return price after discount if discount_percent > 0."""
+        if self.discount_percent and self.discount_percent > 0:
+            return int(max(0, self.product.price - (self.product.price * self.discount_percent / 100)))
+        return self.product.price
+
+    def original_price(self):
+        """Original price for display when discounted."""
+        return self.product.price
+
+
 class Compare(models.Model):
     """Compare: per-user or per-guest (session_key)."""
-    user = models.ForeignKey(Account, on_delete=models.CASCADE, null=True, blank=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     session_key = models.CharField(max_length=100, blank=True, default='')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)

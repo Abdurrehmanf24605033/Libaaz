@@ -1,0 +1,175 @@
+{% extends "dashboard/base_admin.html" %}
+{% load static %}
+
+{% block header_title %}Analytics{% endblock %}
+{% block extra_css %}
+<style>
+/* Green/teal theme - same as rest of dashboard */
+.green-dash { font-family: 'Segoe UI', sans-serif; }
+.green-dash .glass-chart { max-width: 100%; background: linear-gradient(180deg, #064646, #043b3b); backdrop-filter: blur(12px); border-radius: 24px; padding: 24px; box-shadow: 0 0 40px rgba(0,199,204,0.15), 0 0 0 1px rgba(0,234,255,0.12) inset; border: 1px solid rgba(0,199,204,0.2); color: #d7eeee; }
+.green-dash .title-section { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+.green-dash .main-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.green-dash .main-title h1 { font-size: 1.75rem; font-weight: 700; color: #cfe6e6; margin: 0; }
+.green-dash .main-title .badge { background: #0f5a5a; padding: 8px 18px; border-radius: 60px; font-weight: 600; font-size: 1rem; color: #cfe6e6; border: 1px solid #0f6f6f; }
+.green-dash .chip-info { background: rgba(15, 90, 90, 0.6); border-radius: 40px; padding: 6px 16px; font-size: 0.9rem; font-weight: 500; color: #a0c9a5; border: 1px solid #0f6f6f; display: flex; align-items: center; gap: 6px; }
+.green-dash .chip-info span { width: 8px; height: 8px; border-radius: 50%; background: #00d0d4; box-shadow: 0 0 8px #00d0d4; }
+.green-dash .chart-housing { background: rgba(2, 45, 45, 0.7); border-radius: 20px; padding: 20px; border: 1px solid rgba(0,199,204,0.1); }
+.green-dash .axis-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding: 0 8px; color: #a0c9a5; font-size: 0.9rem; flex-wrap: wrap; gap: 8px; }
+.green-dash .left-units { background: #0a3d3d; padding: 6px 18px; border-radius: 40px; font-size: 1rem; font-weight: 600; color: #d6f0f0; border: 1px solid #0f6f6f; }
+.green-dash .left-units small { font-size: 0.85rem; font-weight: 400; color: #8bb5b5; margin-left: 8px; }
+.green-dash .right-months { background: rgba(15, 80, 80, 0.8); padding: 6px 20px; border-radius: 60px; font-size: 1rem; border: 1px solid #0f6f6f; color: #bfe2e2; }
+.green-dash .stats-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.green-dash .stat-item { display: flex; align-items: center; gap: 10px; background: rgba(10, 60, 60, 0.7); border-radius: 60px; padding: 6px 18px; border: 1px solid rgba(0,208,212,0.25); }
+.green-dash .stat-dot { width: 12px; height: 12px; border-radius: 50%; background: #00d0d4; }
+.green-dash .stat-dot.profit { background: #7BB481; }
+.green-dash .stat-text { color: #d2eef0; font-size: 0.9rem; }
+.green-dash .stat-text strong { font-size: 1.2rem; color: #fff; margin-right: 4px; }
+/* Revenue lost / Churn card */
+.green-dash .chart-card { background: linear-gradient(180deg, #054444, #033737); border-radius: 24px; box-shadow: 0 0 40px rgba(0,199,204,0.1); padding: 24px; border: 1px solid rgba(0,199,204,0.2); color: #d7eeee; }
+.green-dash .chart-card .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+.green-dash .logo-symbol { background: #0f5a5a; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+.green-dash .logo-symbol span { font-weight: 700; font-size: 20px; color: #00d0d4; }
+.green-dash .wordmark { font-size: 1.1rem; font-weight: 600; color: #00d0d4; border-left: 2px solid #0f6f6f; padding-left: 12px; }
+.green-dash .churn-badge { background: #0a3d3d; border-radius: 60px; padding: 8px 20px; border: 1px solid #0f6f6f; }
+.green-dash .churn-badge h2 { font-size: 1.35rem; font-weight: 600; margin: 0; color: #cfeaea; }
+.green-dash .churn-badge h2 small { font-size: 0.9rem; font-weight: 400; color: #8bb5b5; margin-left: 6px; }
+.green-dash .chart-container { background: rgba(2, 40, 40, 0.8); border-radius: 20px; padding: 20px; margin-bottom: 12px; border: 1px solid rgba(0,199,204,0.1); }
+.green-dash .chart-footer { display: flex; justify-content: space-between; align-items: baseline; color: #a0c9a5; font-size: 0.9rem; margin-top: 10px; flex-wrap: wrap; gap: 8px; }
+.green-dash .footer-left { display: flex; gap: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+.green-dash .footer-left span:first-child { color: #00d0d4; font-weight: 600; background: rgba(0,208,212,0.12); padding: 4px 12px; border-radius: 40px; }
+.green-dash .footer-left span:last-child { color: #a0c9a5; background: rgba(160,201,165,0.12); padding: 4px 12px; border-radius: 40px; }
+.green-dash .footer-right { font-size: 0.95rem; background: #0a3d3d; padding: 4px 14px; border-radius: 40px; color: #bfe2e2; border: 1px solid #0f6f6f; }
+.green-dash .footer-right strong { color: #fff; margin-right: 4px; }
+.green-dash .value-tag { display: flex; gap: 24px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(0,199,204,0.2); color: #8bb5b5; font-size: 0.85rem; }
+.green-dash .value-tag i { display: inline-block; width: 12px; height: 12px; background: #00d0d4; border-radius: 50%; margin-right: 6px; }
+.green-dash .value-tag i.rev { background: #38A7AB; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y green-dash">
+  <h4 class="fw-bold mb-4">Analytics</h4>
+
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="glass-chart card border-0">
+        <div class="title-section">
+          <div class="main-title">
+            <h1>Sales vs Profits</h1>
+            <div class="badge">JAN – JUN {% now "Y" %}</div>
+          </div>
+          <div class="chip-info"><span></span> +22% vs previous</div>
+        </div>
+        <div class="chart-housing">
+          <canvas id="blackSalesProfitsChart" height="320"></canvas>
+        </div>
+        <div class="axis-footer">
+          <div class="left-units">SALES (IN UNITS) K <small>· PROFITS K</small></div>
+          <div class="right-months"><strong>MONTHS</strong> jan · feb · mar · apr · may · jun</div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-item"><div class="stat-dot"></div><span class="stat-text"><strong>45K</strong> max sales (mar)</span></div>
+          <div class="stat-item"><div class="stat-dot profit"></div><span class="stat-text"><strong>28K</strong> peak profit (jun)</span></div>
+          <div class="stat-item" style="border-color: rgba(140,200,255,0.3);"><span class="stat-text" style="color:#b8d6ff;">⬆︎ 16% avg · growth</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="chart-card card border-0">
+        <div class="card-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="logo-symbol"><span>▲</span></div>
+            <div class="wordmark">LINECHART</div>
+          </div>
+          <div class="churn-badge">
+            <h2>CustomerChurnRate <small>⏐ churn</small></h2>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="blackRevenueChart" height="320"></canvas>
+        </div>
+        <div class="chart-footer">
+          <div class="footer-left">
+            <span>⚡ REVENUELOST(LINE)</span>
+            <span>📊 REVENUE</span>
+          </div>
+          <div class="footer-right"><strong>DATE (X)</strong> ({% now "Y" %})</div>
+        </div>
+        <div class="value-tag">
+          <span><i></i> 45,000 (Jan) · 43,000 (Mar)</span>
+          <span><i class="rev"></i> revenue scale</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'dashboard/sneat/vendor/libs/chartjs/chart.umd.min.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var months = [{% for m in chart_months %}"{{ m }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  var salesData = [{% for v in chart_sales %}{{ v|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  var profitsData = [{% for v in chart_profits %}{{ v|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  if (salesData.length === 0) { salesData = [45,42,48,38,33,41]; profitsData = [20,24,26,22,25,28]; }
+
+  var ctx1 = document.getElementById('blackSalesProfitsChart');
+  if (ctx1 && typeof Chart !== 'undefined') {
+    ctx1 = ctx1.getContext('2d');
+    var salesGrad = ctx1.createLinearGradient(0,0,0,400);
+    salesGrad.addColorStop(0,'#00d0d4');
+    salesGrad.addColorStop(1,'#0d9488');
+    var profitGrad = ctx1.createLinearGradient(0,0,0,400);
+    profitGrad.addColorStop(0,'#7BB481');
+    profitGrad.addColorStop(1,'#0f766e');
+    new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [
+          { label: 'Sales', data: salesData, borderColor: salesGrad, backgroundColor: 'transparent', borderWidth: 4, pointBackgroundColor: '#00d0d4', pointRadius: 5, tension: 0.2, fill: false },
+          { label: 'Profits', data: profitsData, borderColor: profitGrad, backgroundColor: 'transparent', borderWidth: 4, borderDash: [6,4], pointBackgroundColor: '#7BB481', pointRadius: 5, tension: 0.25, fill: false }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 1500 },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 15, max: 55, grid: { color: 'rgba(0,199,204,0.15)' }, ticks: { stepSize: 5, color: '#bfe2e2', callback: function(v){ return v+'K'; } } },
+          x: { grid: { color: 'rgba(0,199,204,0.1)' }, ticks: { color: '#d6f0f0' } }
+        }
+      }
+    });
+  }
+
+  var ctx2 = document.getElementById('blackRevenueChart');
+  if (ctx2 && typeof Chart !== 'undefined') {
+    ctx2 = ctx2.getContext('2d');
+    var revLabels = [{% for l in revenue_labels %}"{{ l }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var revLost = [{% for v in revenue_lost_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var revRef = [{% for v in revenue_ref_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    if (revLost.length === 0) { revLost = [45000,43000,34000,25000,28000,31500]; revRef = [40000,39000,36000,32000,35000,38000]; revLabels = ['January','March','May','July','September','November']; }
+    new Chart(ctx2, {
+      type: 'line',
+      data: {
+        labels: revLabels,
+        datasets: [
+          { label: 'Revenue lost', data: revLost, borderColor: '#00d0d4', backgroundColor: 'transparent', borderWidth: 4, pointBackgroundColor: '#38A7AB', pointRadius: 5, tension: 0.15 },
+          { label: 'Revenue', data: revRef, borderColor: '#7BB481', backgroundColor: 'transparent', borderWidth: 2.5, borderDash: [7,5], pointRadius: 3, tension: 0.1, pointBackgroundColor: '#A0C9A5' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 15000, max: 50000, grid: { color: 'rgba(0,199,204,0.15)' }, ticks: { stepSize: 5000, color: '#bfe2e2', callback: function(v){ return v.toLocaleString()+' Rs'; } } },
+          x: { grid: { color: 'rgba(0,199,204,0.1)' }, ticks: { color: '#d6f0f0' } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -10,26 +10,38 @@ function updateCartCount(count) {
   if (el) el.textContent = String(count ?? 0);
 }
 
+var TOAST_DURATION_MS = 3500;
+
 function showToast(type, message) {
-  const container = document.getElementById("toast-container");
+  var container = document.getElementById("toast-container");
   if (!container) return;
 
-  const toast = document.createElement("div");
-  toast.className = `toast toast-${type}`;
-  toast.innerHTML = `
-    <div class="toast-body">
-      <div class="toast-title">${type === "success" ? "Success" : type === "error" ? "Error" : "Info"}</div>
-      <div class="toast-msg">${message || ""}</div>
-    </div>
-  `;
+  // type: "success" | "error" | "info"
+  var variantClass = type === "error" ? "toast-error" : type === "info" ? "toast-info" : "";
+
+  var toast = document.createElement("div");
+  toast.className = "toast" + (variantClass ? " " + variantClass : "");
+  toast.innerHTML =
+    '<div class="toast-check">' +
+      '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' +
+    '</div>' +
+    '<span class="toast-text">' + (message || "") + '</span>';
 
   container.appendChild(toast);
-  requestAnimationFrame(() => toast.classList.add("toast-show"));
 
-  setTimeout(() => {
+  // Trigger show animation on next frame
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      toast.classList.add("toast-show");
+    });
+  });
+
+  // Auto-dismiss
+  setTimeout(function () {
     toast.classList.remove("toast-show");
-    setTimeout(() => toast.remove(), 250);
-  }, 3500);
+    toast.classList.add("toast-hide");
+    setTimeout(function () { toast.remove(); }, 300);
+  }, TOAST_DURATION_MS);
 }
 
 document.addEventListener("click", async (e) => {
@@ -57,7 +69,8 @@ document.addEventListener("click", async (e) => {
     }
 
     updateCartCount(data.cart_count);
-    showToast("success", data.message || "Added to cart.");
+    var productName = data.product_name || "Item";
+    showToast("success", productName + " added to the cart successfully.");
   } catch (err) {
     showToast("error", "Network error. Please try again.");
   }

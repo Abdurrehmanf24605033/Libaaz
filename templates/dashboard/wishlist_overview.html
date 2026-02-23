@@ -30,7 +30,7 @@
         <tr>
           <td>
             {% if item.product.images %}
-            <img src="{{ item.product.images.url }}" alt="" class="rounded" style="width:48px; height:48px; object-fit:cover;" />
+            <img src="{{ item.product.images.url }}" alt="" class="rounded" width="48" height="48" style="object-fit:cover;" loading="lazy" />
             {% else %}
             <span class="text-muted small">—</span>
             {% endif %}

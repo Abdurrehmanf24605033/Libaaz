@@ -42,6 +42,7 @@ class Account(AbstractBaseUser):
     class Role(models.TextChoices):
         CUSTOMER = "customer", "Customer"
         SELLER = "seller", "Seller"
+        WAREHOUSE = "warehouse", "Warehouse Staff"
         ADMIN = "admin", "Admin"
 
     first_name = models.CharField(max_length=50)
@@ -49,7 +50,7 @@ class Account(AbstractBaseUser):
     username = models.CharField(max_length=50, unique=True)
     email = models.EmailField(max_length=100, unique=True)
     phone_number = models.CharField(max_length=50)
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.CUSTOMER)
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.CUSTOMER, db_index=True)
 
     # required
     date_joined = models.DateTimeField(auto_now_add=True)
@@ -88,6 +89,10 @@ class Account(AbstractBaseUser):
     def is_dashboard_admin(self) -> bool:
         # User is dashboard admin if they have ADMIN role OR are superadmin
         return self.role == self.Role.ADMIN or self.is_superadmin or self.is_admin
+
+    @property
+    def is_warehouse_staff(self) -> bool:
+        return self.role == self.Role.WAREHOUSE
 
 
 class UserProfile(models.Model):

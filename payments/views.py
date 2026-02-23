@@ -58,26 +58,25 @@ def stripe_webhook(request):
     except stripe.error.SignatureVerificationError:
         return JsonResponse({'error': 'Invalid signature'}, status=400)
     
-    # Handle the event
+    # Handle the event — verify payment before confirming order (Blueprint Section 10)
     if event['type'] == 'payment_intent.succeeded':
         payment_intent = event['data']['object']
         order_id = payment_intent['metadata'].get('order_id')
-        
+
         if order_id:
             try:
-                order = Order.objects.get(id=order_id)
-                # Process payment similar to order_payments view
-                payment = Payment.objects.create(
+                order = Order.objects.get(id=order_id, is_ordered=False)
+                from orders.views import _finalize_order, _increment_coupon_used
+                _finalize_order(
                     user=order.user,
-                    payment_id=payment_intent['id'],
+                    order=order,
                     payment_method='stripe',
-                    amount_paid=order.order_total,
-                    status='Completed'
+                    payment_id=payment_intent['id'],
+                    status='Completed',
+                    cart_items=None,  # Uses user's cart
                 )
-                order.payment = payment
-                order.is_ordered = True
-                order.save()
+                _increment_coupon_used(order)
             except Order.DoesNotExist:
                 pass
-    
+
     return JsonResponse({'status': 'success'})

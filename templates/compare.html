@@ -28,8 +28,8 @@
       <div class="product__item">
         <div class="product__banner">
           <a href="{{ p.get_url }}" class="product__images">
-            <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="product__img default" />
-            <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="product__img hover" />
+            <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
+            <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
           </a>
           <div class="product__actions">
             <a href="{{ p.get_url }}" class="action__btn" aria-label="Quick View">

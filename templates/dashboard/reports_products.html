@@ -1,12 +1,72 @@
 {% extends "dashboard/base_admin.html" %}
+{% load static %}
 {% block header_title %}Product Reports{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'dashboard/css/green-widgets.css' %}" />
+<style>
+.report-stat-card { background: #123035; border-radius: 16px; padding: 1.25rem; color: #fff; border: 1px solid rgba(160,201,165,0.25); box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15); transition: transform 0.2s, box-shadow 0.2s; }
+.report-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(56,167,171,0.45), 0 0 56px rgba(56,167,171,0.2); }
+.report-stat-card .stat-value { font-size: 1.75rem; font-weight: 800; }
+.report-stat-card .stat-label { font-size: 0.8rem; opacity: 0.95; margin-top: 0.25rem; }
+.report-chart-card { background: #1a3639; border-radius: 16px; padding: 1.25rem; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); color: #e6e8ec; }
+.report-chart-card .card-title { color: #38A7AB; font-weight: 700; margin-bottom: 1rem; }
+.report-table-card { background: #1a3639; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
+.report-table-card .table { color: #e6e8ec; margin: 0; }
+.report-table-card .table thead th { background: #123035; color: #A0C9A5; border-color: rgba(56,167,171,0.3); }
+.report-table-card .table tbody tr:hover { background: rgba(56,167,171,0.1); }
+</style>
+{% endblock %}
 {% block content %}
-<div class="card">
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="report-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-rupee fs-2 opacity-90"></i></div>
+      <div class="stat-value">Rs {{ total_revenue_products|floatformat:0 }}</div>
+      <div class="stat-label">Revenue (top products)</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="report-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-package fs-2 opacity-90"></i></div>
+      <div class="stat-value">{{ total_units_sold }}</div>
+      <div class="stat-label">Units sold (top 50)</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="report-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-list-ul fs-2 opacity-90"></i></div>
+      <div class="stat-value">{{ products_count }}</div>
+      <div class="stat-label">Products in report</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="report-stat-card h-100">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bx bx-trending-up fs-2 opacity-90"></i></div>
+      <div class="stat-value">Rs {{ avg_per_unit|floatformat:0 }}</div>
+      <div class="stat-label">Avg per unit (Rs)</div>
+    </div>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="report-chart-card card h-100">
+      <h5 class="card-title">Top 10 products by revenue</h5>
+      <div style="height: 320px;"><canvas id="productsChart" height="320"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="report-chart-card card h-100">
+      <h5 class="card-title">Revenue share (top 10)</h5>
+      <div style="height: 320px;"><canvas id="productsDonutChart" height="320"></canvas></div>
+    </div>
+  </div>
+</div>
+<div class="report-table-card card">
   <div class="card-body">
-    <h5 class="card-title">Top products by quantity sold</h5>
+    <h5 class="card-title text-primary mb-3">Top products by quantity sold</h5>
     <div class="table-responsive">
       <table class="table table-hover">
-        <thead>
+        <thead class="table-admin-dark">
           <tr>
             <th>Product</th>
             <th>Total sold</th>
@@ -18,7 +78,7 @@
           <tr>
             <td>{{ p.product__product_name }}</td>
             <td>{{ p.total_sold }}</td>
-            <td>{{ p.revenue|floatformat:0|default:"—" }}</td>
+            <td>Rs {{ p.revenue|floatformat:0|default:"—" }}</td>
           </tr>
           {% empty %}
           <tr><td colspan="3" class="text-center text-muted">No product sales yet.</td></tr>
@@ -28,4 +88,40 @@
     </div>
   </div>
 </div>
+<script src="{% static 'dashboard/sneat/vendor/libs/chartjs/chart.umd.min.js' %}"></script>
+<script>
+(function() {
+  if (typeof Chart === 'undefined') return;
+  var top10 = [{% for p in top_products|slice:":10" %}{ name: "{{ p.product__product_name|escapejs }}", sold: {{ p.total_sold }}, revenue: {{ p.revenue|default:0 }} }{% if not forloop.last %},{% endif %}{% endfor %}];
+  var textColor = '#e6e8ec';
+  var gridColor = 'rgba(56,167,171,0.2)';
+  if (document.getElementById('productsChart') && top10.length) {
+    new Chart(document.getElementById('productsChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: top10.map(function(x) { return x.name.length > 18 ? x.name.slice(0,18)+'…' : x.name; }),
+        datasets: [{ label: 'Revenue (Rs)', data: top10.map(function(x) { return x.revenue; }), backgroundColor: 'rgba(56,167,171,0.7)', borderColor: '#38A7AB', borderWidth: 1 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, y: { grid: { color: gridColor }, ticks: { color: textColor } } }
+      }
+    });
+  }
+  if (document.getElementById('productsDonutChart') && top10.length) {
+    var colors = ['#38A7AB','#0d9488','#14b8a6','#22c55e','#0f766e','#115e59','#2dd4bf','#5eead4','#134e4a','#1a3639'];
+    new Chart(document.getElementById('productsDonutChart').getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: top10.map(function(x) { return x.name.length > 15 ? x.name.slice(0,15)+'…' : x.name; }),
+        datasets: [{ data: top10.map(function(x) { return x.revenue; }), backgroundColor: colors, borderWidth: 2, borderColor: '#1a3639' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: textColor } } } }
+    });
+  }
+})();
+</script>
 {% endblock %}

@@ -5,10 +5,11 @@ app_name = "dashboard"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("dashboard/green/", views.dashboard_green, name="dashboard_green"),
+    path("dashboard/black/", views.dashboard_black, name="dashboard_black"),
     path("dashboard/products/", views.dashboard_products, name="dashboard_products"),
     path("dashboard/categories/", views.dashboard_categories, name="dashboard_categories"),
     path("dashboard/orders/", views.dashboard_orders, name="dashboard_orders"),
-    path("dashboard/accounts/", views.dashboard_accounts, name="dashboard_accounts"),
     path("orders/", views.orders_list, name="orders"),
     path("orders/<int:order_id>/", views.order_detail, name="order_detail"),
     path("orders/<int:order_id>/edit/", views.order_edit, name="order_edit"),
@@ -29,11 +30,6 @@ urlpatterns = [
     path("categories/<int:category_id>/edit/", views.category_edit, name="category_edit"),
     path("categories/<int:category_id>/delete/", views.category_delete, name="category_delete"),
 
-    path("deals/", views.deals_list, name="deals"),
-    path("deals/create/", views.deal_create, name="deal_create"),
-    path("deals/<int:deal_id>/edit/", views.deal_edit, name="deal_edit"),
-    path("deals/<int:deal_id>/delete/", views.deal_delete, name="deal_delete"),
-
     path("users/", views.users_list, name="users"),
     path("users/<int:user_id>/edit/", views.user_edit, name="user_edit"),
 
@@ -46,13 +42,19 @@ urlpatterns = [
     path("coupons/<int:coupon_id>/edit/", views.coupon_edit, name="coupon_edit"),
     path("coupons/<int:coupon_id>/delete/", views.coupon_delete, name="coupon_delete"),
 
+    path("hero-slider/", views.hero_slider_list, name="hero_slider_list"),
+    path("hero-slider/add/", views.hero_slider_add, name="hero_slider_add"),
+    path("hero-slider/<int:item_id>/edit/", views.hero_slider_edit, name="hero_slider_edit"),
+    path("hero-slider/<int:item_id>/remove/", views.hero_slider_remove, name="hero_slider_remove"),
+    path("hero-slider/reorder/", views.hero_slider_reorder, name="hero_slider_reorder"),
+
     path("cart/", views.cart_overview, name="cart_overview"),
     path("wishlist/", views.wishlist_overview, name="wishlist_overview"),
     path("wishlist/<int:item_id>/remove/", views.wishlist_remove_admin, name="wishlist_remove_admin"),
 
     path("reports/sales/", views.reports_sales, name="reports_sales"),
     path("reports/products/", views.reports_products, name="reports_products"),
-    path("reports/customers/", views.reports_customers, name="reports_customers"),
+    path("reports/orders/", views.reports_orders, name="reports_orders"),
 
     path("settings/general/", views.settings_general, name="settings_general"),
     path("settings/store/", views.settings_store, name="settings_store"),

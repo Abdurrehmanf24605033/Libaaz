@@ -153,42 +153,6 @@
       <tfoot><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></tfoot>
       {% endif %}
     </table>
-    {% else %}
-    <table class="table {% if style == 'dark' %}table-dark{% elif style == 'striped' %}table-striped{% elif style == 'bordered' %}table-bordered{% endif %}">
-      <thead class="{% if style == 'dark' or style == 'dark-head' %}table-dark{% elif style == 'light-head' %}table-light{% endif %}">
-        <tr>
-          <th>Deal</th>
-          <th>Product</th>
-          <th>Discount</th>
-          <th>Active</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody class="table-border-bottom-0">
-        {% for obj in object_list %}
-        <tr>
-          <td><strong>{{ obj.title }}</strong></td>
-          <td>{{ obj.product.product_name|default:"—" }}</td>
-          <td>{{ obj.discount_percent }}%</td>
-          <td><span class="badge bg-label-{% if obj.is_active %}success{% else %}secondary{% endif %}">{% if obj.is_active %}Yes{% else %}No{% endif %}</span></td>
-          <td>
-            <div class="dropdown">
-              <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></button>
-              <div class="dropdown-menu">
-                <a class="dropdown-item" href="{% url 'dashboard:deal_edit' obj.id %}"><i class="bx bx-edit-alt me-1"></i> Edit</a>
-                <a class="dropdown-item" href="{% url 'dashboard:deal_delete' obj.id %}"><i class="bx bx-trash me-1"></i> Delete</a>
-              </div>
-            </div>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-center py-4 text-muted">No deals.</td></tr>
-        {% endfor %}
-      </tbody>
-      {% if style == 'footer' %}
-      <tfoot><tr><th>Deal</th><th>Product</th><th>Discount</th><th>Active</th><th>Actions</th></tr></tfoot>
-      {% endif %}
-    </table>
     {% endif %}
   </div>
 </div>

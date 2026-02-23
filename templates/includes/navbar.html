@@ -43,6 +43,9 @@
         <li class="nav__item">
           <a href="{% url 'compare_page' %}" class="nav__link {% if request.path|slice:':8' == '/compare' %}active-link{% endif %}">Compare</a>
         </li>
+        <li class="nav__item">
+          <a href="{% if request.path == '/' or request.path == '' %}#about{% else %}{% url 'home' %}#about{% endif %}" class="nav__link" id="aboutNavLink">About Us</a>
+        </li>
       </ul>
       <form class="header__search" id="header-search-form" action="{% url 'search' %}" method="get" role="search">
         <input

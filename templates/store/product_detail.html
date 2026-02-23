@@ -33,7 +33,7 @@
 
       <!-- Images -->
       <div class="details__group">
-        <img src="{{ single_product.images.url }}"
+        <img src="{{ single_product.images.url }}" loading="lazy"
              alt="{{ single_product.product_name }}"
              class="details__img" />
 
@@ -42,10 +42,10 @@
             {% for image in product_gallery %}
             <img src="{{ image.image.url }}"
                  alt="{{ single_product.product_name }}"
-                 class="details__small-img" />
+                 class="details__small-img" loading="lazy" />
             {% endfor %}
           {% else %}
-            <img src="{{ single_product.images.url }}"
+            <img src="{{ single_product.images.url }}" loading="lazy"
                  alt="{{ single_product.product_name }}"
                  class="details__small-img" />
           {% endif %}
@@ -216,7 +216,7 @@
 
           <label class="form__label">Your rating (1–5 stars)</label>
           <div class="rate__product rate__product--select">
-            {% for i in "12345" %}
+            {% for i in "54321" %}
               <label class="rate__star" title="{{ i }} star{{ i|pluralize }}">
                 <input type="radio" name="rating" value="{{ i }}" required>
                 <i class="fas fa-star"></i>

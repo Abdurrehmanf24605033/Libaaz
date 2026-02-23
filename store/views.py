@@ -131,6 +131,7 @@ def store(request, category_slug=None):
         "per_page": per_page,
         "per_page_options": per_page_options,
         "paginator_display_pages": paginator_display_pages,
+        "scroll_position": request.GET.get("scroll"),
     }
     return render(request, "store/store.html", context)
 

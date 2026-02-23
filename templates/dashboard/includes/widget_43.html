@@ -1,0 +1,15 @@
+{% load static %}
+<!-- 43: Sales vs Profits (from 43<!DOCTYPE html>.html), no picture divs -->
+<div class="dw-43-wrapper h-100">
+  <div class="dw-mountain"></div>
+  <div class="dw-bottom-curve"></div>
+  <div class="dw-top-line"></div>
+  <div class="dw-title">Sales vs Profits</div>
+  <div class="dw-subtitle">JAN - JUN {% now "Y" %}</div>
+  <div class="dw-chart-area">
+    <canvas id="dw43Chart" height="160"></canvas>
+    <div class="dw-vertical-left">SALES (K)</div>
+    <div class="dw-vertical-right">PROFITS (Rs)</div>
+  </div>
+  <div class="dw-month-label">MONTHS</div>
+</div>
