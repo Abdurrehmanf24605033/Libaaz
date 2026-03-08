@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/sellify_web.css' %}" />
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon-green.svg' %}" />
+  <title>{% block title %}Libaaz{% endblock %}</title>
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="sellify-body">
+  <!-- Header: menu | search bar | cart -->
+  <header class="sellify-header">
+    <button class="sellify-header__menu" onclick="document.getElementById('sellify-drawer').classList.add('open')" aria-label="Menu">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <form class="sellify-header__search" action="/app/" method="get">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" name="keyword" placeholder="Search products..." value="{{ sellify_search_value|default:'' }}" />
+    </form>
+    <a href="/app/cart/" class="sellify-header__cart">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span class="sellify-badge" data-cart-count>{{ cart_count|default:0 }}</span>
+    </a>
+  </header>
+
+  <!-- Drawer -->
+  <div id="sellify-drawer" class="sellify-drawer">
+    <div class="sellify-drawer__backdrop" onclick="document.getElementById('sellify-drawer').classList.remove('open')"></div>
+    <div class="sellify-drawer__panel">
+      <div class="sellify-drawer__header">
+        <span>Menu</span>
+        <button onclick="document.getElementById('sellify-drawer').classList.remove('open')" aria-label="Close">✕</button>
+      </div>
+      <a href="/app/" class="sellify-drawer__item">Home</a>
+      <a href="/app/cart/" class="sellify-drawer__item">Cart</a>
+      <a href="/app/wishlist/" class="sellify-drawer__item">Wishlist</a>
+      <a href="/app/compare/" class="sellify-drawer__item">Compare</a>
+      {% if user.is_authenticated %}
+      <a href="/app/account/" class="sellify-drawer__item">Account</a>
+      {% else %}
+      <a href="/app/login/?next={{ request.path }}" class="sellify-drawer__item">Sign In</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="toast-container" style="position:fixed;top:24px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none;"></div>
+
+  <main class="sellify-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Bottom bar -->
+  <nav class="sellify-bottom-bar">
+    <a href="/app/" class="sellify-tab {% if request.resolver_match.url_name == 'sellify_app_home' %}active{% endif %}">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/app/cart/" class="sellify-tab {% if request.resolver_match.url_name == 'sellify_cart' %}active{% endif %}" >
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      {% if cart_count %}<span class="sellify-tab-badge">{{ cart_count }}</span>{% endif %}
+      <span>Cart</span>
+    </a>
+    <a href="/app/compare/" class="sellify-tab {% if request.resolver_match.url_name == 'sellify_compare' %}active{% endif %}" >
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      {% if compare_count %}<span class="sellify-tab-badge">{{ compare_count }}</span>{% endif %}
+      <span>Compare</span>
+    </a>
+    <a href="/app/wishlist/" class="sellify-tab {% if request.resolver_match.url_name == 'sellify_wishlist' %}active{% endif %}" >
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      {% if wishlist_count %}<span class="sellify-tab-badge">{{ wishlist_count }}</span>{% endif %}
+      <span>Wishlist</span>
+    </a>
+    <a href="{% if user.is_authenticated %}/app/account/{% else %}/app/login/?next={{ request.path }}{% endif %}" class="sellify-tab {% if request.resolver_match.url_name == 'sellify_account' %}active{% endif %}" >
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Account</span>
+    </a>
+  </nav>
+
+  <script src="{% static 'js/cart_ajax.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

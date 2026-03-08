@@ -1,17 +1,15 @@
-"""greatkart URL Configuration
+"""
+ROOT URL CONFIGURATION (libaaz/urls.py)
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/3.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+WHAT THIS FILE DOES:
+  Maps URL paths (e.g. /store/, /cart/) to the code that handles them (views).
+  When a user visits a URL, Django checks urlpatterns from top to bottom.
+
+CONCEPTS:
+  - path('', views.home, name='home'): '' = home URL, views.home = function to call.
+  - path('store/', include('store.urls')): URLs starting with store/ go to store/urls.py.
+  - name='home' lets us refer to this URL in templates: {% url 'home' %}
+  - static(...) serves uploaded media files (e.g. /media/photos/products/...) in dev.
 """
 from django.urls import path, include
 from . import views
@@ -21,6 +19,7 @@ from django.conf import settings
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('app/', include('libaaz.sellify_web_urls')),
     path('store/', include('store.urls')),
     # NOTE: We do NOT use Django admin at all.
     # cart/ routes to the real `carts` app.
@@ -48,6 +47,9 @@ urlpatterns = [
     
     # Payments
     path('payments/', include('payments.urls')),
-    
+
+    # Team Member public pages
+    path('team/<slug:slug>/', views.team_member_detail, name='team_member_detail'),
+
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

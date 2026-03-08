@@ -5,16 +5,41 @@ from django.shortcuts import get_object_or_404, redirect, render
 from datetime import date
 from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 from core.models import Setting
-from store.models import Compare, Deal, HeroSliderProduct, Product, ReviewRating
+from store.models import Compare, Deal, HeroSliderProduct, Product, ReviewRating, TeamMember, MegaSale
 from category.models import Category
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
 from store.models import Wishlist
 
 
+def _current_season():
+    """Return the current season name based on month."""
+    month = date.today().month
+    if month in (3, 4, 5):
+        return 'spring'
+    elif month in (6, 7, 8):
+        return 'summer'
+    elif month in (9, 10, 11):
+        return 'autumn'
+    else:
+        return 'winter'
+
+
 def home(request):
-    # Featured: all products with pagination
+    """
+    Home page view. Called when the user visits the site root (e.g. /).
+
+    CONCEPT - View: This function receives the HTTP request, loads data from the
+    database (products, categories, reviews, etc.), and RETURNS an HTTP response
+    (the rendered HTML page). The return at the end is what the browser receives.
+
+    LOGIC: 1) Build product queryset with pagination. 2) Load categories, reviews,
+    new arrivals, popular products, hero slider. 3) Pass all as 'context' to the
+    template. 4) Return render(...) = send the filled HTML back to the browser.
+    """
+    # Queryset: all available products, join category (select_related = one DB hit), newest first
     products_qs = Product.objects.filter(is_available=True).select_related("category").order_by("-created_date")
     per_page_options = [6, 8, 10, 12]
     try:
@@ -167,6 +192,29 @@ def home(request):
         .order_by("?")[:3]
     )
 
+    # Team Members (active, ordered)
+    team_members = list(TeamMember.objects.filter(is_active=True).order_by('sort_order', 'id')[:4])
+
+    # Seasonal Collection — products matching current season
+    current_season = _current_season()
+    seasonal_products = list(
+        Product.objects.filter(is_available=True, season=current_season)
+        .select_related('category')
+        .order_by('-created_date')[:12]
+    )
+
+    # Mega Sale — get currently active deal
+    now = timezone.now()
+    mega_sale = (
+        MegaSale.objects.filter(is_active=True)
+        .filter(Q(start_date__isnull=True) | Q(start_date__lte=now))
+        .filter(Q(end_date__isnull=True) | Q(end_date__gte=now))
+        .prefetch_related('featured_products__category')
+        .order_by('-created_at')
+        .first()
+    )
+    mega_sale_products = list(mega_sale.featured_products.filter(is_available=True).select_related('category')[:6]) if mega_sale else []
+
     def _get_setting(key, default=""):
         try:
             return Setting.objects.get(key=key).value
@@ -198,6 +246,11 @@ def home(request):
         "top_selling_showcase": top_selling_showcase,
         "deals_outlet_showcase": deals_outlet_showcase,
         "trendy_showcase": trendy_showcase,
+        "team_members": team_members,
+        "seasonal_products": seasonal_products,
+        "current_season": current_season,
+        "mega_sale": mega_sale,
+        "mega_sale_products": mega_sale_products,
     }
     return render(request, "home.html", context)
 
@@ -344,3 +397,61 @@ def checkout(request):
 
 def accounts(request):
     return render(request, 'accounts.html')
+
+
+def team_member_detail(request, slug):
+    member = get_object_or_404(TeamMember, slug=slug, is_active=True)
+    other_members = TeamMember.objects.filter(is_active=True).exclude(id=member.id).order_by('sort_order')[:3]
+    return render(request, 'team_member_detail.html', {'member': member, 'other_members': other_members})
+
+
+def sellify_app_home(request):
+    """Sellify-style web app home — matches mobile app layout."""
+    base_qs = Product.objects.filter(is_available=True).select_related("category")
+    categories = list(Category.objects.all())
+
+    # Showcase sections (same logic as API)
+    hot_releases = list(base_qs.order_by("-created_date")[:3])
+    deals_outlet_showcase = list(base_qs.order_by("-price")[:3])
+    try:
+        trendy_showcase = list(
+            base_qs.order_by("?")[:3]
+        )
+    except Exception:
+        trendy_showcase = list(base_qs.order_by("-created_date")[:3])
+
+    # Product grid with category filter
+    category_slug = request.GET.get("category", "").strip()
+    current_category = None
+    if category_slug:
+        try:
+            current_category = Category.objects.get(slug=category_slug)
+            base_qs = base_qs.filter(category=current_category)
+        except Category.DoesNotExist:
+            pass
+
+    # Keyword search (header search bar)
+    keyword = request.GET.get("keyword", "").strip() or request.GET.get("q", "").strip()
+    if keyword:
+        from django.db.models import Q
+        base_qs = base_qs.filter(
+            Q(product_name__icontains=keyword) | Q(description__icontains=keyword)
+        )
+
+    products_qs = base_qs.order_by("-created_date")
+    paginator = Paginator(products_qs, 12)
+    page = request.GET.get("page", 1)
+    try:
+        products = paginator.page(page)
+    except (PageNotAnInteger, EmptyPage):
+        products = paginator.page(1)
+
+    return render(request, "sellify_web/home.html", {
+        "hot_releases": hot_releases,
+        "deals_outlet_showcase": deals_outlet_showcase,
+        "trendy_showcase": trendy_showcase,
+        "categories": categories,
+        "products": products,
+        "current_category": current_category,
+        "search_keyword": keyword,
+    })

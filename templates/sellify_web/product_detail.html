@@ -1,0 +1,152 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static store_extras %}
+
+{% block title %}{{ single_product.product_name }} — Libaaz{% endblock %}
+
+{% block content %}
+<div class="sellify-pd sellify-pd--mobile-match">
+  <!-- Back button -->
+  <a href="javascript:history.back()" class="sellify-pd__back-btn" aria-label="Go back">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+  </a>
+
+  <!-- Image slider / gallery -->
+  <div class="sellify-pd__gallery-top">
+    <div class="sellify-pd__main-img-wrap">
+      <img src="{{ single_product.images.url }}" alt="{{ single_product.product_name }}" class="sellify-pd__main-img" id="pd-main-img" loading="lazy" />
+    </div>
+    {% if product_gallery %}
+    <div class="sellify-pd__thumbs">
+      <button type="button" class="sellify-pd__thumb active" data-src="{{ single_product.images.url }}">
+        <img src="{{ single_product.images.url }}" alt="" loading="lazy" />
+      </button>
+      {% for img in product_gallery %}
+      <button type="button" class="sellify-pd__thumb" data-src="{{ img.image.url }}">
+        <img src="{{ img.image.url }}" alt="" loading="lazy" />
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Rating + Price row (mobile style) -->
+  <div class="sellify-pd__rating-row">
+    <div class="sellify-pd__rating-left">
+      <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" class="sellify-pd__star-icon"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <span class="sellify-pd__rating-text">{{ single_product.averageReview|default:0|floatformat:1 }}</span>
+    </div>
+    <div class="sellify-pd__price-label">
+      $ <span class="sellify-pd__price-value">{{ single_product.price }}</span>
+    </div>
+  </div>
+
+  <!-- Product name -->
+  <h1 class="sellify-pd__title">{{ single_product.product_name }}</h1>
+
+  <!-- Body section -->
+  <div class="sellify-pd__body">
+    <h3 class="sellify-pd__section-title">Description</h3>
+    <p class="sellify-pd__description">{{ single_product.description|default:"" }}</p>
+
+    <!-- Stock -->
+    <div class="sellify-pd__stock-row">
+      <span class="sellify-pd__section-title">
+        {% if single_product.stock > 0 %}✓ In Stock{% else %}✗ Out of Stock{% endif %}
+      </span>
+      {% if single_product.stock != None %}
+      <span class="sellify-pd__stock-count">{{ single_product.stock }} left</span>
+      {% endif %}
+    </div>
+
+    <!-- Reviews -->
+    <div class="sellify-pd__reviews-header">
+      <h3 class="sellify-pd__section-title">Reviews ({{ single_product.countReview|default:0 }})</h3>
+      <button type="button" class="sellify-pd__write-review-btn" id="toggle-review-form">
+        <span class="show-text">Write a Review</span>
+        <span class="hide-text" style="display:none">Cancel</span>
+      </button>
+    </div>
+
+    <!-- Review form (toggleable) -->
+    <form action="{% url 'sellify_submit_review' single_product.id %}" method="POST" class="sellify-pd__review-form" id="review-form" style="display:none">
+      {% csrf_token %}
+      <div class="sellify-pd__star-row">
+        {% for i in "12345" %}
+        <label class="sellify-pd__star-label">
+          <input type="radio" name="rating" value="{{ i }}" required>
+          <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24" class="sellify-pd__star-input"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </label>
+        {% endfor %}
+      </div>
+      {% if not user.is_authenticated %}
+      <input type="text" name="reviewer_name" placeholder="Your Name *" class="sellify-pd__input" maxlength="100" required />
+      <input type="email" name="reviewer_email" placeholder="Your Email *" class="sellify-pd__input" required />
+      {% endif %}
+      <input type="text" name="subject" placeholder="Subject" class="sellify-pd__input" maxlength="100" />
+      <textarea name="review" placeholder="Your Review" class="sellify-pd__textarea" required></textarea>
+      <button type="submit" class="sellify-pd__submit-btn">Submit Review</button>
+    </form>
+
+    <!-- Reviews list -->
+    {% for review in reviews %}
+    <div class="sellify-pd__review-card">
+      <div class="sellify-pd__review-card-header">
+        <span class="sellify-pd__reviewer-name">{% if review.user %}{{ review.user.get_full_name|default:review.user.email }}{% else %}{{ review.reviewer_name|default:"Anonymous" }}{% endif %}</span>
+        <div class="sellify-pd__review-stars">
+          {% for i in "12345" %}<span class="{% if forloop.counter <= review.rating %}filled{% endif %}">★</span>{% endfor %}
+        </div>
+      </div>
+      {% if review.subject %}<p class="sellify-pd__review-subject">{{ review.subject }}</p>{% endif %}
+      {% if review.review %}<p class="sellify-pd__review-text">{{ review.review }}</p>{% endif %}
+    </div>
+    {% empty %}
+    <p class="sellify-pd__no-reviews">No reviews yet. Be the first!</p>
+    {% endfor %}
+  </div>
+
+  <!-- Sticky Add to Cart footer (PaymentFooter style) -->
+  <div class="sellify-payment-footer sellify-payment-footer--sticky">
+    <div class="sellify-payment-footer__price-box">
+      <span class="sellify-payment-footer__label">Price</span>
+      <span class="sellify-payment-footer__amount">$ <span>{{ single_product.price }}</span></span>
+    </div>
+    {% if single_product.stock <= 0 %}
+    <span class="sellify-payment-footer__btn sellify-payment-footer__btn--disabled">Out of Stock</span>
+    {% elif in_cart %}
+    <a href="{% url 'sellify_cart' %}" class="sellify-payment-footer__btn">Go to Cart</a>
+    {% else %}
+    <form action="{% url 'add_cart' single_product.id %}?next=/app/cart/" method="POST" style="flex:1;display:flex;">
+      {% csrf_token %}
+      <button type="submit" class="sellify-payment-footer__btn sellify-payment-footer__btn--full">Add to Cart</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function(){
+  var thumbs = document.querySelectorAll('.sellify-pd__thumb');
+  var mainImg = document.getElementById('pd-main-img');
+  thumbs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      thumbs.forEach(function(t){ t.classList.remove('active'); });
+      btn.classList.add('active');
+      if(mainImg && btn.dataset.src) mainImg.src = btn.dataset.src;
+    });
+  });
+
+  var toggleBtn = document.getElementById('toggle-review-form');
+  var form = document.getElementById('review-form');
+  var showText = toggleBtn && toggleBtn.querySelector('.show-text');
+  var hideText = toggleBtn && toggleBtn.querySelector('.hide-text');
+  if (toggleBtn && form) {
+    toggleBtn.addEventListener('click', function(){
+      var isShown = form.style.display !== 'none';
+      form.style.display = isShown ? 'none' : 'flex';
+      if (showText) showText.style.display = isShown ? 'inline' : 'none';
+      if (hideText) hideText.style.display = isShown ? 'none' : 'inline';
+    });
+  }
+})();
+</script>
+{% endblock %}

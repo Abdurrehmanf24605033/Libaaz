@@ -1,0 +1,147 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static %}
+
+{% block title %}Libaaz — Find Your Favorite Fit{% endblock %}
+
+{% block content %}
+  <!-- Hot Releases -->
+  {% if hot_releases %}
+  <section class="sellify-section">
+    <h2 class="sellify-section-title">Hot Releases</h2>
+    <div class="sellify-row">
+      {% for product in hot_releases %}
+      <div class="sellify-showcase-card">
+        <div class="sellify-showcase-card__img-wrap">
+          <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="sellify-showcase-card__img" loading="lazy" />
+        </div>
+        <div class="sellify-showcase-card__info">
+          <div>
+            <span class="sellify-showcase-card__cat">{{ product.category.category_name|upper }}</span>
+            <a href="/app/product/{{ product.id }}/" class="sellify-showcase-card__name">{{ product.product_name }}</a>
+            <div class="sellify-showcase-card__price">${{ product.price }}</div>
+          </div>
+          <div class="sellify-showcase-card__actions">
+            <a href="{% url 'add_cart' product.id %}?next=/app/cart/" class="sellify-showcase-card__btn sellify-showcase-card__btn--cart" data-ajax-cart="1" title="Add to Cart">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </a>
+            <a href="{% url 'sellify_wishlist_add' product.id %}?next=/app/" class="sellify-showcase-card__btn sellify-showcase-card__btn--outline" title="Wishlist">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </a>
+            <a href="{% url 'sellify_compare_add' product.id %}?next=/app/" class="sellify-showcase-card__btn sellify-showcase-card__btn--outline" title="Compare">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Deals & Outlet -->
+  {% if deals_outlet_showcase %}
+  <section class="sellify-section">
+    <h2 class="sellify-section-title">Deals & Outlet</h2>
+    <div class="sellify-row">
+      {% for product in deals_outlet_showcase %}
+      <div class="sellify-showcase-card">
+        <div class="sellify-showcase-card__img-wrap">
+          <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="sellify-showcase-card__img" loading="lazy" />
+        </div>
+        <div class="sellify-showcase-card__info">
+          <div>
+            <span class="sellify-showcase-card__cat">{{ product.category.category_name|upper }}</span>
+            <a href="/app/product/{{ product.id }}/" class="sellify-showcase-card__name">{{ product.product_name }}</a>
+            <div class="sellify-showcase-card__price">${{ product.price }}</div>
+          </div>
+          <div class="sellify-showcase-card__actions">
+            <a href="{% url 'add_cart' product.id %}?next=/app/cart/" class="sellify-showcase-card__btn sellify-showcase-card__btn--cart" data-ajax-cart="1" title="Add to Cart">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </a>
+            <a href="{% url 'sellify_wishlist_add' product.id %}?next=/app/" class="sellify-showcase-card__btn sellify-showcase-card__btn--outline" title="Wishlist">❤</a>
+            <a href="{% url 'sellify_compare_add' product.id %}?next=/app/" class="sellify-showcase-card__btn sellify-showcase-card__btn--outline" title="Compare">⇄</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Trendy -->
+  {% if trendy_showcase %}
+  <section class="sellify-section">
+    <h2 class="sellify-section-title">Trendy</h2>
+    <div class="sellify-row">
+      {% for product in trendy_showcase %}
+      <div class="sellify-showcase-card">
+        <div class="sellify-showcase-card__img-wrap">
+          <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="sellify-showcase-card__img" loading="lazy" />
+        </div>
+        <div class="sellify-showcase-card__info">
+          <div>
+            <span class="sellify-showcase-card__cat">{{ product.category.category_name|upper }}</span>
+            <a href="/app/product/{{ product.id }}/" class="sellify-showcase-card__name">{{ product.product_name }}</a>
+            <div class="sellify-showcase-card__price">${{ product.price }}</div>
+          </div>
+          <div class="sellify-showcase-card__actions">
+            <a href="{% url 'add_cart' product.id %}?next=/app/cart/" class="sellify-showcase-card__btn sellify-showcase-card__btn--cart" data-ajax-cart="1" title="Add to Cart">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </a>
+            <a href="{% url 'sellify_wishlist_add' product.id %}?next=/app/" class="sellify-showcase-card__btn sellify-showcase-card__btn--outline" title="Wishlist">❤</a>
+            <a href="{% url 'sellify_compare_add' product.id %}?next=/app/" class="sellify-showcase-card__btn sellify-showcase-card__btn--outline" title="Compare">⇄</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="sellify-divider"></div>
+
+  <!-- Category pills -->
+  <div class="sellify-cats">
+    <a href="/app/" class="sellify-cat {% if not current_category %}active{% endif %}">All</a>
+    {% for cat in categories %}
+    <a href="/app/?category={{ cat.slug }}" class="sellify-cat {% if current_category and current_category.id == cat.id %}active{% endif %}">{{ cat.category_name }}</a>
+    {% endfor %}
+  </div>
+
+  <!-- Product grid -->
+  <div class="sellify-grid">
+    {% for product in products %}
+    <div class="sellify-product-card">
+      <a href="/app/product/{{ product.id }}/" style="text-decoration:none;color:inherit;">
+        <div class="sellify-product-card__img-wrap">
+          <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="sellify-product-card__img" loading="lazy" />
+          <div class="sellify-product-card__rating">★ {{ product.averageReview|default:0|floatformat:1 }}</div>
+        </div>
+        <h3 class="sellify-product-card__title">{{ product.product_name }}</h3>
+      </a>
+      <div class="sellify-product-card__footer">
+        <span class="sellify-product-card__price">$ <span>{{ product.price }}</span></span>
+        <div class="sellify-product-card__icons">
+          <a href="{% url 'sellify_wishlist_add' product.id %}?next=/app/" class="sellify-product-card__icon" title="Wishlist">❤</a>
+          <a href="{% url 'sellify_compare_add' product.id %}?next=/app/" class="sellify-product-card__icon" title="Compare">⇄</a>
+          <a href="{% url 'add_cart' product.id %}?next=/app/cart/" class="sellify-product-card__icon sellify-product-card__icon--add" data-ajax-cart="1" title="Add to Cart">+</a>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <p class="sellify-empty" style="grid-column: 1/-1;">No products available.</p>
+    {% endfor %}
+  </div>
+
+  {% if products.has_other_pages %}
+  <div style="padding: 24px 16px; text-align: center;">
+    {% if products.has_previous %}
+    <a href="?page={{ products.previous_page_number }}{% if current_category %}&category={{ current_category.slug }}{% endif %}" style="margin-right: 12px; color: #D17842;">← Previous</a>
+    {% endif %}
+    <span style="color: #666;">Page {{ products.number }} of {{ products.paginator.num_pages }}</span>
+    {% if products.has_next %}
+    <a href="?page={{ products.next_page_number }}{% if current_category %}&category={{ current_category.slug }}{% endif %}" style="margin-left: 12px; color: #D17842;">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endblock %}

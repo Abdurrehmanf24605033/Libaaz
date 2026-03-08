@@ -1,0 +1,69 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static %}
+
+{% block title %}My Orders — Libaaz{% endblock %}
+
+{% block content %}
+<div class="sellify-orders-page">
+  {% if not user.is_authenticated and not guest_email %}
+  <!-- Guest: email lookup form -->
+  <div class="sellify-orders-email-prompt">
+    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="sellify-orders-email-icon"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <h2 class="sellify-orders-email-title">Find Your Orders</h2>
+    <p class="sellify-orders-email-sub">Enter the email you used when checking out</p>
+    <form method="GET" action="{% url 'sellify_orders' %}" class="sellify-orders-email-form">
+      <input type="email" name="email" placeholder="your@email.com" required class="sellify-orders-email-input" />
+      <button type="submit" class="sellify-pd__btn sellify-pd__btn--primary">Look Up Orders</button>
+    </form>
+  </div>
+  {% else %}
+  <h1 class="sellify-orders-page__title">My Orders</h1>
+  {% if not user.is_authenticated and guest_email %}
+  <a href="{% url 'sellify_orders' %}" class="sellify-orders-change-email">Orders for: {{ guest_email }} (change)</a>
+  {% endif %}
+
+  {% if orders %}
+  <div class="sellify-orders-list">
+    {% for order in orders %}
+    <a href="{% url 'sellify_order_detail' order.id %}{% if not user.is_authenticated %}?email={{ guest_email|urlencode }}{% endif %}" class="sellify-order-card">
+      <div class="sellify-order-card__header">
+        <div>
+          <span class="sellify-order-card__number">Order #{{ order.order_number }}</span>
+          <span class="sellify-order-card__date">{{ order.created_at|date:"M d, Y" }}</span>
+        </div>
+        <span class="sellify-order-card__status sellify-order-card__status--{{ order.status|lower }}">{{ order.status }}</span>
+      </div>
+      <div class="sellify-order-card__body">
+        <span class="sellify-order-card__items">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/></svg>
+          {% with count=order.orderproduct_set.count %}{{ count }} item{{ count|pluralize }}{% endwith %}
+        </span>
+        <span class="sellify-order-card__total">${{ order.order_total|floatformat:2 }}</span>
+      </div>
+      <div class="sellify-order-card__footer">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polyline points="16 8 20 8 23 11 23 16 1 16 1 11 5 11"/><circle cx="5.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>
+        <span>{{ order.payment_method|default:"COD" }}</span>
+        <span class="sellify-order-card__chevron">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sellify-orders-empty">
+    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <p class="sellify-orders-empty__title">No orders yet</p>
+    <p class="sellify-orders-empty__sub">
+      {% if user.is_authenticated %}Your orders will appear here after you place one.{% else %}No orders found for {{ guest_email }}.{% endif %}
+    </p>
+    {% if not user.is_authenticated %}
+    <a href="{% url 'sellify_orders' %}" class="sellify-pd__btn sellify-pd__btn--primary">Try Another Email</a>
+    {% else %}
+    <a href="{% url 'sellify_app_home' %}" class="sellify-pd__btn sellify-pd__btn--primary">Start Shopping</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

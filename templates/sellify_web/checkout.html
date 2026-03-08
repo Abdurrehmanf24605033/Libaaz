@@ -1,0 +1,109 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static %}
+
+{% block title %}Checkout — Libaaz{% endblock %}
+
+{% block content %}
+<div class="sellify-checkout-page">
+  <form method="POST" action="{% url 'place_order' %}" id="sellify-checkout-form" class="sellify-checkout-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="/app/orders/" />
+    <input type="hidden" name="payment_method" value="COD" />
+
+    {% if form.errors %}
+    <div class="sellify-checkout-errors">Please fix the errors below.</div>
+    {% endif %}
+
+    <!-- Delivery Information -->
+    <section class="sellify-checkout-section">
+      <div class="sellify-checkout-section__header">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <h3>Delivery Information</h3>
+      </div>
+      <div class="sellify-checkout-row">
+        <div class="sellify-checkout-field">
+          <label for="id_first_name">First Name *</label>
+          <input type="text" name="first_name" id="id_first_name" value="{{ form.first_name.value|default:'' }}" required class="sellify-checkout-input" placeholder="First Name" />
+          {% if form.first_name.errors %}<span class="sellify-checkout-error">{{ form.first_name.errors.0 }}</span>{% endif %}
+        </div>
+        <div class="sellify-checkout-field">
+          <label for="id_last_name">Last Name *</label>
+          <input type="text" name="last_name" id="id_last_name" value="{{ form.last_name.value|default:'' }}" class="sellify-checkout-input" placeholder="Last Name" />
+          {% if form.last_name.errors %}<span class="sellify-checkout-error">{{ form.last_name.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="sellify-checkout-field">
+        <label for="id_email">Email *</label>
+        <input type="email" name="email" id="id_email" value="{{ form.email.value|default:'' }}" required class="sellify-checkout-input" placeholder="your@email.com" />
+        {% if form.email.errors %}<span class="sellify-checkout-error">{{ form.email.errors.0 }}</span>{% endif %}
+      </div>
+      <div class="sellify-checkout-field">
+        <label for="id_phone">Phone *</label>
+        <input type="text" name="phone" id="id_phone" value="{{ form.phone.value|default:'' }}" required class="sellify-checkout-input" placeholder="Phone number" />
+        {% if form.phone.errors %}<span class="sellify-checkout-error">{{ form.phone.errors.0 }}</span>{% endif %}
+      </div>
+      <div class="sellify-checkout-field">
+        <label for="id_address_line_1">Address *</label>
+        <input type="text" name="address_line_1" id="id_address_line_1" value="{{ form.address_line_1.value|default:'' }}" required class="sellify-checkout-input" placeholder="Street address" />
+        {% if form.address_line_1.errors %}<span class="sellify-checkout-error">{{ form.address_line_1.errors.0 }}</span>{% endif %}
+      </div>
+      <div class="sellify-checkout-field">
+        <label for="id_address_line_2">Apt / Suite (optional)</label>
+        <input type="text" name="address_line_2" id="id_address_line_2" value="{{ form.address_line_2.value|default:'' }}" class="sellify-checkout-input" placeholder="Apt, suite, etc." />
+      </div>
+      <div class="sellify-checkout-row">
+        <div class="sellify-checkout-field">
+          <label for="id_city">City</label>
+          <input type="text" name="city" id="id_city" value="{{ form.city.value|default:'' }}" class="sellify-checkout-input" placeholder="City" />
+        </div>
+        <div class="sellify-checkout-field">
+          <label for="id_state">State</label>
+          <input type="text" name="state" id="id_state" value="{{ form.state.value|default:'' }}" class="sellify-checkout-input" placeholder="State" />
+        </div>
+      </div>
+      <div class="sellify-checkout-field">
+        <label for="id_country">Country</label>
+        <input type="text" name="country" id="id_country" value="{{ form.country.value|default:'' }}" class="sellify-checkout-input" placeholder="Country" />
+      </div>
+    </section>
+
+    <!-- Payment Method -->
+    <section class="sellify-checkout-section">
+      <div class="sellify-checkout-section__header">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        <h3>Payment Method</h3>
+      </div>
+      <div class="sellify-checkout-payment-option">
+        <svg width="18" height="18" fill="none" stroke="var(--sellify-orange)" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polyline points="16 8 20 8 23 11 23 16 1 16 1 11 5 11"/><circle cx="5.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>
+        <span>Cash on Delivery (COD)</span>
+        <svg width="18" height="18" fill="none" stroke="var(--sellify-orange)" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+    </section>
+
+    <!-- Order Summary -->
+    <section class="sellify-checkout-section">
+      <div class="sellify-checkout-section__header">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <h3>Order Summary</h3>
+      </div>
+      {% for item in cart_items %}
+      <div class="sellify-checkout-summary-row">
+        <span class="sellify-checkout-summary-name">{{ item.product.product_name }} × {{ item.quantity }}</span>
+        <span class="sellify-checkout-summary-price">${{ item.sub_total|floatformat:2 }}</span>
+      </div>
+      {% endfor %}
+      <div class="sellify-checkout-summary-row sellify-checkout-summary-total">
+        <span>Total</span>
+        <strong>${{ grand_total|floatformat:2 }}</strong>
+      </div>
+    </section>
+
+    {% if applied_coupon %}<input type="hidden" name="coupon_code" value="{{ applied_coupon.code }}" />{% endif %}
+    <input type="hidden" name="order_note" value="" />
+    <input type="hidden" name="address_lat" value="" />
+    <input type="hidden" name="address_lng" value="" />
+
+    <button type="submit" class="sellify-checkout-place-btn">Place Order</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static %}
+
+{% block title %}Cart — Libaaz{% endblock %}
+
+{% block content %}
+<div class="sellify-cart-page">
+  <h1 class="sellify-cart-page__title">Cart</h1>
+
+  {% if not cart_items %}
+  <div class="sellify-cart-empty sellify-empty-state">
+    <div class="sellify-empty-state__animation">
+      <svg width="120" height="120" fill="none" stroke="#E8D5C8" stroke-width="1.5" viewBox="0 0 24 24" class="sellify-empty-state__icon"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+    </div>
+    <p class="sellify-empty-state__title">Cart is Empty</p>
+    <a href="{% url 'sellify_app_home' %}" class="sellify-pd__btn sellify-pd__btn--primary">Continue Shopping</a>
+  </div>
+  {% else %}
+  <div class="sellify-cart-items">
+    {% for item in cart_items %}
+    <div class="sellify-cart-item sellify-cart-item--mobile">
+      <a href="{% url 'sellify_product_detail' item.product.id %}" class="sellify-cart-item__img-wrap">
+        <img src="{{ item.product.images.url }}" alt="{{ item.product.product_name }}" class="sellify-cart-item__img" loading="lazy" />
+      </a>
+      <div class="sellify-cart-item__info">
+        <a href="{% url 'sellify_product_detail' item.product.id %}" class="sellify-cart-item__name">{{ item.product.product_name }}</a>
+        <p class="sellify-cart-item__unit-price">${{ item.product.price|floatformat:2 }}</p>
+        <div class="sellify-cart-item__subtotal-row">
+          <span class="sellify-cart-item__subtotal">$<span>{{ item.sub_total|floatformat:2 }}</span></span>
+        </div>
+        <div class="sellify-cart-item__qty">
+          <form method="post" action="{% url 'decrease_cart_quantity' item.id %}?next=/app/cart/" class="sellify-cart-item__qty-form">
+            {% csrf_token %}
+            <button type="submit" class="sellify-cart-item__qty-btn sellify-cart-item__qty-btn--minus" aria-label="Decrease">−</button>
+          </form>
+          <span class="sellify-cart-item__qty-num">{{ item.quantity }}</span>
+          <a href="{% url 'add_cart' item.product.id %}?next=/app/cart/" class="sellify-cart-item__qty-btn sellify-cart-item__qty-btn--plus" data-ajax-cart="1" aria-label="Increase">+</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if applied_coupon %}
+  <div class="sellify-cart-coupon">
+    <span>Coupon applied: <strong>{{ applied_coupon.code }}</strong> (−${{ discount|floatformat:0 }})</span>
+    <a href="{% url 'remove_coupon' %}?next=/app/cart/">Remove</a>
+  </div>
+  {% else %}
+  <form method="post" action="{% url 'apply_coupon' %}?next=/app/cart/" class="sellify-cart-coupon-form">
+    {% csrf_token %}
+    <input type="text" name="code" placeholder="Coupon code" class="sellify-cart-coupon-input" />
+    <button type="submit" class="sellify-pd__btn sellify-pd__btn--outline">Apply</button>
+  </form>
+  {% endif %}
+
+  <div class="sellify-payment-footer sellify-payment-footer--sticky">
+    <div class="sellify-payment-footer__price-box">
+      <span class="sellify-payment-footer__label">Price</span>
+      <span class="sellify-payment-footer__amount">$ <span>{{ grand_total|floatformat:0 }}</span></span>
+    </div>
+    <a href="{% url 'sellify_checkout' %}" class="sellify-payment-footer__btn">Order Now</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

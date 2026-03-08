@@ -1,0 +1,58 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static store_extras %}
+
+{% block title %}Compare — Libaaz{% endblock %}
+
+{% block content %}
+<div class="sellify-list-page sellify-compare-page">
+  {% if compare_products %}
+  <div class="sellify-list-page__header">
+    <h1 class="sellify-list-page__title">Compare ({{ compare_products|length }})</h1>
+    <a href="{% url 'sellify_compare_clear' %}" class="sellify-pd__btn sellify-pd__btn--outline">Clear all</a>
+  </div>
+  <div class="sellify-list-items sellify-compare-items">
+    {% for p in compare_products %}
+    <div class="sellify-list-item sellify-compare-item">
+      <a href="{% url 'sellify_product_detail' p.id %}" class="sellify-list-item__img-wrap">
+        <img src="{{ p.images.url }}" alt="{{ p.product_name }}" class="sellify-list-item__img" loading="lazy" />
+      </a>
+      <div class="sellify-list-item__info">
+        <a href="{% url 'sellify_product_detail' p.id %}" class="sellify-list-item__name">{{ p.product_name }}</a>
+        <span class="sellify-list-item__cat">{{ p.category.category_name }}</span>
+        <div class="sellify-list-item__rating-row">
+          <span class="sellify-list-item__stars">★</span>
+          <span>{{ p.averageReview|default:0|floatformat:1 }}</span>
+          {% if p.stock > 0 and p.is_available %}
+          <span class="sellify-list-item__instock">· In stock ({{ p.stock }})</span>
+          {% else %}
+          <span class="sellify-list-item__outofstock-badge">· Out of stock</span>
+          {% endif %}
+        </div>
+        <div class="sellify-list-item__price">$ <span>{{ p.price|floatformat:2 }}</span></div>
+        <div class="sellify-list-item__actions">
+          {% if p.stock > 0 and p.is_available %}
+          <a href="{% url 'add_cart' p.id %}?next=/app/compare/" class="sellify-list-item__addcart" data-ajax-cart="1">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            Add to Cart
+          </a>
+          {% else %}
+          <span class="sellify-list-item__outofstock">Out of stock</span>
+          {% endif %}
+          <a href="{% url 'sellify_compare_remove' p.id %}" class="sellify-list-item__remove" title="Remove">
+            <svg width="18" height="18" fill="none" stroke="#E74C3C" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sellify-list-empty sellify-compare-empty sellify-empty-state">
+    <svg width="80" height="80" fill="none" stroke="#E8D5C8" stroke-width="1.5" viewBox="0 0 24 24" class="sellify-empty-state__icon"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+    <p class="sellify-list-empty__title">Nothing to Compare</p>
+    <p class="sellify-list-empty__sub">Add products to compare them side by side</p>
+    <a href="{% url 'sellify_app_home' %}" class="sellify-pd__btn sellify-pd__btn--primary">Browse Products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

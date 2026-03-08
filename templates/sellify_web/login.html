@@ -1,0 +1,44 @@
+{% extends "sellify_web/base_sellify.html" %}
+{% load static %}
+
+{% block title %}Sign In — Libaaz{% endblock %}
+
+{% block content %}
+<div class="sellify-auth-page">
+  <div class="sellify-auth-inner">
+    <div class="sellify-auth-header">
+      <h1 class="sellify-auth-header__title">Welcome back</h1>
+      <p class="sellify-auth-header__sub">Sign in to your Libaaz account</p>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="sellify-auth-message sellify-auth-message--{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'sellify_login' %}" class="sellify-auth-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next|default:'/app/' }}" />
+      <label class="sellify-auth-label">Email Address</label>
+      <div class="sellify-auth-input-wrap">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <input type="email" name="email" placeholder="your@email.com" required class="sellify-auth-input" />
+      </div>
+      <label class="sellify-auth-label">Password</label>
+      <div class="sellify-auth-input-wrap">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <input type="password" name="password" placeholder="Your password" required class="sellify-auth-input" />
+      </div>
+      <button type="submit" class="sellify-auth-btn sellify-auth-btn--primary">Sign In</button>
+      <div class="sellify-auth-divider">
+        <span></span>
+        <em>or</em>
+        <span></span>
+      </div>
+      <a href="{% url 'sellify_app_home' %}" class="sellify-auth-btn sellify-auth-btn--outline">Continue as Guest</a>
+      <p class="sellify-auth-footer">Don't have an account? <a href="{% url 'sellify_register' %}?next={{ next|default:'/app/' }}">Sign Up</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}
