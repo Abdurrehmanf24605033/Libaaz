@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, Http404
 from django.views.decorators.http import require_GET
 from carts.models import CartItem
 from .forms import OrderForm
@@ -250,7 +250,14 @@ def place_order(request, total=0, quantity=0):
             # Clear session coupon once order is placed
             request.session.pop("applied_coupon_code", None)
 
+            # Store email for guest order lookup (Sellify /app/orders/)
+            if email:
+                request.session["last_order_email"] = email
+
             # COD: finalize immediately
+            next_param = request.POST.get("next", "").strip()
+            next_qs = f"&next={next_param}" if next_param else ""
+
             if payment_method == "COD":
                 payment = _finalize_order(
                     user=current_user,
@@ -262,7 +269,7 @@ def place_order(request, total=0, quantity=0):
                 )
                 if applied_coupon:
                     _increment_coupon_used(applied_coupon)
-                return redirect(f"/orders/order_complete/?order_number={order.order_number}&payment_id={payment.payment_id}")
+                return redirect(f"/orders/order_complete/?order_number={order.order_number}&payment_id={payment.payment_id}{next_qs}")
 
             # BANK: redirect to bank transfer instructions page
             if payment_method == "BANK":
@@ -344,7 +351,11 @@ def confirm_bank_transfer(request, order_number):
     """User confirms they have transferred; finalize order and redirect to complete."""
     if request.method != "POST":
         return redirect("checkout")
-    order = get_object_or_404(Order, user=request.user, is_ordered=False, order_number=order_number)
+    order = Order.objects.filter(user=request.user, order_number=order_number).first()
+    if not order:
+        raise Http404("No Order matches the given query.")
+    if order.is_ordered:
+        return redirect(f"/orders/order_complete/?order_number={order.order_number}&payment_id=BANK-{order.order_number}")
     payment = _finalize_order(
         user=request.user,
         order=order,

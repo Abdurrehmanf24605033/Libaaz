@@ -88,9 +88,10 @@
         </div>
       </div>
       <!-- Map: show user's current location (or store fallback) -->
-      <div class="footer__map" style="width:100%; margin-top:2rem; margin-bottom:2rem; border-radius:12px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.08);">
+      <style>.footer__map--no-border,.footer__map--no-border .footer-map-inner{border-top:none!important;border-bottom:none!important;box-shadow:none!important;}</style>
+      <div class="footer__map footer__map--no-border" style="width:100%; margin-top:2rem; margin-bottom:2rem; overflow:hidden;">
         <h4 class="footer__subtitle" style="margin-bottom:0.75rem;">Our location</h4>
-        <div id="footer-map-container" style="width:100%; height:280px; background:#eee; border-radius:12px;" data-store-lat="{{ store_map_lat|default:'31.5204' }}" data-store-lng="{{ store_map_lng|default:'74.3587' }}"></div>
+        <div id="footer-map-container" class="footer-map-inner" style="width:100%; height:280px; background:#eee; border-radius:8px;" data-store-lat="{{ store_map_lat|default:'31.5204' }}" data-store-lng="{{ store_map_lng|default:'74.3587' }}"></div>
         <br>
       </div>
       <script>

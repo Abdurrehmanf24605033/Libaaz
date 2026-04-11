@@ -5,12 +5,12 @@ User-side paginator (green accent). Expects: page_obj (Django Page), pagination_
 <div class="paginator-bar paginator-bar--user">
   <div class="paginator-bar__inner">
     {% if page_obj.has_previous %}
-    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.previous_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow" aria-label="Previous page">
-      <i class="fi fi-rs-angle-left"></i>
+    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.previous_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow nav-arr" aria-label="Previous page">
+      <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
     </a>
     {% else %}
-    <span class="paginator-bar__arrow paginator-bar__arrow--disabled" aria-label="Previous page">
-      <i class="fi fi-rs-angle-left"></i>
+    <span class="paginator-bar__arrow paginator-bar__arrow--disabled nav-arr" aria-label="Previous page">
+      <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
     </span>
     {% endif %}
 
@@ -25,12 +25,12 @@ User-side paginator (green accent). Expects: page_obj (Django Page), pagination_
     </div>
 
     {% if page_obj.has_next %}
-    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.next_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow" aria-label="Next page">
-      <i class="fi fi-rs-angle-right"></i>
+    <a href="?{{ pagination_query_string }}{% if pagination_query_string %}&{% endif %}page={{ page_obj.next_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="paginator-bar__arrow nav-arr" aria-label="Next page">
+      <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
     </a>
     {% else %}
-    <span class="paginator-bar__arrow paginator-bar__arrow--disabled" aria-label="Next page">
-      <i class="fi fi-rs-angle-right"></i>
+    <span class="paginator-bar__arrow paginator-bar__arrow--disabled nav-arr" aria-label="Next page">
+      <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
     </span>
     {% endif %}
 

@@ -148,10 +148,10 @@ body.sellify-body {
   padding: 0 16px 20px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.sellify-row::-webkit-scrollbar { height: 6px; }
-.sellify-row::-webkit-scrollbar-track { background: #eee; border-radius: 3px; }
-.sellify-row::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+.sellify-row::-webkit-scrollbar { display: none; }
 
 /* Showcase card */
 .sellify-showcase-card {
@@ -248,7 +248,10 @@ body.sellify-body {
   gap: 8px;
   padding: 0 16px 14px;
   overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+.sellify-cats::-webkit-scrollbar { display: none; }
 .sellify-cat {
   flex-shrink: 0;
   padding: 8px 14px;

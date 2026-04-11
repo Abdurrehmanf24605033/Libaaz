@@ -1,9 +1,9 @@
 {% extends "dashboard/base_admin.html" %}
 {% load static %}
-{% block header_title %}Tables / {{ entity_label }} ({{ style }}){% endblock %}
+{% block header_title %}Tables / {{ entity_label }}{% endblock %}
 {% block content %}
 <div class="card">
-  <h5 class="card-header">{{ entity_label }} — {{ style|title }} table</h5>
+  <h5 class="card-header">{{ entity_label }}</h5>
   <div class="table-responsive text-nowrap">
     {% if entity == 'products' %}
     <table class="table {% if style == 'dark' %}table-dark{% elif style == 'striped' %}table-striped{% elif style == 'bordered' %}table-bordered{% endif %}">
@@ -156,5 +156,5 @@
     {% endif %}
   </div>
 </div>
-<p class="text-muted mt-2"><small>Data from Django database. Switch style via sidebar: Tables → {{ entity_label }} → Basic / Dark / Striped / Bordered / With footer.</small></p>
+<p class="text-muted mt-2"><small>Data from Django database.</small></p>
 {% endblock %}

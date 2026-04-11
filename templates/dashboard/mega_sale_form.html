@@ -1,0 +1,98 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}{{ action }} Mega Sale{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">{{ action }} Mega Sale</h5>
+    <a href="{% url 'dashboard:mega_sales' %}" class="btn btn-outline-secondary"><i class="bx bx-arrow-back me-1"></i> Back to Sales</a>
+  </div>
+
+  <div class="row">
+    <div class="col-xl-8">
+      <div class="card mb-4">
+        <div class="card-header">
+          <h5 class="mb-0">Sale Details</h5>
+        </div>
+        <div class="card-body">
+          <p class="text-muted small mb-4">
+            Active mega sales with a valid date range appear in the <strong>Mega Sales</strong> section on the homepage, complete with a live countdown timer.
+          </p>
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <h6 class="fw-semibold mb-3 text-primary">Sale Identity</h6>
+            {% for field in form %}
+              {% if field.name in "name,title,slug,tagline,description,discount_label" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Media &amp; Styling</h6>
+            {% for field in form %}
+              {% if field.name in "banner_image,highlight_color" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Featured Products</h6>
+            <p class="text-muted small">Select up to 6 products to showcase in the sale cards. Hold Ctrl/Cmd to multi-select.</p>
+            {% for field in form %}
+              {% if field.name == "featured_products" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Schedule &amp; Activation</h6>
+            {% for field in form %}
+              {% if field.name in "start_date,end_date,is_active" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Terms &amp; Conditions</h6>
+            {% for field in form %}
+              {% if field.name == "terms" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <div class="mt-4">
+              <button type="submit" class="btn btn-primary">{{ action }} Sale</button>
+              <a href="{% url 'dashboard:mega_sales' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

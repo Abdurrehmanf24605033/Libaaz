@@ -57,7 +57,11 @@ urlpatterns = [
     # --- PRODUCTS (public read) ---
     path("products/", product_views.product_list, name="product_list"),
     path("products/featured/", product_views.featured_products, name="featured_products"),
+    path("products/showcase/", product_views.showcase_sections, name="showcase_sections"),
     path("products/<int:product_id>/", product_views.product_detail_api, name="product_detail"),
+    path("home/reviews/", product_views.home_reviews, name="home_reviews"),
+    path("products/<int:product_id>/reviews/", product_views.product_reviews, name="product_reviews"),
+    path("products/<int:product_id>/reviews/submit/", product_views.submit_review, name="submit_review"),
 
     # --- CATEGORIES (public) ---
     path("categories/", cart_views.category_list, name="category_list"),

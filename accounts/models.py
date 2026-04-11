@@ -1,25 +1,39 @@
+"""
+ACCOUNTS MODELS (accounts/models.py)
+
+WHAT THIS FILE DOES:
+  Defines the User (Account) and Profile (UserProfile) stored in the database.
+  Django uses these to know what columns the "users" table has.
+
+CONCEPTS:
+  - Model: A Python class that maps to a database table. Each attribute (e.g. email,
+    first_name) is a column. We use Account.objects.create_user(...) instead of raw SQL.
+  - return in a method: Sends a value back to the caller. e.g. full_name() returns
+    a string so templates can show "John Doe". __str__() returns what to show when
+    the object is printed or shown in admin.
+  - AbstractBaseUser: Django base that provides password hashing, last_login, etc.;
+    we add our own fields (email, role, etc.).
+"""
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 
 
 class MyAccountManager(BaseUserManager):
     def create_user(self, first_name, last_name, username, email, password=None):
+        """Create a normal (non-admin) user. Used by registration and by create_superuser."""
         if not email:
             raise ValueError('User must have an email address')
-
         if not username:
             raise ValueError('User must have an username')
-
         user = self.model(
             email=self.normalize_email(email),
             username=username,
             first_name=first_name,
             last_name=last_name,
         )
-
-        user.set_password(password)
+        user.set_password(password)  # Hashes the password; we never store plain text
         user.save(using=self._db)
-        return user
+        return user  # Return the created user so the caller can use it
 
     def create_superuser(self, first_name, last_name, email, username, password):
         user = self.create_user(
@@ -66,9 +80,11 @@ class Account(AbstractBaseUser):
     objects = MyAccountManager()
 
     def full_name(self):
+        """Return display name for templates and emails. e.g. 'John Doe'."""
         return f'{self.first_name} {self.last_name}'
 
     def __str__(self):
+        """Return what to show when this object is printed or listed (e.g. in admin)."""
         return self.email
 
     def has_perm(self, perm, obj=None):

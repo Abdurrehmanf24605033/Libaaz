@@ -1,0 +1,70 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}Mega Sales{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-end mb-3">
+    <a href="{% url 'dashboard:mega_sale_create' %}" class="btn btn-primary">
+      <i class="bx bx-plus me-1"></i> Create Mega Sale
+    </a>
+  </div>
+
+  <div class="alert alert-info small mb-4">
+    <i class="bx bx-info-circle me-1"></i>
+    Only <strong>one active</strong> mega sale (within its date range) will be displayed in the Mega Sales section on the homepage. Use the <em>Is Active</em> toggle and date range to control which deal shows.
+  </div>
+
+  <div class="card">
+    <h5 class="card-header">All Mega Sales</h5>
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Sale Type</th>
+            <th>Discount</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Products</th>
+            <th>Active</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sale in sales %}
+          <tr {% if sale.is_active %}style="background:rgba(26,92,58,0.05);"{% endif %}>
+            <td><strong>{{ sale.title }}</strong></td>
+            <td><span class="badge bg-label-info">{{ sale.get_name_display }}</span></td>
+            <td>{{ sale.discount_label|default:"—" }}</td>
+            <td><small>{{ sale.start_date|date:"M d, Y"|default:"—" }}</small></td>
+            <td><small>{{ sale.end_date|date:"M d, Y"|default:"—" }}</small></td>
+            <td>{{ sale.product_count }}</td>
+            <td>
+              {% if sale.is_active %}
+                <span class="badge bg-label-success">Active</span>
+              {% else %}
+                <span class="badge bg-label-secondary">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="dropdown">
+                <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></button>
+                <div class="dropdown-menu">
+                  <a class="dropdown-item" href="{% url 'dashboard:mega_sale_edit' sale.id %}"><i class="bx bx-edit-alt me-1"></i> Edit</a>
+                  <a class="dropdown-item text-danger" href="{% url 'dashboard:mega_sale_delete' sale.id %}"><i class="bx bx-trash me-1"></i> Delete</a>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">
+              No mega sales configured yet. <a href="{% url 'dashboard:mega_sale_create' %}">Create your first sale deal</a>.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

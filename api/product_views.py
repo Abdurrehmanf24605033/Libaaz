@@ -16,11 +16,14 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from django.db.models import Q
+from django.db.models import Q, Sum
+from django.db.models.functions import Coalesce
 from django.core.paginator import Paginator
+from django.core.cache import cache
+import hashlib
 
-from store.models import Product
-from store.serializers import ProductSerializer
+from store.models import Product, ReviewRating
+from store.serializers import ProductSerializer, ReviewRatingSerializer
 
 
 # ---------------------------------------------------------------------------
@@ -37,6 +40,12 @@ from store.serializers import ProductSerializer
 @permission_classes([AllowAny])
 def product_list(request):
     """List all products with pagination, search, and filtering"""
+    # Cache identical read-only requests for 2 minutes to stop hammering from mobile polls
+    cache_key = 'api_products_' + hashlib.md5(request.GET.urlencode().encode()).hexdigest()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return Response(cached)
+
     # Start from all available products. is_available=True hides discontinued items.
     products = Product.objects.filter(is_available=True)
 
@@ -88,12 +97,14 @@ def product_list(request):
 
     serializer = ProductSerializer(paged_products, many=True)
 
-    return Response({
-        'count': paginator.count,           # Total number of items
+    response_data = {
+        'count': paginator.count,
         'total_pages': paginator.num_pages,
         'current_page': int(page),
         'results': serializer.data
-    })
+    }
+    cache.set(cache_key, response_data, 120)  # cache for 2 minutes
+    return Response(response_data)
 
 
 # ---------------------------------------------------------------------------
@@ -123,3 +134,143 @@ def featured_products(request):
     products = Product.objects.filter(is_available=True).order_by('-created_date')[:8]
     serializer = ProductSerializer(products, many=True)
     return Response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def showcase_sections(request):
+    """
+    Returns 4 curated product showcase lists for the home page:
+    - hot_releases: newest 3 products
+    - deals_outlet: highest-priced 3 products
+    - top_selling: best-selling 3 products (by order quantity)
+    - trendy: random 3 products
+    Each list has an 'id', 'label', 'icon', 'accent' color, and 'products' array.
+    """
+    base_qs = Product.objects.filter(is_available=True).select_related('category')
+
+    hot_releases = list(base_qs.order_by('-created_date')[:3])
+
+    deals_outlet = list(base_qs.order_by('-price')[:3])
+
+    try:
+        top_selling = list(
+            base_qs.annotate(
+                total_sold=Coalesce(
+                    Sum(
+                        'orderproduct__quantity',
+                        filter=Q(orderproduct__order__is_ordered=True),
+                    ),
+                    0,
+                )
+            ).order_by('-total_sold', '-created_date')[:3]
+        )
+    except Exception:
+        top_selling = list(base_qs.order_by('-created_date')[:3])
+
+    trendy = list(base_qs.order_by('?')[:3])
+
+    sections = [
+        {
+            'id': 'hot',
+            'label': 'Hot Releases',
+            'icon': 'flame',
+            'accent': '#01796F',
+            'accentBg': '#e8f5f3',
+            'products': ProductSerializer(hot_releases, many=True).data,
+        },
+        {
+            'id': 'deals',
+            'label': 'Deals & Outlet',
+            'icon': 'pricetag',
+            'accent': '#7c3aed',
+            'accentBg': '#ede9fe',
+            'products': ProductSerializer(deals_outlet, many=True).data,
+        },
+        {
+            'id': 'top',
+            'label': 'Top Selling',
+            'icon': 'star',
+            'accent': '#ea580c',
+            'accentBg': '#fff7ed',
+            'products': ProductSerializer(top_selling, many=True).data,
+        },
+        {
+            'id': 'trendy',
+            'label': 'Trendy',
+            'icon': 'sparkles',
+            'accent': '#db2777',
+            'accentBg': '#fdf2f8',
+            'products': ProductSerializer(trendy, many=True).data,
+        },
+    ]
+
+    return Response(sections)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def home_reviews(request):
+    """Latest 6 approved customer reviews for the home page."""
+    reviews = (
+        ReviewRating.objects.filter(status=True)
+        .select_related('user', 'product', 'product__category')
+        .order_by('-created_at')[:6]
+    )
+    serializer = ReviewRatingSerializer(reviews, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def product_reviews(request, product_id):
+    """All approved reviews for a single product."""
+    reviews = (
+        ReviewRating.objects.filter(product_id=product_id, status=True)
+        .select_related('user')
+        .order_by('-created_at')
+    )
+    serializer = ReviewRatingSerializer(reviews, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def submit_review(request, product_id):
+    """
+    Submit a review for a product.
+    Requires: rating (float), reviewer_name (str), reviewer_email (str),
+              subject (str, optional), review (str, optional).
+    If the user is authenticated the user FK is set automatically.
+    """
+    try:
+        product = Product.objects.get(id=product_id, is_available=True)
+    except Product.DoesNotExist:
+        return Response({'error': 'Product not found.'}, status=404)
+
+    data = request.data
+    rating = data.get('rating')
+    reviewer_name = data.get('reviewer_name', '').strip()
+    reviewer_email = data.get('reviewer_email', '').strip()
+
+    if not rating:
+        return Response({'error': 'rating is required.'}, status=400)
+    if not reviewer_email:
+        return Response({'error': 'reviewer_email is required.'}, status=400)
+    if not reviewer_name:
+        return Response({'error': 'reviewer_name is required.'}, status=400)
+
+    user = request.user if request.user.is_authenticated else None
+
+    review_obj = ReviewRating.objects.create(
+        product=product,
+        user=user,
+        reviewer_name=reviewer_name,
+        reviewer_email=reviewer_email,
+        subject=data.get('subject', ''),
+        review=data.get('review', ''),
+        rating=float(rating),
+        ip=request.META.get('REMOTE_ADDR', ''),
+        status=True,
+    )
+    return Response(ReviewRatingSerializer(review_obj).data, status=201)

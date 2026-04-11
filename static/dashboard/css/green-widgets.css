@@ -1,0 +1,122 @@
+/* ===== Desktop widgets 333, 00, 43 (Account balance, Revenue lost, Sales vs Profits) - layout + glow ===== */
+.dw-333-card { width: 100%; max-width: 100%; padding: 1rem 1.25rem; border-radius: 20px; background: rgba(5,25,28,0.85); backdrop-filter: blur(25px); border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.45), 0 0 48px rgba(56,167,171,0.25), 0 0 60px rgba(0,255,255,0.2), inset 0 0 40px rgba(0,255,255,0.05); color: #fff; position: relative; }
+.dw-333-card .dw-header { display: flex; justify-content: space-between; align-items: center; }
+.dw-333-card .dw-title { font-size: 1.1rem; font-weight: 600; }
+.dw-333-card .dw-top-controls { display: flex; gap: 8px; }
+.dw-333-card .dw-top-controls div { background: #14383c; padding: 6px 12px; border-radius: 12px; color: #ccc; font-size: 0.8rem; }
+.dw-333-card .dw-filters { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.dw-333-card .dw-filters button { background: #14383c; border: none; padding: 6px 12px; border-radius: 12px; color: #aaa; cursor: pointer; transition: 0.3s; font-size: 0.75rem; }
+.dw-333-card .dw-filters button.active { background: #00eaff; color: #000; box-shadow: 0 0 15px #00eaff; }
+.dw-333-card #dw333Chart { margin-top: 12px; min-height: 220px; }
+.dw-333-card .dw-price-bubble { position: absolute; top: 50%; left: 55%; transform: translate(-50%, -50%); background: rgba(0,255,255,0.15); border: 1px solid #00ffff; padding: 8px 14px; border-radius: 15px; font-weight: 600; font-size: 0.95rem; box-shadow: 0 0 20px rgba(0,255,255,0.5); }
+.dw-00-wrapper { width: 100%; padding: 1.25rem 1rem; position: relative; min-height: 280px; background: linear-gradient(180deg, #054444, #033737); color: #d7eeee; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.4), 0 0 48px rgba(56,167,171,0.2); }
+.dw-00-wrapper .dw-mountain { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 320px; height: 180px; background: linear-gradient(180deg, #022f2f, #011f1f); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); opacity: 0.85; z-index: 0; }
+.dw-00-wrapper .dw-bottom-curve { position: absolute; bottom: -100px; left: -10%; width: 120%; height: 180px; background: #022c2c; border-radius: 50%; z-index: 0; }
+.dw-00-wrapper .dw-top-line { width: 70%; height: 2px; background: #0b6a6a; margin: 0 auto 12px auto; }
+.dw-00-wrapper .dw-title { text-align: center; font-size: 1.25rem; font-weight: 600; color: #cfeaea; letter-spacing: 0.5px; }
+.dw-00-wrapper .dw-chart-area { position: relative; height: 160px; margin-top: 16px; z-index: 2; }
+.dw-00-wrapper .dw-vertical-left { position: absolute; left: -8px; top: 50%; transform: rotate(-90deg); transform-origin: left; letter-spacing: 2px; font-size: 0.65rem; opacity: 0.85; }
+.dw-00-wrapper .dw-bottom-label { text-align: center; margin-top: 8px; letter-spacing: 3px; font-size: 0.65rem; opacity: 0.85; }
+.dw-00-wrapper .dw-highlight { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 90px; height: 90px; border: 2px solid rgba(0,208,212,0.25); border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 3; }
+.dw-00-wrapper .dw-highlight h2 { color: #00d0d4; font-size: 1rem; font-weight: 600; margin: 0; }
+.dw-00-wrapper .dw-highlight p { font-size: 0.6rem; letter-spacing: 2px; margin: 0; }
+.dw-43-wrapper { width: 100%; padding: 1rem; position: relative; min-height: 280px; background: linear-gradient(180deg, #064646, #043b3b); color: #fff; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.4), 0 0 48px rgba(56,167,171,0.2); }
+.dw-43-wrapper .dw-mountain { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 280px; height: 160px; background: linear-gradient(180deg, #042d2d, #022222); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); opacity: 0.7; z-index: 0; }
+.dw-43-wrapper .dw-bottom-curve { position: absolute; bottom: -80px; left: -10%; width: 120%; height: 140px; background: #032a2a; border-radius: 50%; z-index: 0; }
+.dw-43-wrapper .dw-top-line { width: 65%; height: 2px; background: #0f6f6f; margin: 0 auto 10px auto; }
+.dw-43-wrapper .dw-title { text-align: center; font-size: 1.2rem; font-weight: 600; color: #cfe6e6; }
+.dw-43-wrapper .dw-subtitle { text-align: center; margin-top: 4px; font-size: 0.85rem; color: #00c7cc; letter-spacing: 0.5px; }
+.dw-43-wrapper .dw-chart-area { position: relative; height: 160px; margin-top: 12px; z-index: 2; }
+.dw-43-wrapper .dw-vertical-left { position: absolute; left: -8px; top: 50%; transform: rotate(-90deg); transform-origin: left; letter-spacing: 2px; font-size: 0.6rem; opacity: 0.7; }
+.dw-43-wrapper .dw-vertical-right { position: absolute; right: -8px; top: 50%; transform: rotate(90deg); transform-origin: right; letter-spacing: 2px; font-size: 0.6rem; opacity: 0.7; }
+.dw-43-wrapper .dw-month-label { text-align: center; margin-top: 8px; letter-spacing: 3px; font-size: 0.65rem; opacity: 0.8; }
+
+/* Widget 99: Cancellation Rate (from 99<!DOCTYPE html>.html) */
+.cancellation-rate-card { background: linear-gradient(145deg, #0d9488 0%, #0f766e 50%, #115e59 100%); border-radius: 16px; padding: 1.25rem 1.5rem; position: relative; overflow: hidden; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.4), 0 0 48px rgba(56,167,171,0.2); color: #fff; }
+.cancellation-rate-card .cancel-title { text-align: center; font-size: 1.5rem; font-weight: 800; color: #fff; }
+.cancellation-rate-card .cancel-subtitle { text-align: center; margin-top: 0.35rem; font-size: 0.85rem; opacity: 0.95; line-height: 1.4; }
+.cancellation-rate-card .cancel-chart-area { position: relative; width: 62%; height: 200px; min-height: 180px; }
+.cancellation-rate-card .cancel-divider { position: absolute; right: 1rem; width: 100px; height: 1px; background: rgba(255,255,255,0.5); }
+.cancellation-rate-card .cancel-div1 { top: 4.5rem; }
+.cancellation-rate-card .cancel-div2 { top: 8rem; }
+.cancellation-rate-card .cancel-info { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); width: 200px; color: #fff; }
+.cancellation-rate-card .cancel-circle { width: 36px; height: 36px; background: rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #0d9488; font-size: 1.1rem; margin-bottom: 0.5rem; }
+.cancellation-rate-card .cancel-info p { font-size: 0.9rem; line-height: 1.5; margin: 0; }
+
+/* Full-width analytics: 1 widget per row, bigger charts */
+.analytics-full-rows .dw-333-card #dw333Chart { min-height: 380px; }
+.analytics-full-rows .cancellation-rate-card .cancel-chart-area { height: 320px !important; min-height: 320px; }
+.analytics-full-rows .cancellation-rate-card .cancel-chart-area canvas { height: 320px !important; }
+.analytics-full-rows .dw-00-wrapper .dw-chart-area { height: 320px; }
+.analytics-full-rows .dw-00-wrapper { min-height: 420px; }
+.analytics-full-rows .dw-00-wrapper canvas { height: 320px !important; }
+.analytics-full-rows .dw-43-wrapper .dw-chart-area { height: 320px; }
+.analytics-full-rows .dw-43-wrapper { min-height: 420px; }
+.analytics-full-rows .dw-43-wrapper canvas { height: 320px !important; }
+
+/* Report-style row: Weekly Sales, Total Orders, Market Share (centered, dark card + glow) */
+.dw-report-row { margin-top: 0.5rem; }
+.dw-report-card { border-radius: 20px; background: rgba(5,25,28,0.9); backdrop-filter: blur(25px); border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.45), 0 0 48px rgba(56,167,171,0.25); color: #fff; }
+.dw-report-card .dw-chart-wrap { position: relative; }
+
+/* ===== 4 Green analytics widgets - exact look from reference + boundary glow ===== */
+/* Shared by admin and customer dashboards. Dark teal theme. */
+
+/* Base container - dark teal background + glow */
+.green-widget { border-radius: 12px; overflow: hidden; color: #e6e8ec; border: 1px solid rgba(56,167,171,0.35); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
+.green-widget-bg { background: #1a3639; }
+.green-widget-bg-alt { background: #1A262A; }
+
+/* ---- 1. Sales vs Profits ---- */
+.green-widget-sales-profits { background: #1a3639; padding: 1.25rem; }
+.green-widget-sales-profits .gw-header { border-bottom: 1px solid rgba(56, 167, 171, 0.3); padding-bottom: 0.75rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.green-widget-sales-profits .gw-header-icon { color: #48d2b4; font-size: 1.25rem; }
+.green-widget-sales-profits .gw-title { font-size: 1.35rem; font-weight: 700; color: #fff; margin: 0; }
+.green-widget-sales-profits .gw-subtitle { font-size: 0.8rem; color: #48d2b4; margin-top: 0.25rem; }
+.green-widget-sales-profits .gw-chart-wrap { position: relative; height: 220px; }
+.green-widget-sales-profits .gw-axes { font-size: 0.65rem; color: rgba(255,255,255,0.7); }
+
+/* ---- 2. Source of NEW CONTACTS (green theme to match dashboard) ---- */
+.green-widget-contacts { background: #1a3639; padding: 1.25rem; }
+.green-widget-contacts .gw-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid #48d2b4; }
+.green-widget-contacts .gw-header-icon { color: #48d2b4; font-size: 1.5rem; }
+.green-widget-contacts .gw-title-main { color: rgba(255,255,255,0.8); font-size: 0.9rem; }
+.green-widget-contacts .gw-title-accent { color: #48d2b4; font-size: 1rem; font-weight: 700; }
+.green-widget-contacts .gw-chart-wrap { height: 200px; }
+.green-widget-contacts .gw-legend { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin-top: 0.75rem; font-size: 0.75rem; }
+.green-widget-contacts .gw-legend-item { display: flex; align-items: center; gap: 0.35rem; color: rgba(255,255,255,0.9); }
+.green-widget-contacts .gw-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ---- 3. Customer Acquisition Channels (green theme to match dashboard) ---- */
+.green-widget-acquisition { background: linear-gradient(180deg, #1a3639 0%, #134e4a 100%); padding: 1.25rem; }
+.green-widget-acquisition .gw-row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+.green-widget-acquisition .gw-pyramid-wrap { flex: 0 0 160px; }
+.green-widget-acquisition .gw-pyramid-title { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.7rem; color: #fff; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+.green-widget-acquisition .gw-pyramid { display: flex; flex-direction: column; gap: 2px; }
+.green-widget-acquisition .gw-pyramid-seg { height: 28px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: #fff; border-radius: 2px; }
+.green-widget-acquisition .gw-acq-content { flex: 1; min-width: 200px; }
+.green-widget-acquisition .gw-title { font-size: 1.1rem; font-weight: 700; color: #fff; margin: 0 0 0.25rem 0; display: flex; align-items: center; gap: 0.5rem; }
+.green-widget-acquisition .gw-title .gw-sparkle { color: #48d2b4; }
+.green-widget-acquisition .gw-subtitle { font-size: 0.7rem; color: #48d2b4; margin-bottom: 0.75rem; letter-spacing: 0.03em; }
+.green-widget-acquisition .gw-divider { height: 1px; background: rgba(255,255,255,0.3); margin: 0.5rem 0; }
+.green-widget-acquisition .gw-channel-label { font-size: 0.7rem; color: #fff; margin-bottom: 0.5rem; }
+.green-widget-acquisition .gw-channel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.green-widget-acquisition .gw-channel-btn { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.5rem; border-radius: 8px; border: none; font-size: 0.7rem; color: #fff; background: #334155; }
+.green-widget-acquisition .gw-channel-btn.gw-btn-teal { background: #48d2b4; }
+.green-widget-acquisition .gw-channel-btn.gw-btn-green { background: #22c55e; }
+.green-widget-acquisition .gw-channel-btn.gw-btn-light { background: rgba(255,255,255,0.2); }
+
+/* ---- 4. Customer Feedback (star card + gauge) ---- */
+.green-widget-feedback { background: linear-gradient(170deg, #0e3333 0%, #0a2828 100%); padding: 1.25rem; }
+.green-widget-feedback .gw-row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+.green-widget-feedback .gw-results-card { background: linear-gradient(180deg, #0a3d3d, #062f2f); color: #d7eeee; border-radius: 10px; padding: 1rem; flex: 0 0 140px; border: 1px solid rgba(0, 199, 204, 0.2); }
+.green-widget-feedback .gw-results-card .gw-card-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin: 0 0 0.75rem 0; color: #cfe6e6; }
+.green-widget-feedback .gw-star-line { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.8rem; }
+.green-widget-feedback .gw-star-line .gw-stars { color: #fbbf24; white-space: nowrap; letter-spacing: 0.5px; }
+.green-widget-feedback .gw-gauge-wrap { flex: 1; min-width: 200px; position: relative; }
+.green-widget-feedback .gw-gauge-title { font-size: 1rem; font-weight: 600; color: #48d2b4; text-align: center; margin-bottom: 0.5rem; }
+.green-widget-feedback .gw-gauge-svg { display: block; margin: 0 auto; }
+.green-widget-feedback .gw-gauge-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: center; margin-top: 0.5rem; font-size: 0.7rem; }
+.green-widget-feedback .gw-gauge-legend span { display: inline-flex; align-items: center; gap: 0.25rem; color: #fff; }
+.green-widget-feedback .gw-gauge-legend .gw-legend-sq { width: 10px; height: 10px; border-radius: 2px; }
+.green-widget-feedback .gw-vertical-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.65rem; color: rgba(255,255,255,0.8); position: absolute; right: 0; top: 50%; }

@@ -7,6 +7,14 @@ from django.db.models import Avg, Count
 
 # Product & catalog models
 
+SEASON_CHOICES = (
+    ('spring', 'Spring'),
+    ('summer', 'Summer'),
+    ('autumn', 'Autumn'),
+    ('winter', 'Winter'),
+)
+
+
 class Product(models.Model):
     product_name    = models.CharField(max_length=200, unique=True)
     slug            = models.SlugField(max_length=200, unique=True)
@@ -21,6 +29,13 @@ class Product(models.Model):
     )
     is_available    = models.BooleanField(default=True)
     category        = models.ForeignKey(Category, on_delete=models.CASCADE)
+    season          = models.CharField(
+        max_length=10,
+        choices=SEASON_CHOICES,
+        blank=True,
+        default='',
+        help_text="Season this product belongs to (used in Seasonal Collection on homepage).",
+    )
     created_date    = models.DateTimeField(auto_now_add=True)
     modified_date   = models.DateTimeField(auto_now=True)
 
@@ -84,7 +99,9 @@ class Variation(models.Model):
 
 class ReviewRating(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    reviewer_name = models.CharField(max_length=100, blank=True)
+    reviewer_email = models.EmailField(blank=True)
     subject = models.CharField(max_length=100, blank=True)
     review = models.TextField(max_length=500, blank=True)
     rating = models.FloatField()
@@ -221,3 +238,101 @@ class Compare(models.Model):
 
     def __str__(self):
         return f"{self.user_id or self.session_key} - {self.product.product_name}"
+
+
+class TeamMember(models.Model):
+    """Team / consultant members shown on the homepage Our Team section."""
+    name            = models.CharField(max_length=150)
+    slug            = models.SlugField(max_length=180, unique=True)
+    role            = models.CharField(max_length=100, help_text="e.g. Fashion Consultant, Style Expert")
+    short_bio       = models.CharField(max_length=250, blank=True, help_text="One-line tagline shown on the card")
+    bio             = models.TextField(blank=True, help_text="Full biography shown on detail page")
+    experience_years = models.PositiveIntegerField(default=0, help_text="Years of experience")
+    specialization  = models.CharField(max_length=200, blank=True, help_text="e.g. Men's Formal, Ladies Ethnic")
+    photo           = models.ImageField(upload_to='team/', blank=True, null=True)
+
+    # Contact & Location
+    address         = models.CharField(max_length=300, blank=True)
+    city            = models.CharField(max_length=100, blank=True)
+    location        = models.CharField(max_length=200, blank=True, help_text="Area / landmark description")
+    phone           = models.CharField(max_length=30, blank=True)
+    email           = models.EmailField(blank=True)
+
+    # Social / Messaging
+    whatsapp        = models.CharField(max_length=30, blank=True, help_text="WhatsApp number with country code")
+    instagram       = models.URLField(blank=True)
+    facebook        = models.URLField(blank=True)
+    youtube         = models.URLField(blank=True)
+
+    # Availability
+    available_hours = models.CharField(max_length=150, blank=True, help_text="e.g. Mon–Sat, 10am–7pm")
+    available_days  = models.CharField(max_length=150, blank=True, help_text="e.g. Monday, Wednesday, Friday")
+
+    # Extra highlights
+    languages       = models.CharField(max_length=200, blank=True, help_text="e.g. English, Urdu, Punjabi")
+    achievements    = models.TextField(blank=True, help_text="Notable achievements / certifications")
+    services_offered = models.TextField(blank=True, help_text="List of services this consultant provides")
+
+    is_active       = models.BooleanField(default=True)
+    sort_order      = models.PositiveIntegerField(default=0)
+    created_at      = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('sort_order', 'id')
+        verbose_name = 'Team Member'
+        verbose_name_plural = 'Team Members'
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('team_member_detail', args=[self.slug])
+
+
+MEGA_SALE_NAME_CHOICES = (
+    ('summer_sale',  'Summer Sale'),
+    ('winter_sale',  'Winter Sale'),
+    ('eid_sale',     'Eid Sale'),
+    ('azadi_sale',   'Azadi Sale'),
+    ('black_friday', 'Black Friday'),
+    ('clearance',    'Clearance Sale'),
+    ('custom',       'Custom (see title)'),
+)
+
+
+class MegaSale(models.Model):
+    """Mega Sales section on the homepage — admin manages active deals."""
+    name            = models.CharField(
+        max_length=30,
+        choices=MEGA_SALE_NAME_CHOICES,
+        default='custom',
+        help_text="Predefined sale name or choose Custom and fill the title.",
+    )
+    title           = models.CharField(max_length=120, help_text="Display title, e.g. 'Summer Sale 2026'")
+    slug            = models.SlugField(max_length=150, unique=True)
+    tagline         = models.CharField(max_length=250, blank=True, help_text="Short promo line shown under the title")
+    description     = models.TextField(blank=True, help_text="Full description of the deal (e.g. Libaaz offers...)")
+    discount_label  = models.CharField(max_length=50, blank=True, help_text="e.g. 'Up to 50% OFF'")
+    banner_image    = models.ImageField(upload_to='mega_sales/', blank=True, null=True)
+    featured_products = models.ManyToManyField(Product, blank=True, related_name='mega_sales',
+                                               help_text="Products to showcase in this sale section")
+    is_active       = models.BooleanField(default=False, help_text="Only one deal should be active at a time to show on homepage")
+    start_date      = models.DateTimeField(null=True, blank=True)
+    end_date        = models.DateTimeField(null=True, blank=True, help_text="Deal timer counts down to this date")
+    highlight_color = models.CharField(max_length=7, default='#0d2e22',
+                                       help_text="Hex accent color for this deal's card (default dark green)")
+    terms           = models.TextField(blank=True, help_text="Terms & conditions for this sale")
+    created_at      = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        verbose_name = 'Mega Sale'
+        verbose_name_plural = 'Mega Sales'
+
+    def __str__(self):
+        return self.title
+
+    def get_display_name(self):
+        if self.name == 'custom':
+            return self.title
+        return self.get_name_display()

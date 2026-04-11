@@ -84,6 +84,16 @@ export const getFeaturedProducts = async () => {
   return data;
 };
 
+export const getShowcaseSections = async () => {
+  const { data } = await api.get('/products/showcase/', { headers: getAuthHeaders() });
+  return data;
+};
+
+export const getHomeReviews = async () => {
+  const { data } = await api.get('/home/reviews/', { headers: getAuthHeaders() });
+  return data;
+};
+
 export const getProduct = async (id) => {
   const { data } = await api.get(`/products/${id}/`, { headers: getAuthHeaders() });
   return data;

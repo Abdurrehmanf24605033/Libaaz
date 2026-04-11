@@ -162,15 +162,46 @@
   .step.cancelled .step-label span { color: #dc2626; }
   .step.cancelled .step-label small { color: #ef4444; }
 
-  /* ── order info ── */
-  .oc-info {
-    display: grid; grid-template-columns: 1fr 1fr;
-    gap: 12px 20px; padding-top: 20px;
-    border-top: 1px solid #f0f0f0; margin-bottom: 28px;
+  /* ── order summary table ── */
+  .oc-summary-table-wrap {
+    padding-top: 20px; margin-bottom: 28px;
+    border-top: 1px solid #f0f0f0;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
   }
-  .oc-info__row { display: flex; flex-direction: column; gap: 2px; }
-  .oc-info__label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; }
-  .oc-info__val   { font-size: 13.5px; font-weight: 500; color: #111827; }
+  .oc-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .oc-summary-table th,
+  .oc-summary-table td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .oc-summary-table tr:last-child th,
+  .oc-summary-table tr:last-child td {
+    border-bottom: none;
+  }
+  .oc-summary-table th {
+    font-size: 11px; font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    width: 28%;
+    background: #f9fafb;
+  }
+  .oc-summary-table td {
+    font-weight: 500;
+    color: #111827;
+    background: #fff;
+  }
+  .oc-summary-table tr:hover td {
+    background: #fafbfc;
+  }
+  .oc-deliver-addr { font-size: 13px; color: #6b7280; line-height: 1.5; }
 
   /* ── products ── */
   .oc-section-title {
@@ -214,7 +245,8 @@
 
   @media (max-width: 640px) {
     .oc-card { padding: 24px 16px; }
-    .oc-info { grid-template-columns: 1fr; }
+    .oc-summary-table th,
+    .oc-summary-table td { padding: 12px 14px; font-size: 13px; }
     .oc-hero h1 { font-size: 22px; }
     .step-label span { font-size: 10px; }
   }
@@ -292,24 +324,31 @@
       </div>
     </div>
 
-    <!-- Order meta -->
-    <div class="oc-info">
-      <div class="oc-info__row">
-        <span class="oc-info__label">Order Number</span>
-        <span class="oc-info__val">#{{ order_number }}</span>
-      </div>
-      <div class="oc-info__row">
-        <span class="oc-info__label">Date</span>
-        <span class="oc-info__val">{{ order.created_at|date:"d M Y, H:i" }}</span>
-      </div>
-      <div class="oc-info__row">
-        <span class="oc-info__label">Payment</span>
-        <span class="oc-info__val">{{ payment.payment_method }}</span>
-      </div>
-      <div class="oc-info__row">
-        <span class="oc-info__label">Deliver To</span>
-        <span class="oc-info__val">{{ order.city }}{% if order.state %}, {{ order.state }}{% endif %}</span>
-      </div>
+    <!-- Order summary table -->
+    <div class="oc-summary-table-wrap">
+      <table class="oc-summary-table">
+        <tbody>
+          <tr>
+            <th>Order Number</th>
+            <td>#{{ order_number }}</td>
+          </tr>
+          <tr>
+            <th>Date</th>
+            <td>{{ order.created_at|date:"d M Y, H:i" }}</td>
+          </tr>
+          <tr>
+            <th>Payment</th>
+            <td>{{ payment.payment_method }}</td>
+          </tr>
+          <tr>
+            <th>Deliver To</th>
+            <td>
+              <strong>{{ order.full_name }}</strong><br>
+              <span class="oc-deliver-addr">{{ order.address_line_1 }}{% if order.city or order.state %}, {{ order.city }}{% if order.state %} {{ order.state }}{% endif %}{% endif %}{% if order.country %}, {{ order.country }}{% endif %}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- Items -->
@@ -348,6 +387,9 @@
 
     <!-- Actions -->
     <div class="oc-actions">
+      {% if request.GET.next %}
+      <a href="{{ request.GET.next }}" class="oc-btn oc-btn--primary">View Your Orders</a>
+      {% endif %}
       <a href="{% url 'store' %}" class="oc-btn oc-btn--primary">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
         Continue Shopping

@@ -1,5 +1,9 @@
 from django.contrib import admin
-from .models import Product, Variation, ReviewRating, ProductGallery, Wishlist, Compare, Deal, HeroSliderProduct
+from .models import (
+    Product, Variation, ReviewRating, ProductGallery,
+    Wishlist, Compare, Deal, HeroSliderProduct,
+    TeamMember, MegaSale,
+)
 import admin_thumbnails
 
 
@@ -17,10 +21,11 @@ class ProductAdmin(admin.ModelAdmin):
         "stock",
         "category",
         "category_segment",
+        "season",
         "modified_date",
         "is_available",
     )
-    list_filter = ("category__segment", "category", "is_available")
+    list_filter = ("category__segment", "category", "is_available", "season")
     search_fields = ("product_name", "category__category_name")
     prepopulated_fields = {"slug": ("product_name",)}
     inlines = [ProductGalleryInline]
@@ -141,3 +146,40 @@ class DealAdmin(admin.ModelAdmin):
         if obj.product and obj.product.category:
             return obj.product.category.segment or "All"
         return "—"
+
+
+@admin.register(TeamMember)
+class TeamMemberAdmin(admin.ModelAdmin):
+    list_display = ('name', 'role', 'city', 'experience_years', 'is_active', 'sort_order')
+    list_filter = ('is_active', 'city')
+    search_fields = ('name', 'role', 'city')
+    prepopulated_fields = {'slug': ('name',)}
+    list_editable = ('sort_order', 'is_active')
+    readonly_fields = ('created_at',)
+    fieldsets = (
+        ('Basic Info', {'fields': ('name', 'slug', 'role', 'short_bio', 'bio', 'photo', 'experience_years', 'specialization')}),
+        ('Contact & Location', {'fields': ('address', 'city', 'location', 'phone', 'email')}),
+        ('Social Media', {'fields': ('whatsapp', 'instagram', 'facebook', 'youtube')}),
+        ('Availability', {'fields': ('available_hours', 'available_days')}),
+        ('Extra Details', {'fields': ('languages', 'achievements', 'services_offered')}),
+        ('Display', {'fields': ('is_active', 'sort_order', 'created_at')}),
+    )
+
+
+@admin.register(MegaSale)
+class MegaSaleAdmin(admin.ModelAdmin):
+    list_display = ('title', 'name', 'is_active', 'start_date', 'end_date', 'created_at')
+    list_filter = ('is_active', 'name')
+    search_fields = ('title', 'tagline')
+    list_editable = ('is_active',)
+    prepopulated_fields = {'slug': ('title',)}
+    readonly_fields = ('created_at',)
+    filter_horizontal = ('featured_products',)
+    fieldsets = (
+        ('Sale Identity', {'fields': ('name', 'title', 'slug', 'tagline', 'description', 'discount_label')}),
+        ('Media & Color', {'fields': ('banner_image', 'highlight_color')}),
+        ('Products', {'fields': ('featured_products',)}),
+        ('Schedule', {'fields': ('start_date', 'end_date', 'is_active')}),
+        ('Terms', {'fields': ('terms',)}),
+        ('Metadata', {'fields': ('created_at',)}),
+    )

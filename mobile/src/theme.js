@@ -1,15 +1,25 @@
-// Libaaz brand colors (match web)
+// Libaaz brand colours — dark forest-green palette
 export const colors = {
-  primary: '#01796F',
-  primaryLight: '#e8f5f3',
-  text: '#1e293b',
-  textMuted: '#64748b',
-  border: '#e2e8f0',
-  background: '#ffffff',
-  cardBg: '#f8fafc',
-  danger: '#dc3545',
-  success: '#22c55e',
-  star: '#eab308',
+  // Core brand
+  primary:      '#0d2e22',   // deep dark green (header, dark cards)
+  primaryMid:   '#1a5c3a',   // mid green (accents, active states)
+  primaryLight: '#daeee4',   // light mint (card image blocks, chip bg)
+  pageBg:       '#eaf5ef',   // page / scroll background
+  cardBg:       '#daeee4',   // card image area background
+
+  // Text
+  text:         '#0d2e22',
+  textMuted:    '#4a7c5e',
+  textOnDark:   '#ffffff',
+  textOnDarkSub:'rgba(255,255,255,0.65)',
+
+  // UI
+  background:   '#eaf5ef',   // kept for backward-compat (ErrorBoundary etc.)
+  border:       '#b8d9c8',
+  danger:       '#dc3545',
+  success:      '#22c55e',
+  star:         '#eab308',
+  white:        '#ffffff',
 };
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };

@@ -1,0 +1,107 @@
+{% extends "dashboard/base_admin.html" %}
+
+{% block header_title %}{{ action }} Team Member{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">{{ action }} Team Member</h5>
+    <a href="{% url 'dashboard:team_members' %}" class="btn btn-outline-secondary"><i class="bx bx-arrow-back me-1"></i> Back to Team</a>
+  </div>
+
+  <div class="row">
+    <div class="col-xl-8">
+      <div class="card mb-4">
+        <div class="card-header">
+          <h5 class="mb-0">Member Details</h5>
+        </div>
+        <div class="card-body">
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <h6 class="fw-semibold mb-3 text-primary">Basic Information</h6>
+            {% for field in form %}
+              {% if field.name == "name" or field.name == "role" or field.name == "short_bio" or field.name == "bio" or field.name == "photo" or field.name == "experience_years" or field.name == "specialization" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Contact &amp; Location</h6>
+            {% for field in form %}
+              {% if field.name == "phone" or field.name == "email" or field.name == "address" or field.name == "city" or field.name == "location" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Social Media</h6>
+            {% for field in form %}
+              {% if field.name == "whatsapp" or field.name == "instagram" or field.name == "facebook" or field.name == "youtube" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Availability</h6>
+            {% for field in form %}
+              {% if field.name == "available_hours" or field.name == "available_days" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Additional Details</h6>
+            {% for field in form %}
+              {% if field.name == "languages" or field.name == "achievements" or field.name == "services_offered" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <hr/>
+            <h6 class="fw-semibold mb-3 text-primary">Display Settings</h6>
+            {% for field in form %}
+              {% if field.name == "is_active" or field.name == "sort_order" %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              </div>
+              {% endif %}
+            {% endfor %}
+
+            <div class="mt-4">
+              <button type="submit" class="btn btn-primary">{{ action }} Member</button>
+              <a href="{% url 'dashboard:team_members' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

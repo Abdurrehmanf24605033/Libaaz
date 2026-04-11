@@ -10,74 +10,38 @@ function updateCartCount(count) {
   if (el) el.textContent = String(count ?? 0);
 }
 
-var TOAST_DURATION_MS = 5000;
-var TOAST_MESSAGES = {
-  cart: { title: "Success", message: "Added to cart." },
-  wishlist: { title: "Success", message: "Added to wishlist." },
-  wishlist_remove: { title: "Done", message: "Removed from wishlist." },
-  compare: { title: "Success", message: "Added to compare." },
-  compare_remove: { title: "Done", message: "Removed from compare." }
-};
+var TOAST_DURATION_MS = 3500;
 
-function showToast(typeOrKind, messageOrBlank) {
+function showToast(type, message) {
   var container = document.getElementById("toast-container");
   if (!container) return;
 
-  var type = "success";
-  var title = "Success";
-  var message = "";
-
-  if (TOAST_MESSAGES[typeOrKind]) {
-    var preset = TOAST_MESSAGES[typeOrKind];
-    title = preset.title;
-    message = preset.message;
-  } else {
-    type = typeOrKind === "error" ? "error" : typeOrKind === "info" ? "info" : "success";
-    title = type === "success" ? "Success" : type === "error" ? "Error" : "Info";
-    message = messageOrBlank || "";
-  }
+  // type: "success" | "error" | "info"
+  var variantClass = type === "error" ? "toast-error" : type === "info" ? "toast-info" : "";
 
   var toast = document.createElement("div");
-  toast.className = "toast toast-" + type;
+  toast.className = "toast" + (variantClass ? " " + variantClass : "");
   toast.innerHTML =
-    '<button type="button" class="toast-close" aria-label="Close">&times;</button>' +
-    '<div class="toast-content">' +
-      '<div class="toast-icon"><i class="fas fa-check"></i></div>' +
-      '<div class="toast-body">' +
-        '<div class="toast-title">' + title + '</div>' +
-        '<div class="toast-msg">' + message + '</div>' +
-        '<div class="toast-hint"><span class="toast-stop">Click to stop</span></div>' +
-      '</div>' +
+    '<div class="toast-check">' +
+      '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' +
     '</div>' +
-    '<div class="toast-progress-track"><div class="toast-progress-fill" data-fill></div></div>';
-
-  var fill = toast.querySelector("[data-fill]");
-  var stopped = false;
-  var startTime = Date.now();
-  var anim = null;
-
-  function close() {
-    toast.classList.remove("toast-show");
-    setTimeout(function () { toast.remove(); }, 250);
-    if (anim) clearInterval(anim);
-  }
-
-  function tick() {
-    if (stopped) return;
-    var elapsed = Date.now() - startTime;
-    var remaining = Math.max(0, 1 - elapsed / TOAST_DURATION_MS);
-    fill.style.width = (remaining * 100) + "%";
-    if (remaining <= 0) close();
-  }
-
-  toast.querySelector(".toast-close").addEventListener("click", close);
-  toast.querySelector(".toast-stop").addEventListener("click", function () { stopped = true; });
+    '<span class="toast-text">' + (message || "") + '</span>';
 
   container.appendChild(toast);
-  requestAnimationFrame(function () { toast.classList.add("toast-show"); });
 
-  anim = setInterval(tick, 50);
-  setTimeout(function () { if (!stopped) close(); }, TOAST_DURATION_MS);
+  // Trigger show animation on next frame
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      toast.classList.add("toast-show");
+    });
+  });
+
+  // Auto-dismiss
+  setTimeout(function () {
+    toast.classList.remove("toast-show");
+    toast.classList.add("toast-hide");
+    setTimeout(function () { toast.remove(); }, 300);
+  }, TOAST_DURATION_MS);
 }
 
 document.addEventListener("click", async (e) => {
@@ -105,9 +69,9 @@ document.addEventListener("click", async (e) => {
     }
 
     updateCartCount(data.cart_count);
-    showToast("cart");
+    var productName = data.product_name || "Item";
+    showToast("success", productName + " added to the cart successfully.");
   } catch (err) {
     showToast("error", "Network error. Please try again.");
   }
 });
-

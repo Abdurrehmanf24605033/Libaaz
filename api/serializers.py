@@ -114,15 +114,23 @@ class OrderProductSerializer(serializers.ModelSerializer):
 # for a clearer API. many=True because one order has many line items.
 class OrderSerializer(serializers.ModelSerializer):
     order_items = OrderProductSerializer(many=True, read_only=True, source='orderproduct_set')
+    payment_method = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = [
             'id', 'order_number', 'first_name', 'last_name', 'phone', 'email',
             'address_line_1', 'address_line_2', 'country', 'state', 'city',
-            'order_total', 'tax', 'status', 'is_ordered', 'created_at', 'order_items'
+            'order_total', 'tax', 'discount_amount', 'coupon_code',
+            'status', 'is_ordered', 'tracking_number', 'created_at',
+            'payment_method', 'order_items'
         ]
         read_only_fields = ['order_number', 'created_at']
+
+    def get_payment_method(self, obj):
+        if obj.payment:
+            return obj.payment.payment_method
+        return 'COD'
 
 
 # ---------------------------------------------------------------------------

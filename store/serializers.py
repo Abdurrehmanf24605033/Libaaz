@@ -23,10 +23,13 @@ class ProductGallerySerializer(serializers.ModelSerializer):
 
 class ReviewRatingSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.full_name', read_only=True)
-    
+
     class Meta:
         model = ReviewRating
-        fields = ['id', 'user', 'user_name', 'subject', 'review', 'rating', 'created_at']
+        fields = [
+            'id', 'user', 'user_name', 'reviewer_name', 'reviewer_email',
+            'subject', 'review', 'rating', 'created_at',
+        ]
 
 
 class ProductSerializer(serializers.ModelSerializer):

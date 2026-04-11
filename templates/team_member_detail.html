@@ -1,0 +1,604 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ member.name }} — Libaaz{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ════════════════════════════════════════
+   TEAM MEMBER DETAIL PAGE
+   Contained — no green color bleeding out
+════════════════════════════════════════ */
+
+/* ── Hero strip ── */
+.tmd-hero {
+  background: hsl(176,88%,27%);       /* brand green — contained here only */
+  padding: 3.5rem 0 2.5rem;
+}
+
+.tmd-hero__inner {
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+/* Photo */
+.tmd-photo-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tmd-photo {
+  width: 160px;
+  height: 160px;
+  border-radius: 22px;
+  object-fit: cover;
+  border: 4px solid rgba(255,255,255,0.25);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.30);
+  display: block;
+}
+
+.tmd-photo-placeholder {
+  width: 160px;
+  height: 160px;
+  border-radius: 22px;
+  background: rgba(255,255,255,0.12);
+  border: 4px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.7);
+}
+
+.tmd-active-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #4ade80;
+  border: 2px solid #fff;
+}
+
+/* Text block */
+.tmd-hero__info { flex: 1; min-width: 220px; }
+
+.tmd-role {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 0.4rem;
+}
+
+.tmd-name {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.1;
+  margin-bottom: 0.3rem;
+}
+
+.tmd-spec {
+  font-size: 0.95rem;
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 1rem;
+}
+
+/* Chips row */
+.tmd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tmd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.88);
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 0.3rem 0.8rem;
+  border-radius: 99px;
+}
+.tmd-chip svg { opacity: 0.75; }
+
+/* Social icons */
+.tmd-socials { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.tmd-soc {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.82);
+  transition: background 0.2s, transform 0.2s;
+  text-decoration: none;
+}
+.tmd-soc:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); }
+
+/* ── Body (white / light bg) ── */
+.tmd-body {
+  background: hsl(0,0%,97%);         /* very light grey — NOT green */
+  padding: 2.5rem 0 4rem;
+}
+
+.tmd-layout {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 1.6rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .tmd-layout { grid-template-columns: 1fr; }
+  .tmd-sidebar { order: -1; }
+}
+
+.tmd-main { display: flex; flex-direction: column; gap: 1.3rem; }
+.tmd-sidebar { display: flex; flex-direction: column; gap: 1.1rem; }
+
+/* ── Cards ── */
+.tmd-card {
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid hsl(120,10%,90%);
+  box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  padding: 1.5rem 1.6rem;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.tmd-card.revealed { opacity: 1; transform: none; }
+
+.tmd-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: hsl(176,88%,27%);
+  margin-bottom: 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 2px solid hsl(129,44%,94%);
+}
+.tmd-card-title svg { flex-shrink: 0; }
+
+/* Bio */
+.tmd-bio-text {
+  font-size: 0.94rem;
+  color: hsl(0,0%,35%);
+  line-height: 1.8;
+}
+
+/* Services */
+.tmd-services { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.tmd-service-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: hsl(0,0%,30%);
+  line-height: 1.5;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  background: hsl(129,44%,97%);
+}
+.tmd-service-row svg { color: hsl(176,88%,27%); flex-shrink: 0; margin-top: 2px; }
+
+/* Achievements */
+.tmd-achievements { display: flex; flex-direction: column; gap: 0.55rem; }
+
+.tmd-achieve-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.88rem;
+  color: hsl(0,0%,30%);
+  line-height: 1.5;
+}
+
+.tmd-achieve-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(176,88%,27%);
+  margin-top: 6px;
+}
+
+/* Contact rows */
+.tmd-contact-rows { display: flex; flex-direction: column; gap: 0.7rem; }
+
+.tmd-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+}
+
+.tmd-contact-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: hsl(129,44%,94%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: hsl(176,88%,27%);
+}
+
+.tmd-contact-val {
+  color: hsl(0,0%,30%);
+  text-decoration: none;
+  transition: color 0.15s;
+  word-break: break-all;
+}
+.tmd-contact-val:hover { color: hsl(176,88%,27%); }
+
+/* Location */
+.tmd-loc-list { display: flex; flex-direction: column; gap: 0.45rem; }
+.tmd-loc-row { font-size: 0.87rem; color: hsl(0,0%,35%); line-height: 1.5; }
+.tmd-loc-row strong { color: hsl(0,0%,18%); }
+
+/* Availability */
+.tmd-avail-days {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: hsl(0,0%,20%);
+  margin-bottom: 0.55rem;
+}
+
+.tmd-avail-time {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: hsl(176,88%,27%);
+  background: hsl(129,44%,94%);
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+}
+
+/* Quick info table */
+.tmd-qi-table { display: flex; flex-direction: column; }
+
+.tmd-qi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid hsl(120,10%,93%);
+  gap: 0.5rem;
+}
+.tmd-qi-row:last-child { border-bottom: none; }
+
+.tmd-qi-label { font-size: 0.78rem; color: hsl(0,0%,55%); font-weight: 500; flex-shrink: 0; }
+.tmd-qi-val { font-size: 0.83rem; color: hsl(0,0%,18%); font-weight: 600; text-align: right; }
+
+/* ── Other consultants strip ── */
+.tmd-others {
+  background: hsl(129,44%,94%);    /* mint — contained to this strip only */
+  padding: 3rem 0 3.5rem;
+}
+
+.tmd-others-title {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 800;
+  color: hsl(0,0%,13%);
+  margin-bottom: 0.4rem;
+}
+.tmd-others-title span { color: hsl(176,88%,27%); }
+
+.tmd-others-line {
+  width: 44px;
+  height: 3px;
+  background: hsl(176,88%,27%);
+  border-radius: 99px;
+  margin-bottom: 2rem;
+}
+
+.tmd-others-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.3rem;
+  justify-items: center;
+}
+@media (max-width: 860px) { .tmd-others-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 540px) { .tmd-others-grid { grid-template-columns: 1fr; } }
+
+@media (max-width: 700px) {
+  .tmd-hero__inner { flex-direction: column; align-items: flex-start; }
+  .tmd-photo, .tmd-photo-placeholder { width: 120px; height: 120px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="main" style="background:hsl(0,0%,97%);">
+
+  <!--── Hero strip (dark green, self-contained) ──-->
+  <section class="tmd-hero">
+    <div class="container">
+      <div class="tmd-hero__inner">
+
+        <!-- Photo -->
+        <div class="tmd-photo-wrap">
+          {% if member.photo %}
+            <img src="{{ member.photo.url }}" alt="{{ member.name }}" class="tmd-photo" />
+          {% else %}
+            <div class="tmd-photo-placeholder">
+              <svg width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            </div>
+          {% endif %}
+          <span class="tmd-active-dot"></span>
+        </div>
+
+        <!-- Info -->
+        <div class="tmd-hero__info">
+          <p class="tmd-role">{{ member.role }}</p>
+          <h1 class="tmd-name">{{ member.name }}</h1>
+          {% if member.specialization %}<p class="tmd-spec">{{ member.specialization }}</p>{% endif %}
+
+          <div class="tmd-chips">
+            {% if member.experience_years %}
+            <span class="tmd-chip">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              {{ member.experience_years }} Yrs Experience
+            </span>
+            {% endif %}
+            {% if member.city %}
+            <span class="tmd-chip">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              {{ member.city }}
+            </span>
+            {% endif %}
+            {% if member.available_hours %}
+            <span class="tmd-chip">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              {{ member.available_hours }}
+            </span>
+            {% endif %}
+          </div>
+
+          <div class="tmd-socials">
+            {% if member.whatsapp %}
+            <a href="https://wa.me/{{ member.whatsapp }}" target="_blank" class="tmd-soc" title="WhatsApp">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+            </a>
+            {% endif %}
+            {% if member.instagram %}
+            <a href="{{ member.instagram }}" target="_blank" class="tmd-soc" title="Instagram">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            {% endif %}
+            {% if member.facebook %}
+            <a href="{{ member.facebook }}" target="_blank" class="tmd-soc" title="Facebook">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            </a>
+            {% endif %}
+            {% if member.youtube %}
+            <a href="{{ member.youtube }}" target="_blank" class="tmd-soc" title="YouTube">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+            {% endif %}
+            {% if member.phone %}
+            <a href="tel:{{ member.phone }}" class="tmd-soc" title="Call">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.39 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.9a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!--── Body (light grey bg — no green bleeding) ──-->
+  <div class="tmd-body">
+    <div class="container">
+      <div class="tmd-layout">
+
+        <!-- Main column -->
+        <div class="tmd-main">
+
+          {% if member.bio %}
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              About {{ member.name }}
+            </div>
+            <p class="tmd-bio-text">{{ member.bio|linebreaksbr }}</p>
+          </div>
+          {% endif %}
+
+          {% if member.services_offered %}
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              Services Offered
+            </div>
+            <div class="tmd-services">
+              {% for line in member.services_offered.splitlines %}
+              {% if line.strip %}
+              <div class="tmd-service-row">
+                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                {{ line }}
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if member.achievements %}
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+              Achievements & Certifications
+            </div>
+            <div class="tmd-achievements">
+              {% for line in member.achievements.splitlines %}
+              {% if line.strip %}
+              <div class="tmd-achieve-row">
+                <div class="tmd-achieve-dot"></div>
+                {{ line }}
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+        </div><!-- /main -->
+
+        <!-- Sidebar -->
+        <div class="tmd-sidebar">
+
+          <!-- Contact -->
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.39 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.9a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              Contact
+            </div>
+            <div class="tmd-contact-rows">
+              {% if member.phone %}
+              <div class="tmd-contact-row">
+                <span class="tmd-contact-icon"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.39 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.9a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+                <a href="tel:{{ member.phone }}" class="tmd-contact-val">{{ member.phone }}</a>
+              </div>
+              {% endif %}
+              {% if member.whatsapp %}
+              <div class="tmd-contact-row">
+                <span class="tmd-contact-icon" style="background:#dcf8e8;color:#128C7E;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+                </span>
+                <a href="https://wa.me/{{ member.whatsapp }}" target="_blank" class="tmd-contact-val">{{ member.whatsapp }}</a>
+              </div>
+              {% endif %}
+              {% if member.email %}
+              <div class="tmd-contact-row">
+                <span class="tmd-contact-icon"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                <a href="mailto:{{ member.email }}" class="tmd-contact-val">{{ member.email }}</a>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Location -->
+          {% if member.address or member.city or member.location %}
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              Location
+            </div>
+            <div class="tmd-loc-list">
+              {% if member.address %}<p class="tmd-loc-row"><strong>Address:</strong> {{ member.address }}</p>{% endif %}
+              {% if member.city %}<p class="tmd-loc-row"><strong>City:</strong> {{ member.city }}</p>{% endif %}
+              {% if member.location %}<p class="tmd-loc-row"><strong>Area:</strong> {{ member.location }}</p>{% endif %}
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Availability -->
+          {% if member.available_hours or member.available_days %}
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              Available Hours
+            </div>
+            {% if member.available_days %}<p class="tmd-avail-days">{{ member.available_days }}</p>{% endif %}
+            {% if member.available_hours %}
+            <div class="tmd-avail-time">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              {{ member.available_hours }}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <!-- Quick Info -->
+          <div class="tmd-card">
+            <div class="tmd-card-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Quick Info
+            </div>
+            <div class="tmd-qi-table">
+              {% if member.experience_years %}<div class="tmd-qi-row"><span class="tmd-qi-label">Experience</span><span class="tmd-qi-val">{{ member.experience_years }} Years</span></div>{% endif %}
+              {% if member.specialization %}<div class="tmd-qi-row"><span class="tmd-qi-label">Specialization</span><span class="tmd-qi-val">{{ member.specialization }}</span></div>{% endif %}
+              {% if member.languages %}<div class="tmd-qi-row"><span class="tmd-qi-label">Languages</span><span class="tmd-qi-val">{{ member.languages }}</span></div>{% endif %}
+              {% if member.role %}<div class="tmd-qi-row"><span class="tmd-qi-label">Role</span><span class="tmd-qi-val">{{ member.role }}</span></div>{% endif %}
+            </div>
+          </div>
+
+        </div><!-- /sidebar -->
+      </div>
+    </div>
+  </div>
+
+  <!--── Other Consultants (mint strip — self-contained) ──-->
+  {% if other_members %}
+  <section class="tmd-others">
+    <div class="container">
+      <h2 class="tmd-others-title">Meet <span>Other</span> Consultants</h2>
+      <div class="tmd-others-line"></div>
+      <div class="tmd-others-grid">
+        {% for m in other_members %}
+        <a href="{{ m.get_absolute_url }}" class="team-card">
+          <div class="team-card__img-wrap">
+            {% if m.photo %}
+              <img src="{{ m.photo.url }}" alt="{{ m.name }}" class="team-card__img" loading="lazy" />
+            {% else %}
+              <div class="team-card__img-placeholder">
+                <svg width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              </div>
+            {% endif %}
+            <div class="team-card__overlay"><span class="team-card__view-btn">View Profile</span></div>
+          </div>
+          <div class="team-card__body">
+            <h4 class="team-card__name">{{ m.name }}</h4>
+            <p class="team-card__role">{{ m.role }}</p>
+            {% if m.short_bio %}<p class="team-card__bio">{{ m.short_bio }}</p>{% endif %}
+            <div class="team-card__footer">
+              <div class="team-card__meta">
+                {% if m.city %}<span class="team-card__location"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ m.city }}</span>{% endif %}
+              </div>
+              <span class="team-card__btn"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+  var cards = document.querySelectorAll('.tmd-card');
+  cards.forEach(function(card, i) {
+    card.style.transitionDelay = (i * 70) + 'ms';
+    new IntersectionObserver(function(entries, io) {
+      if (entries[0].isIntersecting) { card.classList.add('revealed'); io.disconnect(); }
+    }, { threshold: 0.08 }).observe(card);
+  });
+})();
+</script>
+{% endblock %}

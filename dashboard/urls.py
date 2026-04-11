@@ -6,7 +6,6 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.index, name="index"),
     path("dashboard/green/", views.dashboard_green, name="dashboard_green"),
-    path("dashboard/black/", views.dashboard_black, name="dashboard_black"),
     path("dashboard/products/", views.dashboard_products, name="dashboard_products"),
     path("dashboard/categories/", views.dashboard_categories, name="dashboard_categories"),
     path("dashboard/orders/", views.dashboard_orders, name="dashboard_orders"),
@@ -68,4 +67,16 @@ urlpatterns = [
     path("tables/<str:entity>/<str:style>/", views.tables_display, name="tables_display"),
 
     path("analytics/data/", views.analytics_data, name="analytics_data"),
+
+    # Team Members
+    path("team/", views.team_members_list, name="team_members"),
+    path("team/create/", views.team_member_create, name="team_member_create"),
+    path("team/<int:member_id>/edit/", views.team_member_edit, name="team_member_edit"),
+    path("team/<int:member_id>/delete/", views.team_member_delete, name="team_member_delete"),
+
+    # Mega Sales
+    path("mega-sales/", views.mega_sales_list, name="mega_sales"),
+    path("mega-sales/create/", views.mega_sale_create, name="mega_sale_create"),
+    path("mega-sales/<int:sale_id>/edit/", views.mega_sale_edit, name="mega_sale_edit"),
+    path("mega-sales/<int:sale_id>/delete/", views.mega_sale_delete, name="mega_sale_delete"),
 ]

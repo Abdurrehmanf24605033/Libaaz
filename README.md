@@ -2,6 +2,8 @@
 
 A full-featured, production-ready Django e-commerce website with a beautiful custom admin dashboard (NO Django admin), REST APIs, payment integration, and modern UI.
 
+**New to the project or Django?** See **[docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)** for concepts (request, response, views, models, `return`), workflow, and tech stack. See **[docs/FILE_INDEX.md](docs/FILE_INDEX.md)** for a file-by-file explanation of the codebase.
+
 ## 🚀 Features
 
 ### Core Features

@@ -6,6 +6,9 @@ __pycache__/
 # Virtual environment
 venv/
 
+# React Native / Expo — never commit (reinstall with npm install)
+mobile/node_modules/
+
 # Environment variables
 .env
 

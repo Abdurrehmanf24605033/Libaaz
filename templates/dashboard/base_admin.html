@@ -14,113 +14,115 @@
   <link rel="stylesheet" href="{% static 'dashboard/sneat/vendor/libs/perfect-scrollbar/perfect-scrollbar.css' %}" />
   <script src="{% static 'dashboard/sneat/vendor/js/helpers.js' %}"></script>
   <script src="{% static 'dashboard/sneat/js/config.js' %}"></script>
-  <style id="admin-theme-override">/* Admin green theme: dark muted teal + light green accents (image combination) */
-  html.dark-style, html.dark-style body { background: #1A4349 !important; color: #E0E0E0; }
-  .dark-style .layout-wrapper, .dark-style .layout-page { background: #1A4349 !important; }
+  <style id="admin-theme-override">/* Admin theme: CFB widget palette (#0e3333, #0a2828, #071e1e, #48d2b4) */
+  html.dark-style, html.dark-style body { background: #071c1c !important; color: #48d2b4; }
+  .dark-style .layout-wrapper, .dark-style .layout-page { background: #071c1c !important; }
   .dark-style .content-wrapper,
   .dark-style .content-wrapper .container-xxl,
-  .dark-style .content-wrapper .container-p-y { background: #1A4349 !important; }
-  .dark-style .card { background: #123035; border-color: rgba(160,201,165,0.2); color: #E0E0E0; }
-  .dark-style .card-header { background: #123035; border-color: rgba(160,201,165,0.2); color: #fff; }
-  .dark-style .layout-menu { background: #123035; }
-  .dark-style .menu-link { color: #b8d4bc; }
-  .dark-style .menu-link:hover { color: #fff; }
-  .dark-style .layout-navbar { background: #123035 !important; }
-  .dark-style .navbar-detached { background: #123035; }
-  .dark-style .footer, .dark-style .content-footer { background: #123035 !important; border-color: rgba(160,201,165,0.2); color: #A0C9A5; }
-  .dark-style .table { color: #E0E0E0; }
-  .dark-style .table-hover tbody tr:hover { background: #1a3d42; }
-  .dark-style .text-muted { color: #A0C9A5 !important; }
-  .dark-style .form-control, .dark-style .form-select { background: #1a3d42; border-color: rgba(160,201,165,0.3); color: #E0E0E0; }
-  .dark-style .btn-outline-secondary { border-color: rgba(160,201,165,0.5); color: #A0C9A5; }
-  .dark-style .content-wrapper h4, .dark-style .content-wrapper .fw-bold { color: #E0E0E0; }
-  .dark-style .content-header-title { color: #38A7AB !important; }
-  .dark-style .navbar-brand span { color: #E0E0E0; }
-  .dark-style .dropdown-menu { background: #123035; border-color: rgba(160,201,165,0.2); }
-  .dark-style .dropdown-item { color: #E0E0E0; }
-  .dark-style .dropdown-item:hover { background: #1a3d42; color: #fff; }
-  .dark-style .layout-navbar .form-control { background: #1a3d42 !important; border-color: rgba(160,201,165,0.3); color: #E0E0E0; }
-  .dark-style .layout-navbar .form-control::placeholder { color: #A0C9A5; }
-  .dark-style .bg-body { background: #1A4349 !important; color: #E0E0E0; }
-  /* Remove template white gradient on sidebar; keep active item green (no white/gray highlight) */
-  .dark-style .bg-menu-theme .menu-inner-shadow { background: linear-gradient(#123035 30%, rgba(18,48,53,0.6) 85%, transparent) !important; }
+  .dark-style .content-wrapper .container-p-y { background: #071c1c !important; }
+  .dark-style .card { background: linear-gradient(170deg, #0e3333 0%, #0a2828 100%); border-color: rgba(72,210,180,0.13); color: #48d2b4; }
+  .dark-style .card-header { background: #0a2828; border-color: rgba(72,210,180,0.13); color: #48d2b4; }
+  .dark-style .layout-menu { background: #0a2828; }
+  .dark-style .menu-link { color: rgba(72,210,180,0.9); }
+  .dark-style .menu-link:hover { color: #48d2b4; }
+  .dark-style .layout-navbar { background: #0a2828 !important; }
+  .dark-style .navbar-detached { background: #0a2828; }
+  .dark-style .footer, .dark-style .content-footer { background: #0a2828 !important; border-color: rgba(72,210,180,0.13); color: #48d2b4; }
+  .dark-style .table { color: #48d2b4; }
+  .dark-style .table-hover tbody tr:hover { background: #0e3333; }
+  .dark-style .text-muted { color: #48d2b4 !important; }
+  .dark-style .form-control, .dark-style .form-select { background: #0e3333; border-color: rgba(72,210,180,0.2); color: #48d2b4; }
+  .dark-style .btn-outline-secondary { border-color: rgba(72,210,180,0.4); color: #48d2b4; }
+  .dark-style .content-wrapper h4, .dark-style .content-wrapper .fw-bold { color: #48d2b4; }
+  .dark-style .content-header-title { color: #48d2b4 !important; }
+  .dark-style .navbar-brand span { color: #48d2b4; }
+  .dark-style .dropdown-menu { background: #0a2828; border-color: rgba(72,210,180,0.13); }
+  .dark-style .dropdown-item { color: #48d2b4; }
+  .dark-style .dropdown-item:hover { background: #0e3333; color: #48d2b4; }
+  .dark-style .layout-navbar .form-control { background: #0e3333 !important; border-color: rgba(72,210,180,0.2); color: #48d2b4; }
+  .dark-style .layout-navbar .form-control::placeholder { color: rgba(72,210,180,0.6); }
+  .dark-style .bg-body { background: #071c1c !important; color: #48d2b4; }
+  .dark-style .bg-menu-theme .menu-inner-shadow { background: linear-gradient(#0a2828 30%, rgba(10,40,40,0.6) 85%, transparent) !important; }
   .dark-style .bg-menu-theme .menu-inner > .menu-item.active > .menu-link,
-  .dark-style .bg-menu-theme .menu-sub > .menu-item.active > .menu-link:not(.menu-toggle) { background: rgba(123,180,129,0.15) !important; color: #A0C9A5 !important; }
-  .dark-style .bg-menu-theme .menu-inner .menu-sub > .menu-item.active > .menu-link { background: rgba(123,180,129,0.15) !important; color: #A0C9A5 !important; }
+  .dark-style .bg-menu-theme .menu-sub > .menu-item.active > .menu-link:not(.menu-toggle) { background: rgba(72,210,180,0.15) !important; color: #48d2b4 !important; }
+  .dark-style .bg-menu-theme .menu-inner .menu-sub > .menu-item.active > .menu-link { background: rgba(72,210,180,0.15) !important; color: #48d2b4 !important; }
   </style>
   <style id="admin-paginator-css">
-  .paginator-bar--admin .paginator-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; padding: 0.75rem 1rem; background: #123035; border-radius: 12px; border: 1px solid rgba(160,201,165,0.2); }
-  .paginator-bar--admin .paginator-bar__arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; color: #A0C9A5; border: 1px solid rgba(160,201,165,0.4); border-radius: 50%; text-decoration: none; transition: all 0.2s; }
-  .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled) { color: #7BB481; border-color: #7BB481; background: rgba(123,180,129,0.2); }
-  .paginator-bar--admin .paginator-bar__arrow--disabled { color: #5a7a5e; border-color: rgba(160,201,165,0.2); cursor: not-allowed; }
+  .paginator-bar--admin .paginator-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.75rem; padding: 0.75rem 1rem; background: #0a2828; border-radius: 12px; border: 1px solid rgba(72,210,180,0.13); }
+  .paginator-bar--admin .paginator-bar__arrow { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: #48d2b4; border: 1px solid rgba(72,210,180,0.4); border-radius: 50%; text-decoration: none; transition: all 0.2s; }
+  .paginator-bar--admin .paginator-bar__arrow i { font-size: 11px; }
+  .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled) { color: #48d2b4; border-color: #48d2b4; background: rgba(72,210,180,0.2); }
+  .paginator-bar--admin .paginator-bar__arrow--disabled { color: rgba(72,210,180,0.4); border-color: rgba(72,210,180,0.2); cursor: not-allowed; }
   .paginator-bar--admin .paginator-bar__numbers { display: flex; align-items: center; gap: 2px; }
-  .paginator-bar--admin .paginator-bar__num { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 4px; color: #A0C9A5; border: 1px solid rgba(160,201,165,0.4); border-radius: 50%; font-weight: 500; font-size: 13px; text-decoration: none; transition: all 0.2s; }
-  .paginator-bar--admin .paginator-bar__num:hover { color: #7BB481; border-color: #7BB481; background: rgba(123,180,129,0.2); }
-  .paginator-bar--admin .paginator-bar__num--active { color: #123035 !important; background: #7BB481 !important; border-color: #7BB481 !important; font-weight: 600; cursor: default; }
-  .paginator-bar--admin .paginator-bar__select { width: auto !important; padding: 0.35rem 1.5rem 0.35rem 0.5rem; border-radius: 8px; border-color: rgba(160,201,165,0.4); font-size: 13px; background: #1a3d42; color: #E0E0E0; }
-  .paginator-bar--admin .paginator-bar__input { width: 56px !important; padding: 0.35rem 0.4rem; border-radius: 8px; border-color: rgba(160,201,165,0.4); font-size: 13px; text-align: center; background: #1a3d42; color: #E0E0E0; }
-  .paginator-bar--admin .paginator-bar__goto-label { font-size: 13px; color: #A0C9A5; }
-  .dark-style .paginator-bar--admin .paginator-bar__inner { background: #123035; border-color: rgba(160,201,165,0.2); }
-  .dark-style .paginator-bar--admin .paginator-bar__arrow { color: #A0C9A5; border-color: rgba(160,201,165,0.4); }
-  .dark-style .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled) { color: #7BB481; border-color: #7BB481; background: rgba(123,180,129,0.2); }
-  .dark-style .paginator-bar--admin .paginator-bar__num { color: #A0C9A5; border-color: rgba(160,201,165,0.4); }
-  .dark-style .paginator-bar--admin .paginator-bar__num--active { color: #123035 !important; background: #7BB481 !important; border-color: #7BB481 !important; }
+  .paginator-bar--admin .paginator-bar__num { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 4px; color: #48d2b4; border: 1px solid rgba(72,210,180,0.4); border-radius: 50%; font-weight: 500; font-size: 13px; text-decoration: none; transition: all 0.2s; }
+  .paginator-bar--admin .paginator-bar__num:hover { color: #48d2b4; border-color: #48d2b4; background: rgba(72,210,180,0.2); }
+  .paginator-bar--admin .paginator-bar__num--active { color: #071e1e !important; background: #48d2b4 !important; border-color: #48d2b4 !important; font-weight: 600; cursor: default; }
+  .paginator-bar--admin .paginator-bar__select { width: auto !important; padding: 0.35rem 1.5rem 0.35rem 0.5rem; border-radius: 8px; border-color: rgba(72,210,180,0.4); font-size: 13px; background: #0e3333; color: #48d2b4; }
+  .paginator-bar--admin .paginator-bar__input { width: 56px !important; padding: 0.35rem 0.4rem; border-radius: 8px; border-color: rgba(72,210,180,0.4); font-size: 13px; text-align: center; background: #0e3333; color: #48d2b4; }
+  .paginator-bar--admin .paginator-bar__goto-label { font-size: 13px; color: #48d2b4; }
+  .dark-style .paginator-bar--admin .paginator-bar__inner { background: #0a2828; border-color: rgba(72,210,180,0.13); }
+  .dark-style .paginator-bar--admin .paginator-bar__arrow { color: #48d2b4; border-color: rgba(72,210,180,0.4); }
+  .dark-style .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled) { color: #48d2b4; border-color: #48d2b4; background: rgba(72,210,180,0.2); }
+  .dark-style .paginator-bar--admin .paginator-bar__num { color: #48d2b4; border-color: rgba(72,210,180,0.4); }
+  .dark-style .paginator-bar--admin .paginator-bar__num--active { color: #071e1e !important; background: #48d2b4 !important; border-color: #48d2b4 !important; }
   </style>
   <style id="admin-libaaz-green">
-  /* Admin green theme: dark teal #1A4349 + accent light green #7BB481 / #A0C9A5 */
+  /* Admin theme: CFB widget palette (#0e3333, #0a2828, #071e1e, #48d2b4) */
   :root, [data-template="vertical-menu-template-free"] {
-    --bs-primary: #7BB481 !important;
-    --bs-purple: #7BB481 !important;
+    --bs-primary: #48d2b4 !important;
+    --bs-purple: #48d2b4 !important;
   }
-  .text-primary { color: #7BB481 !important; }
-  .text-body[href]:hover { color: #A0C9A5 !important; }
-  .bg-primary, .btn-primary { background-color: #7BB481 !important; border-color: #7BB481 !important; color: #123035; }
-  a.bg-primary:hover, a.bg-primary:focus, .btn-primary:hover, .btn-primary:focus { background-color: #A0C9A5 !important; border-color: #A0C9A5 !important; color: #123035; }
-  .bg-label-primary { background-color: rgba(123,180,129,0.25) !important; color: #7BB481 !important; }
-  .btn-outline-primary { color: #7BB481 !important; border-color: #7BB481 !important; }
-  .btn-outline-primary:hover { background-color: rgba(123,180,129,0.2) !important; color: #A0C9A5 !important; border-color: #A0C9A5 !important; }
-  .border-primary { border-color: #7BB481 !important; }
-  .bg-navbar-theme { background: #123035 !important; }
-  .navbar-detached { background: #123035 !important; }
-  .bg-menu-theme .menu-link.active, .bg-menu-theme .menu-item.active > .menu-link { color: #7BB481 !important; }
-  .bg-menu-theme .menu-item.active > .menu-link:not(.menu-toggle) { background-color: rgba(123,180,129,0.15) !important; color: #A0C9A5 !important; }
-  .bg-menu-theme .menu-inner > .menu-item.active:before { background-color: #7BB481 !important; }
-  .bg-menu-theme .menu-inner > .menu-item.open .menu-item.active > .menu-link:before { background-color: #7BB481 !important; }
-  .bg-menu-theme .menu-link:hover, .bg-menu-theme .menu-link:focus { color: #A0C9A5 !important; }
+  .text-primary { color: #48d2b4 !important; }
+  .text-body[href]:hover { color: #48d2b4 !important; }
+  .bg-primary, .btn-primary { background-color: #48d2b4 !important; border-color: #48d2b4 !important; color: #071e1e; }
+  a.bg-primary:hover, a.bg-primary:focus, .btn-primary:hover, .btn-primary:focus { background-color: #5eead4 !important; border-color: #5eead4 !important; color: #071e1e; }
+  .bg-label-primary { background-color: rgba(72,210,180,0.25) !important; color: #48d2b4 !important; }
+  .btn-outline-primary { color: #48d2b4 !important; border-color: #48d2b4 !important; }
+  .btn-outline-primary:hover { background-color: rgba(72,210,180,0.2) !important; color: #5eead4 !important; border-color: #5eead4 !important; }
+  .border-primary { border-color: #48d2b4 !important; }
+  .bg-navbar-theme { background: #0a2828 !important; }
+  .navbar-detached { background: #0a2828 !important; }
+  .bg-menu-theme .menu-link.active, .bg-menu-theme .menu-item.active > .menu-link { color: #48d2b4 !important; }
+  .bg-menu-theme .menu-item.active > .menu-link:not(.menu-toggle) { background-color: rgba(72,210,180,0.15) !important; color: #48d2b4 !important; }
+  .bg-menu-theme .menu-inner > .menu-item.active:before { background-color: #48d2b4 !important; }
+  .bg-menu-theme .menu-inner > .menu-item.open .menu-item.active > .menu-link:before { background-color: #48d2b4 !important; }
+  .bg-menu-theme .menu-link:hover, .bg-menu-theme .menu-link:focus { color: #48d2b4 !important; }
   .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled),
-  .paginator-bar--admin .paginator-bar__num:hover { color: #7BB481 !important; border-color: #7BB481 !important; background: rgba(123,180,129,0.2) !important; }
-  .paginator-bar--admin .paginator-bar__num--active { color: #123035 !important; background: #7BB481 !important; border-color: #7BB481 !important; }
+  .paginator-bar--admin .paginator-bar__num:hover { color: #48d2b4 !important; border-color: #48d2b4 !important; background: rgba(72,210,180,0.2) !important; }
+  .paginator-bar--admin .paginator-bar__num--active { color: #071e1e !important; background: #48d2b4 !important; border-color: #48d2b4 !important; }
   .dark-style .paginator-bar--admin .paginator-bar__arrow:hover:not(.paginator-bar__arrow--disabled),
-  .dark-style .paginator-bar--admin .paginator-bar__num:hover { color: #7BB481 !important; border-color: #7BB481 !important; background: rgba(123,180,129,0.2) !important; }
-  .dark-style .paginator-bar--admin .paginator-bar__num--active { color: #123035 !important; background: #7BB481 !important; border-color: #7BB481 !important; }
-  .dropdown-notifications-item:not(.mark-as-read) .dropdown-notifications-read span { background-color: #7BB481 !important; }
-  .form-check-input:checked { background-color: #7BB481 !important; border-color: #7BB481 !important; }
-  .nav-pills .nav-link.active { background-color: #7BB481 !important; }
-  .page-link.active { background-color: #7BB481 !important; border-color: #7BB481 !important; color: #123035; }
-  .avatar-initial.bg-label-primary { background-color: rgba(123,180,129,0.3) !important; color: #7BB481 !important; }
-  .badge.bg-label-primary { background-color: rgba(123,180,129,0.25) !important; color: #A0C9A5 !important; }
-  .dark-style .layout-menu { background: #123035 !important; }
-  .dark-style .menu-link { color: #b8d4bc !important; }
-  /* Table header bar: dark green to match rest of admin */
-  .dark-style .table thead.table-admin-dark { background: #123035 !important; color: #E0E0E0 !important; border-bottom-color: rgba(160,201,165,0.3) !important; }
-  .dark-style .table thead.table-admin-dark th { color: #E0E0E0; border-color: rgba(160,201,165,0.2); }
-  /* Balance/account card: lighter green #0E443F (from palette) */
-  .dark-style .card-balance-match { background: #0E443F !important; border: 1px solid rgba(56,167,171,0.45) !important; box-shadow: 0 0 24px rgba(56,167,171,0.4), 0 0 48px rgba(56,167,171,0.2) !important; }
-  /* Glowing effect across admin panel */
-  .dark-style .card { box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15), 0 4px 12px rgba(0,0,0,0.15); border: 1px solid rgba(56,167,171,0.25); transition: box-shadow 0.2s ease, border-color 0.2s ease; }
-  .dark-style .card:hover { box-shadow: 0 0 28px rgba(56,167,171,0.45), 0 0 56px rgba(56,167,171,0.2), 0 6px 16px rgba(0,0,0,0.2); border-color: rgba(56,167,171,0.4); }
-  .dark-style .btn-primary { box-shadow: 0 0 14px rgba(123,180,129,0.35); transition: box-shadow 0.2s ease; }
-  .dark-style .btn-primary:hover { box-shadow: 0 0 20px rgba(123,180,129,0.5); }
-  .dark-style .btn-outline-primary { box-shadow: 0 0 10px rgba(123,180,129,0.2); transition: box-shadow 0.2s ease; }
-  .dark-style .btn-outline-primary:hover { box-shadow: 0 0 16px rgba(123,180,129,0.35); }
-  .dark-style .card--admin-glow { box-shadow: 0 0 24px rgba(56,167,171,0.4), 0 0 48px rgba(56,167,171,0.18), 0 4px 14px rgba(0,0,0,0.2); border: 1px solid rgba(56,167,171,0.3); }
-  /* Page header glowing search (admin) */
+  .dark-style .paginator-bar--admin .paginator-bar__num:hover { color: #48d2b4 !important; border-color: #48d2b4 !important; background: rgba(72,210,180,0.2) !important; }
+  .dark-style .paginator-bar--admin .paginator-bar__num--active { color: #071e1e !important; background: #48d2b4 !important; border-color: #48d2b4 !important; }
+  .dropdown-notifications-item:not(.mark-as-read) .dropdown-notifications-read span { background-color: #48d2b4 !important; }
+  .form-check-input:checked { background-color: #48d2b4 !important; border-color: #48d2b4 !important; }
+  .nav-pills .nav-link.active { background-color: #48d2b4 !important; }
+  .page-link.active { background-color: #48d2b4 !important; border-color: #48d2b4 !important; color: #071e1e; }
+  .avatar-initial.bg-label-primary { background-color: rgba(72,210,180,0.3) !important; color: #48d2b4 !important; }
+  .badge.bg-label-primary { background-color: rgba(72,210,180,0.25) !important; color: #48d2b4 !important; }
+  .dark-style .layout-menu { background: #0a2828 !important; }
+  .dark-style .menu-link { color: #48d2b4 !important; }
+  .dark-style .table thead.table-admin-dark { background: #0a2828 !important; color: #48d2b4 !important; border-bottom-color: rgba(72,210,180,0.25) !important; }
+  .dark-style .table thead.table-admin-dark th { color: #48d2b4; border-color: rgba(72,210,180,0.13); }
+  .dark-style .card-balance-match { background: linear-gradient(170deg, #0e3333 0%, #0a2828 100%) !important; border: 1px solid rgba(72,210,180,0.13) !important; box-shadow: 0 0 24px rgba(72,210,180,0.25), 0 0 48px rgba(72,210,180,0.12) !important; }
+  .dark-style .card { box-shadow: 0 0 20px rgba(72,210,180,0.2), 0 0 40px rgba(72,210,180,0.1), 0 4px 12px rgba(0,0,0,0.2); border: 1px solid rgba(72,210,180,0.13); transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+  .dark-style .card:hover { box-shadow: 0 0 28px rgba(72,210,180,0.3), 0 0 56px rgba(72,210,180,0.15), 0 6px 16px rgba(0,0,0,0.25); border-color: rgba(72,210,180,0.25); }
+  .dark-style .btn-primary { box-shadow: 0 0 14px rgba(72,210,180,0.35); transition: box-shadow 0.2s ease; }
+  .dark-style .btn-primary:hover { box-shadow: 0 0 20px rgba(72,210,180,0.5); }
+  .dark-style .btn-outline-primary { box-shadow: 0 0 10px rgba(72,210,180,0.2); transition: box-shadow 0.2s ease; }
+  .dark-style .btn-outline-primary:hover { box-shadow: 0 0 16px rgba(72,210,180,0.35); }
+  .dark-style .card--admin-glow { box-shadow: 0 0 24px rgba(72,210,180,0.25), 0 0 48px rgba(72,210,180,0.12), 0 4px 14px rgba(0,0,0,0.2); border: 1px solid rgba(72,210,180,0.2); }
   .admin-search-glow-wrap { position: relative; display: inline-flex; align-items: center; min-width: 200px; max-width: 280px; }
-  .admin-search-glow-wrap .bx-search { position: absolute; left: 14px; color: #38A7AB; font-size: 1.1rem; pointer-events: none; z-index: 1; }
-  .admin-search-glow-wrap .admin-search-glow { width: 100%; padding: 0.5rem 1rem 0.5rem 40px; border-radius: 9999px; border: 1px solid rgba(56,167,171,0.7); background: #0e2d30; color: #E0E0E0; font-size: 0.9rem; transition: box-shadow 0.25s ease, border-color 0.25s ease; box-shadow: 0 0 20px rgba(56,167,171,0.5), 0 0 40px rgba(56,167,171,0.25), 0 0 60px rgba(56,167,171,0.12); }
-  .admin-search-glow-wrap .admin-search-glow::placeholder { color: rgba(56,167,171,0.8); }
-  .admin-search-glow-wrap .admin-search-glow:hover { border-color: rgba(56,167,171,0.9); box-shadow: 0 0 24px rgba(56,167,171,0.55), 0 0 48px rgba(56,167,171,0.3), 0 0 72px rgba(56,167,171,0.15); }
-  .admin-search-glow-wrap .admin-search-glow:focus { outline: none; border-color: #38A7AB; box-shadow: 0 0 28px rgba(56,167,171,0.65), 0 0 56px rgba(56,167,171,0.35), 0 0 80px rgba(56,167,171,0.2); }
+  .admin-search-glow-wrap .bx-search { position: absolute; left: 14px; color: #48d2b4; font-size: 1.1rem; pointer-events: none; z-index: 1; }
+  .admin-search-glow-wrap .admin-search-glow { width: 100%; padding: 0.5rem 1rem 0.5rem 40px; border-radius: 9999px; border: 1px solid rgba(72,210,180,0.25); background: #0e3333; color: #48d2b4; font-size: 0.9rem; transition: box-shadow 0.25s ease, border-color 0.25s ease; box-shadow: 0 0 20px rgba(72,210,180,0.2), 0 0 40px rgba(72,210,180,0.1); }
+  .admin-search-glow-wrap .admin-search-glow::placeholder { color: rgba(72,210,180,0.6); }
+  .admin-search-glow-wrap .admin-search-glow:hover { border-color: rgba(72,210,180,0.5); box-shadow: 0 0 24px rgba(72,210,180,0.25), 0 0 48px rgba(72,210,180,0.15); }
+  .admin-search-glow-wrap .admin-search-glow:focus { outline: none; border-color: #48d2b4; box-shadow: 0 0 28px rgba(72,210,180,0.4), 0 0 56px rgba(72,210,180,0.2); }
+  /* Admin site text: teal #48d2b4 everywhere */
+  .dark-style .content-wrapper, .dark-style .content-wrapper .card, .dark-style .content-wrapper .card-body,
+  .dark-style .content-wrapper .table, .dark-style .content-wrapper .table td, .dark-style .content-wrapper .table th,
+  .dark-style .content-wrapper h1, .dark-style .content-wrapper h2, .dark-style .content-wrapper h3, .dark-style .content-wrapper h5, .dark-style .content-wrapper h6,
+  .dark-style .content-wrapper .card-title, .dark-style .content-wrapper p, .dark-style .content-wrapper span, .dark-style .content-wrapper label,
+  .dark-style .content-wrapper small, .dark-style .content-wrapper .text-body, .dark-style .content-wrapper .text-body-secondary { color: #48d2b4 !important; }
   </style>
   {% block extra_css %}{% endblock %}
 </head>
@@ -214,6 +216,18 @@
               <div data-i18n="Hero Slider">Hero Slider</div>
             </a>
           </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:team_members' %}" class="menu-link {% if 'team' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-user-pin"></i>
+              <div data-i18n="Our Team">Our Team</div>
+            </a>
+          </li>
+          <li class="menu-item">
+            <a href="{% url 'dashboard:mega_sales' %}" class="menu-link {% if 'mega-sales' in request.path %}active{% endif %}">
+              <i class="menu-icon tf-icons bx bx-purchase-tag"></i>
+              <div data-i18n="Mega Sales">Mega Sales</div>
+            </a>
+          </li>
           <!-- User Management -->
           <li class="menu-header small text-uppercase"><span class="menu-header-text">User Management</span></li>
           <li class="menu-item">
@@ -247,7 +261,7 @@
               </li>
             </ul>
           </li>
-          <!-- Tables (database tables with different designs) -->
+          <!-- Tables (database tables - basic style only) -->
           <li class="menu-header small text-uppercase"><span class="menu-header-text">Tables</span></li>
           <li class="menu-item {% if request.resolver_match.url_name == 'tables_display' %}open{% endif %}">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -255,47 +269,17 @@
               <div data-i18n="Database Tables">Database Tables</div>
             </a>
             <ul class="menu-sub">
-              <li class="menu-item {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' %}open{% endif %}">
-                <a href="javascript:void(0);" class="menu-link menu-toggle">Products</a>
-                <ul class="menu-sub">
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'basic' %}active{% endif %}">Basic</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'dark' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'dark' %}active{% endif %}">Dark</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'dark-head' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'dark-head' %}active{% endif %}">Dark head</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'light-head' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'light-head' %}active{% endif %}">Light head</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'striped' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'striped' %}active{% endif %}">Striped</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'bordered' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'bordered' %}active{% endif %}">Bordered</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'products' 'footer' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' and request.resolver_match.kwargs.style == 'footer' %}active{% endif %}">With footer</a></li>
-                </ul>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:tables_display' 'products' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'products' %}active{% endif %}">Products</a>
               </li>
-              <li class="menu-item {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' %}open{% endif %}">
-                <a href="javascript:void(0);" class="menu-link menu-toggle">Orders</a>
-                <ul class="menu-sub">
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'basic' %}active{% endif %}">Basic</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'dark' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'dark' %}active{% endif %}">Dark</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'dark-head' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'dark-head' %}active{% endif %}">Dark head</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'light-head' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'light-head' %}active{% endif %}">Light head</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'striped' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'striped' %}active{% endif %}">Striped</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'bordered' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'bordered' %}active{% endif %}">Bordered</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'orders' 'footer' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' and request.resolver_match.kwargs.style == 'footer' %}active{% endif %}">With footer</a></li>
-                </ul>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:tables_display' 'orders' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'orders' %}active{% endif %}">Orders</a>
               </li>
-              <li class="menu-item {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'categories' %}open{% endif %}">
-                <a href="javascript:void(0);" class="menu-link menu-toggle">Categories</a>
-                <ul class="menu-sub">
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'categories' and request.resolver_match.kwargs.style == 'basic' %}active{% endif %}">Basic</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'dark' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'categories' and request.resolver_match.kwargs.style == 'dark' %}active{% endif %}">Dark</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'striped' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'categories' and request.resolver_match.kwargs.style == 'striped' %}active{% endif %}">Striped</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'categories' 'bordered' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'categories' and request.resolver_match.kwargs.style == 'bordered' %}active{% endif %}">Bordered</a></li>
-                </ul>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:tables_display' 'categories' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'categories' %}active{% endif %}">Categories</a>
               </li>
-              <li class="menu-item {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'users' %}open{% endif %}">
-                <a href="javascript:void(0);" class="menu-link menu-toggle">Users</a>
-                <ul class="menu-sub">
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'users' and request.resolver_match.kwargs.style == 'basic' %}active{% endif %}">Basic</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'dark' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'users' and request.resolver_match.kwargs.style == 'dark' %}active{% endif %}">Dark</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'striped' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'users' and request.resolver_match.kwargs.style == 'striped' %}active{% endif %}">Striped</a></li>
-                  <li class="menu-item"><a href="{% url 'dashboard:tables_display' 'users' 'bordered' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'users' and request.resolver_match.kwargs.style == 'bordered' %}active{% endif %}">Bordered</a></li>
-                </ul>
+              <li class="menu-item">
+                <a href="{% url 'dashboard:tables_display' 'users' 'basic' %}" class="menu-link {% if request.resolver_match.url_name == 'tables_display' and request.resolver_match.kwargs.entity == 'users' %}active{% endif %}">Users</a>
               </li>
             </ul>
           </li>
@@ -323,13 +307,6 @@
                 <a href="{% url 'dashboard:settings_notifications' %}" class="menu-link {% if request.resolver_match.url_name == 'settings_notifications' %}active{% endif %}"><div data-i18n="Notifications">Notifications</div></a>
               </li>
             </ul>
-          </li>
-          <!-- Support / Help -->
-          <li class="menu-item">
-            <a href="{% url 'dashboard:support' %}" class="menu-link {% if request.resolver_match.url_name == 'support' %}active{% endif %}">
-              <i class="menu-icon tf-icons bx bx-support"></i>
-              <div data-i18n="Support / Help">Support / Help</div>
-            </a>
           </li>
           <li class="menu-item">
             <a href="{% url 'logout' %}" class="menu-link">

@@ -67,12 +67,16 @@
             <td>
               {% if order.status == 'Completed' %}
                 <span class="badge bg-success-subtle text-success">Completed</span>
+              {% elif order.status == 'Delivered' %}
+                <span class="badge bg-success-subtle text-success">Delivered</span>
               {% elif order.status == 'Accepted' %}
                 <span class="badge bg-info-subtle text-info">Accepted</span>
               {% elif order.status == 'New' %}
                 <span class="badge bg-warning-subtle text-warning">New</span>
-              {% else %}
+              {% elif order.status == 'Cancelled' %}
                 <span class="badge bg-danger-subtle text-danger">Cancelled</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ order.status }}</span>
               {% endif %}
             </td>
             <td>{{ order.created_at|date:"M d, Y H:i" }}</td>

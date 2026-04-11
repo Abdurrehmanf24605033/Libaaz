@@ -173,45 +173,74 @@ def search(request):
 
 
 def submit_review(request, product_id):
-    if not request.user.is_authenticated:
-        messages.error(request, 'Please log in to submit a review.')
-        return redirect('login')
     product = get_object_or_404(Product, id=product_id)
     product_url = product.get_url()
-    url = request.META.get('HTTP_REFERER') or request.build_absolute_uri(product_url)
-    if request.method == 'POST':
-        rating_val = request.POST.get('rating')
-        review_text = request.POST.get('review', '').strip()
-        try:
-            rating_float = float(rating_val) if rating_val else 0.0
-        except (TypeError, ValueError):
-            rating_float = 0.0
-        if rating_float < 1 or rating_float > 5 or not review_text:
-            messages.error(request, 'Please provide a rating (1–5) and review text.')
-            return redirect(product_url)
-        try:
-            reviews = ReviewRating.objects.get(user=request.user, product_id=product_id)
-            reviews.rating = rating_float
-            reviews.review = review_text
-            reviews.subject = request.POST.get('subject', '') or reviews.subject or 'Review'
-            reviews.save()
+    if request.method != 'POST':
+        return redirect(product_url)
+
+    rating_val = request.POST.get('rating')
+    review_text = request.POST.get('review', '').strip()
+    try:
+        rating_float = float(rating_val) if rating_val else 0.0
+    except (TypeError, ValueError):
+        rating_float = 0.0
+
+    if rating_float < 1 or rating_float > 5 or not review_text:
+        messages.error(request, 'Please provide a rating (1–5) and review text.')
+        return redirect(product_url)
+
+    if request.user.is_authenticated:
+        # Logged-in user: update existing or create new
+        review, created = ReviewRating.objects.get_or_create(
+            user=request.user, product_id=product_id,
+            defaults={
+                'subject': request.POST.get('subject', '') or 'Review',
+                'review': review_text,
+                'rating': rating_float,
+                'ip': request.META.get('REMOTE_ADDR', '')[:20],
+                'reviewer_name': request.user.get_full_name() or request.user.email,
+                'reviewer_email': request.user.email,
+            }
+        )
+        if not created:
+            review.rating = rating_float
+            review.review = review_text
+            review.subject = request.POST.get('subject', '') or review.subject or 'Review'
+            review.save()
             messages.success(request, 'Thank you! Your review has been updated.')
-            return redirect(product_url)
-        except ReviewRating.DoesNotExist:
-            rating_val = request.POST.get('rating')
-            review_text = request.POST.get('review', '').strip()
-            try:
-                rating_float = float(rating_val) if rating_val else 0.0
-            except (TypeError, ValueError):
-                rating_float = 0.0
-            data = ReviewRating()
-            data.subject = request.POST.get('subject', '') or 'Review'
-            data.rating = rating_float
-            data.review = review_text
-            data.ip = request.META.get('REMOTE_ADDR', '')[:20]
-            data.product_id = product_id
-            data.user_id = request.user.id
-            data.save()
+        else:
             messages.success(request, 'Thank you! Your review has been submitted.')
+    else:
+        # Guest user: email is required identifier
+        guest_email = request.POST.get('reviewer_email', '').strip().lower()
+        guest_name = request.POST.get('reviewer_name', '').strip()
+        if not guest_email:
+            messages.error(request, 'Please enter your email to submit a review.')
             return redirect(product_url)
+        # Check if this email already reviewed this product
+        existing = ReviewRating.objects.filter(
+            user__isnull=True, reviewer_email=guest_email, product_id=product_id
+        ).first()
+        if existing:
+            existing.rating = rating_float
+            existing.review = review_text
+            existing.subject = request.POST.get('subject', '') or existing.subject or 'Review'
+            if guest_name:
+                existing.reviewer_name = guest_name
+            existing.save()
+            messages.success(request, 'Thank you! Your review has been updated.')
+        else:
+            ReviewRating.objects.create(
+                product_id=product_id,
+                user=None,
+                reviewer_name=guest_name or guest_email.split('@')[0],
+                reviewer_email=guest_email,
+                subject=request.POST.get('subject', '') or 'Review',
+                review=review_text,
+                rating=rating_float,
+                ip=request.META.get('REMOTE_ADDR', '')[:20],
+            )
+            messages.success(request, 'Thank you! Your review has been submitted.')
+
+    return redirect(product_url)
             

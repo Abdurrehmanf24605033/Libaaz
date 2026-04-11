@@ -66,6 +66,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 input,
@@ -187,6 +188,23 @@ table {
 }
 
 /*=============== HEADER & NAV ===============*/
+.header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0;
+  width: 100%;
+  z-index: 9999;
+  background-color: #ffffff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  transform: none !important;
+  will-change: auto !important;
+}
+
+/* Push all page content below the fixed header */
+body {
+  padding-top: calc(var(--header-height) + 2.5rem + 1.75rem);
+}
+
 .header__top {
   background-color: var(--first-color-alt);
   border-bottom: 1px solid var(--first-color);
@@ -399,6 +417,10 @@ table {
 
 /*=============== CATEGORIES ===============*/
 .categories {
+  overflow: visible;
+}
+
+.categories .categories__container {
   overflow: hidden;
 }
 
@@ -427,10 +449,61 @@ table {
   font-size: var(--small-font-size);
 }
 
+.categories__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.categories__header .section__title {
+  margin-bottom: 0;
+}
+
 .flex {
   display: flex;
   align-items: center;
   column-gap: 0.5rem;
+}
+
+/* Reusable small nav arrow buttons (used in categories, new arrivals, etc.) */
+.nav-arrows {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.nav-arr {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: hsl(129, 44%, 94%);
+  border: 1.5px solid hsl(176, 88%, 27%);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+  padding: 0;
+}
+
+.nav-arr:hover {
+  background: hsl(176, 88%, 27%);
+  border-color: hsl(176, 88%, 27%);
+  box-shadow: 0 2px 10px rgba(31, 137, 124, 0.35);
+}
+
+.nav-arr svg {
+  width: 11px;
+  height: 11px;
+  stroke: hsl(176, 88%, 27%);
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.nav-arr:hover svg {
+  stroke: #fff;
 }
 
 /* Swiper class */
@@ -446,23 +519,45 @@ table {
 
 .swiper-button-next,
 .swiper-button-prev {
-  top: -1.875rem;
+  top: -1.5rem;
   background-color: var(--first-color-alt);
-  border: 1px solid var(--border-color);
-  width: 30px;
-  height: 30px;
+  border: 2px solid var(--first-color);
+  width: 44px;
+  height: 44px;
   color: var(--first-color);
-  font-size: var(--tiny-font-size);
   border-radius: 50%;
   -webkit-border-radius: 50%;
   -moz-border-radius: 50%;
   -ms-border-radius: 50%;
   -o-border-radius: 50%;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.swiper-button-next:hover,
+.swiper-button-prev:hover {
+  background-color: var(--first-color);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(31, 137, 124, 0.35);
+}
+
+.swiper-button-next i,
+.swiper-button-prev i {
+  font-size: 0.85rem;
+}
+
+.swiper-button-next svg,
+.swiper-button-prev svg {
+  display: block;
+  stroke: currentColor;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
 }
 
 .swiper-button-prev {
   left: initial;
-  right: 2.5rem;
+  right: 3rem;
 }
 
 .swiper-button-next {
@@ -2064,6 +2159,10 @@ table {
     display: none;
   }
 
+  body {
+    padding-top: calc(var(--header-height) + 1.5rem);
+  }
+
   .nav {
     height: calc(var(--header-height) + 1.5rem);
   }
@@ -2163,13 +2262,13 @@ table {
 
   .swiper-button-next,
   .swiper-button-prev {
-    top: -28px;
-    width: 26px;
-    height: 26px;
+    top: -1.25rem;
+    width: 38px;
+    height: 38px;
   }
 
   .swiper-button-prev {
-    right: 36px;
+    right: 2.75rem;
   }
 
   .account__tab {

@@ -4,28 +4,28 @@
 {% block header_title %}Dashboard{% endblock %}
 {% block extra_css %}
 <style>
-  .admin-stat-card { transition: transform 0.2s ease, box-shadow 0.2s ease; border: 1px solid rgba(56,167,171,0.3); border-radius: 12px; overflow: hidden; box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
-  .admin-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.22); }
+  .admin-stat-card { transition: transform 0.2s ease, box-shadow 0.2s ease; border: 1px solid rgba(72,210,180,0.2); border-radius: 12px; overflow: hidden; box-shadow: 0 0 24px rgba(72,210,180,0.2), 0 0 48px rgba(72,210,180,0.1); }
+  .admin-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 32px rgba(72,210,180,0.3), 0 0 64px rgba(72,210,180,0.15); }
   .admin-stat-card .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
-  .admin-stat-card.card-customers .stat-icon { background: linear-gradient(135deg, #e8f5f3 0%, #b8e6df 100%); color: #123035; }
+  .admin-stat-card.card-customers .stat-icon { background: linear-gradient(135deg, rgba(72,210,180,0.2) 0%, rgba(72,210,180,0.4) 100%); color: #071e1e; }
   .admin-stat-card.card-orders .stat-icon { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); color: #1976d2; }
   .admin-stat-card.card-revenue .stat-icon { background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); color: #7b1fa2; }
-  .admin-widget-card { transition: transform 0.2s ease, box-shadow 0.2s ease; border-radius: 12px; border: 1px solid rgba(56,167,171,0.3); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
-  .admin-widget-card:hover { box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.2); }
+  .admin-widget-card { transition: transform 0.2s ease, box-shadow 0.2s ease; border-radius: 12px; border: 1px solid rgba(72,210,180,0.2); box-shadow: 0 0 24px rgba(72,210,180,0.2), 0 0 48px rgba(72,210,180,0.1); }
+  .admin-widget-card:hover { box-shadow: 0 0 32px rgba(72,210,180,0.3), 0 0 64px rgba(72,210,180,0.15); }
   @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
   .dashboard-animate { animation: fadeInUp 0.4s ease forwards; }
   .dashboard-animate.delay-1 { animation-delay: 0.05s; opacity: 0; }
   .dashboard-animate.delay-2 { animation-delay: 0.1s; opacity: 0; }
   .dashboard-animate.delay-3 { animation-delay: 0.15s; opacity: 0; }
   /* Second row: gradient widgets with filled space */
-  .admin-widget-gradient { border: 1px solid rgba(56,167,171,0.3); border-radius: 16px; overflow: hidden; position: relative; transition: transform 0.25s ease, box-shadow 0.25s ease; box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
-  .admin-widget-gradient:hover { transform: translateY(-4px); box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.22); }
+  .admin-widget-gradient { border: 1px solid rgba(72,210,180,0.2); border-radius: 16px; overflow: hidden; position: relative; transition: transform 0.25s ease, box-shadow 0.25s ease; box-shadow: 0 0 24px rgba(72,210,180,0.2), 0 0 48px rgba(72,210,180,0.1); }
+  .admin-widget-gradient:hover { transform: translateY(-4px); box-shadow: 0 0 32px rgba(72,210,180,0.3), 0 0 64px rgba(72,210,180,0.15); }
   .admin-widget-gradient .card-body { position: relative; z-index: 1; }
   .admin-widget-gradient .widget-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 60%; border-radius: 0; opacity: 0.15; pointer-events: none; }
-  .admin-widget-weekly { background: #123035; color: #fff; border: 1px solid rgba(160,201,165,0.25); }
+  .admin-widget-weekly { background: #0a2828; color: #48d2b4; border: 1px solid rgba(72,210,180,0.2); }
   .admin-widget-weekly .card-title, .admin-widget-weekly small { color: rgba(255,255,255,0.9) !important; }
   .admin-widget-weekly .widget-fill { background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.2) 100%); }
-  .admin-widget-orders { background: linear-gradient(145deg, #6366f1 0%, #4f46e5 50%, #4338ca 100%); color: #fff; }
+  .admin-widget-orders { background: linear-gradient(145deg, #6366f1 0%, #4f46e5 50%, #4338ca 100%); color: #48d2b4; }
   .admin-widget-orders .card-title, .admin-widget-orders small { color: rgba(255,255,255,0.9) !important; }
   .admin-widget-orders .widget-fill { background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.15) 100%); }
   .admin-widget-market { background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; }
@@ -41,11 +41,11 @@
   @keyframes subtlePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.92; } }
   .admin-widget-gradient h4 { animation: subtlePulse 3s ease-in-out infinite; }
   /* Sneat CRM style: Overview & Earning cards */
-  .card.crm-stat { border: 1px solid rgba(56,167,171,0.3); border-radius: 12px; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
-  .card.crm-stat:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(56,167,171,0.45), 0 0 64px rgba(56,167,171,0.2); }
+  .card.crm-stat { border: 1px solid rgba(72,210,180,0.2); border-radius: 12px; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 0 24px rgba(72,210,180,0.2), 0 0 48px rgba(72,210,180,0.1); }
+  .card.crm-stat:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(72,210,180,0.3), 0 0 64px rgba(72,210,180,0.15); }
   .crm-stat .avatar-initial { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
   .crm-earning-card { border-left: 4px solid; border-radius: 12px; }
-  .crm-earning-card.income { border-left-color: #123035; }
+  .crm-earning-card.income { border-left-color: #48d2b4; }
   .crm-earning-card.expense { border-left-color: #ffab00; }
   .crm-earning-card.profit { border-left-color: #22c55e; }
   /* Sales Stats circular progress */
@@ -54,12 +54,12 @@
   .sales-stats-ring .ring-bg { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 8; }
   .sales-stats-ring .ring-fill { fill: none; stroke: #22c55e; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 283; transition: stroke-dashoffset 1s ease-out; }
   .dark-style .sales-stats-ring .ring-bg { stroke: rgba(255,255,255,0.15); }
-  .dark-style .sales-stats-ring .ring-fill { stroke: #7BB481; }
+  .dark-style .sales-stats-ring .ring-fill { stroke: #48d2b4; }
   .sales-stats-value { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; font-weight: 700; }
   /* Mini bar chart (7 days) */
   .mini-bars { display: flex; align-items: flex-end; gap: 4px; height: 40px; margin-top: 8px; }
-  .mini-bars span { flex: 1; border-radius: 4px 4px 0 0; min-height: 4px; background: linear-gradient(180deg, #123035, #1a3d42); transition: height 0.3s ease; }
-  .dark-style .mini-bars span { background: linear-gradient(180deg, #1a3d42, #7BB481); }
+  .mini-bars span { flex: 1; border-radius: 4px 4px 0 0; min-height: 4px; background: linear-gradient(180deg, #0a2828, #0e3333); transition: height 0.3s ease; }
+  .dark-style .mini-bars span { background: linear-gradient(180deg, #0e3333, #48d2b4); }
   /* Semi-circular 5 OPTIONS widget (red/blue theme) */
   .widget-five-options { position: relative; padding: 1.5rem; border-radius: 16px; background: linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%); overflow: visible; }
   .dark-style .widget-five-options { background: linear-gradient(180deg, #2d3548 0%, #232a3b 100%); }
@@ -103,46 +103,102 @@
   .dashboard-tight h5.mb-2 { margin-bottom: 0.35rem !important; }
   .dashboard-tight .text-muted.small.mb-3 { margin-bottom: 0.35rem !important; }
   /* Cancellation Rate widget (99 file) - dark green theme */
-  .cancellation-rate-card { background: #123035; border-radius: 16px; padding: 1.25rem 1.5rem; position: relative; overflow: hidden; border: 1px solid rgba(160,201,165,0.25); box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15); color: #fff; }
-  .cancellation-rate-card .cancel-title { text-align: center; font-size: 1.5rem; font-weight: 800; color: #fff; }
+  .cancellation-rate-card { background: linear-gradient(170deg, #0e3333 0%, #0a2828 100%); border-radius: 16px; padding: 1.25rem 1.5rem; position: relative; overflow: hidden; border: 1px solid rgba(72,210,180,0.2); box-shadow: 0 0 20px rgba(72,210,180,0.2), 0 0 40px rgba(72,210,180,0.1); color: #48d2b4; }
+  .cancellation-rate-card .cancel-title { text-align: center; font-size: 1.5rem; font-weight: 800; color: #48d2b4; }
   .cancellation-rate-card .cancel-subtitle { text-align: center; margin-top: 0.35rem; font-size: 0.85rem; opacity: 0.95; line-height: 1.4; }
   .cancellation-rate-card .cancel-chart-area { position: relative; width: 62%; height: 220px; }
   .cancellation-rate-card .cancel-divider { position: absolute; right: 1rem; width: 100px; height: 1px; background: rgba(255,255,255,0.5); }
   .cancellation-rate-card .cancel-div1 { top: 4.5rem; }
   .cancellation-rate-card .cancel-div2 { top: 8rem; }
-  .cancellation-rate-card .cancel-info { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); width: 200px; color: #fff; }
-  .cancellation-rate-card .cancel-circle { width: 36px; height: 36px; background: rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #7BB481; font-size: 1.1rem; margin-bottom: 0.5rem; }
+  .cancellation-rate-card .cancel-info { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); width: 200px; color: #48d2b4; }
+  .cancellation-rate-card .cancel-circle { width: 36px; height: 36px; background: rgba(255,255,255,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #48d2b4; font-size: 1.1rem; margin-bottom: 0.5rem; }
   .cancellation-rate-card .cancel-info p { font-size: 0.9rem; line-height: 1.5; margin: 0; }
+  /* My Sales modern chart card */
+  .my-sales-chart-modern {
+    background: linear-gradient(165deg, #0f2d2d 0%, #0a2525 50%, #071e1e 100%) !important;
+    border: 1px solid rgba(45,212,191,0.25);
+    border-radius: 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3), 0 0 40px rgba(45,212,191,0.08);
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+  }
+  .my-sales-chart-modern:hover {
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35), 0 0 56px rgba(45,212,191,0.12);
+  }
+  .my-sales-chart-modern::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(45,212,191,0.4), transparent);
+    opacity: 0.6;
+  }
+  .my-sales-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.9);
+  }
+  .my-sales-legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .my-sales-chart-wrap {
+    position: relative;
+    height: 300px;
+  }
+  /* Customer Feedback widget - timeline bars + review cards */
+  .cfb-widget { width: 100%; background: linear-gradient(170deg, #0e3333 0%, #0a2828 55%, #071e1e 100%); border: 1px solid rgba(72,210,180,0.13); border-radius: 24px; padding: 24px 20px 20px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .cfb-widget::before { content: ''; position: absolute; top: 0; left: 20%; right: 20%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(72,210,180,0.5), transparent); border-radius: 99px; }
+  .cfb-widget::after { content: ''; position: absolute; top: -40px; right: -40px; width: 130px; height: 130px; background: radial-gradient(circle, rgba(72,210,180,0.07) 0%, transparent 70%); pointer-events: none; }
+  .cfb-header { margin-bottom: 18px; }
+  .cfb-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+  .cfb-title { font-family: 'Sora', 'Inter', sans-serif; font-size: 15px; font-weight: 700; color: #48d2b4; letter-spacing: -0.2px; }
+  .cfb-live-dot { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: rgba(255,255,255,0.3); letter-spacing: 0.06em; }
+  .cfb-live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #48d2b4; box-shadow: 0 0 6px rgba(72,210,180,0.6); animation: cfb-pulse 2s ease-in-out infinite; }
+  @keyframes cfb-pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.5; transform:scale(0.8); } }
+  .cfb-subtitle { font-size: 11px; color: rgba(255,255,255,0.3); }
+  .cfb-sep { height: 1px; background: rgba(255,255,255,0.06); margin: 14px 0; }
+  .cfb-timeline { display: flex; flex-direction: column; gap: 2px; margin-bottom: 2px; position: relative; }
+  .cfb-timeline::before { content: ''; position: absolute; left: 5px; top: 14px; bottom: 14px; width: 1px; background: linear-gradient(to bottom, rgba(239,68,68,0.3), rgba(249,115,22,0.2), rgba(234,179,8,0.15), rgba(34,197,94,0.15), rgba(72,210,180,0.25)); }
+  .cfb-tl-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .cfb-tl-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; position: relative; z-index: 2; border: 2px solid transparent; transition: transform 0.2s; }
+  .cfb-tl-dot:hover { transform: scale(1.3); }
+  .cfb-tl-label { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.5); width: 38px; flex-shrink: 0; }
+  .cfb-tl-bar-outer { flex: 1; height: 26px; background: rgba(255,255,255,0.04); border-radius: 8px; overflow: hidden; position: relative; }
+  .cfb-tl-bar-fill { height: 100%; border-radius: 8px; width: 0; transition: width 1.4s cubic-bezier(.4,0,.2,1); display: flex; align-items: center; justify-content: flex-end; padding-right: 9px; min-width: 0; overflow: hidden; position: relative; }
+  .cfb-tl-bar-fill::after { content: ''; position: absolute; top: 0; left: -60px; width: 40px; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent); animation: cfb-shimmer 2.5s ease-in-out infinite; }
+  @keyframes cfb-shimmer { 0% { left: -60px; opacity:0; } 30% { opacity:1; } 100% { left: 110%; opacity:0; } }
+  .cfb-tl-bar-text { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.85); white-space: nowrap; letter-spacing: 0.02em; position: relative; z-index: 1; }
+  .cfb-tl-zero-label { font-size: 10px; color: rgba(255,255,255,0.2); padding-left: 10px; position: absolute; top: 50%; transform: translateY(-50%); }
+  .cfb-reviews-label { font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.22); margin-bottom: 10px; }
+  .cfb-rc-list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .cfb-rc { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 12px 13px; transition: border-color 0.25s, background 0.25s, transform 0.2s; cursor: default; }
+  .cfb-rc:hover { background: rgba(255,255,255,0.05); border-color: rgba(72,210,180,0.18); transform: translateY(-1px); }
+  .cfb-rc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .cfb-rc-avatar-name { display: flex; align-items: center; gap: 8px; }
+  .cfb-rc-avatar { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; letter-spacing: -0.5px; }
+  .cfb-rc-name { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.75); }
+  .cfb-rc-stars { font-size: 10px; letter-spacing: 1.5px; }
+  .cfb-rc-body { font-size: 11.5px; color: rgba(255,255,255,0.38); line-height: 1.55; font-style: italic; font-weight: 300; margin-bottom: 6px; }
+  .cfb-rc-date { font-size: 9.5px; color: rgba(255,255,255,0.18); font-style: normal; }
+  .cfb-footer { padding-top: 13px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .cfb-footer-text { font-size: 9.5px; color: rgba(255,255,255,0.18); letter-spacing: 0.05em; }
+  .cfb-footer-score { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.3); }
+  .cfb-footer-score span { color: #ef4444; font-family: 'Sora', 'Inter', sans-serif; font-size: 12px; }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sora:wght@400;600;700;800&display=swap" />
 <link rel="stylesheet" href="{% static 'dashboard/css/green-widgets.css' %}" />
 {% endblock %}
 {% block content %}
 <div class="dashboard-tight">
   <!-- Overview & Sales Activity (Sneat CRM style) -->
   <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="card crm-stat h-100">
-        <div class="card-body">
-          <div class="d-flex align-items-center mb-2">
-            <div class="avatar flex-shrink-0 me-3">
-              <span class="avatar-initial rounded bg-label-primary"><i class="bx bx-cart bx-sm"></i></span>
-            </div>
-            <div class="flex-grow-1">
-              <h6 class="mb-0 text-muted">Sessions</h6>
-              <h4 class="mb-0">{{ total_orders }}</h4>
-              <small class="text-muted">Total orders</small>
-            </div>
-            <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-primary">View</a>
-          </div>
-          <div class="mini-bars" title="Last 7 days orders">
-            {% for c in last_7_days_order_counts %}
-            <span style="height: {% widthratio c last_7_days_max 100 %}%;"></span>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
       <div class="card crm-stat h-100">
         <div class="card-body d-flex align-items-center">
           <div class="avatar flex-shrink-0 me-3">
@@ -156,7 +212,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
       <div class="card crm-stat h-100">
         <div class="card-body d-flex align-items-center">
           <div class="avatar flex-shrink-0 me-3">
@@ -222,48 +278,59 @@
     </div>
   </div>
 
-  <!-- My sales: bar (Units Sold) + line (Total Transactions) - last 6 months -->
+  <!-- My Sales: stat widgets + bar chart (no lines) -->
   <div class="row g-3 mb-4">
     <div class="col-12">
-      <div class="card admin-widget-card shadow-sm">
-        <div class="card-header">
-          <h5 class="mb-0">My sales</h5>
-        </div>
-        <div class="card-body">
-          <div class="chart-container" style="position: relative; height: 280px;">
-            <canvas id="mySalesChart" height="280"></canvas>
+      <h5 class="mb-3" style="color: #2dd4bf; font-weight: 700; letter-spacing: 0.5px;">My Sales</h5>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="card my-sales-widget h-100" style="background: linear-gradient(165deg, #0f2d2d 0%, #0a2525 100%); border: 1px solid rgba(45,212,191,0.25); border-radius: 16px;">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="my-sales-widget-icon" style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, rgba(45,212,191,0.3), rgba(45,212,191,0.1)); display: flex; align-items: center; justify-content: center;">
+            <i class="bx bx-package" style="font-size: 1.5rem; color: #2dd4bf;"></i>
           </div>
-          <div class="d-flex justify-content-center gap-4 mt-2 flex-wrap">
-            <span class="d-inline-flex align-items-center gap-2 small">
-              <span class="d-inline-block rounded" style="width: 14px; height: 14px; background: #4A7FE7;"></span>
-              Units Sold
-            </span>
-            <span class="d-inline-flex align-items-center gap-2 small">
-              <span class="d-inline-block rounded" style="width: 20px; height: 3px; background: #FF7043;"></span>
-              Total Transactions
-            </span>
+          <div>
+            <p class="mb-0 small text-white-50">Units Sold (6 mo)</p>
+            <h4 class="mb-0 fw-bold" style="color: #2dd4bf;">{{ my_sales_units_total|default:0 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="card my-sales-widget h-100" style="background: linear-gradient(165deg, #1a2520 0%, #0f1a15 100%); border: 1px solid rgba(245,158,11,0.25); border-radius: 16px;">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="my-sales-widget-icon" style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, rgba(245,158,11,0.3), rgba(245,158,11,0.1)); display: flex; align-items: center; justify-content: center;">
+            <i class="bx bx-rupee" style="font-size: 1.5rem; color: #f59e0b;"></i>
+          </div>
+          <div>
+            <p class="mb-0 small text-white-50">Total Transactions (6 mo)</p>
+            <h4 class="mb-0 fw-bold" style="color: #f59e0b;">Rs {{ my_sales_transactions_total|floatformat:0|default:"0" }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="card my-sales-bars-card h-100" style="background: linear-gradient(165deg, #0f2d2d 0%, #0a2525 100%); border: 1px solid rgba(45,212,191,0.2); border-radius: 16px;">
+        <div class="card-body">
+          <h6 class="mb-3 text-white-50">Monthly breakdown (Units Sold & Transactions)</h6>
+          <div class="chart-container" style="position: relative; height: 260px;">
+            <canvas id="mySalesChart" height="260"></canvas>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Cancellation Rate (99 file) -->
+  <!-- Cancellation Rate (same chart type as Sales Report: line/area, dark teal) -->
   <div class="row g-3 mb-4">
     <div class="col-12">
-      <div class="card cancellation-rate-card h-100">
+        <div class="card report-chart-card h-100" style="background:linear-gradient(170deg, #0e3333 0%, #0a2828 100%); border:1px solid rgba(72,210,180,0.2); border-radius:16px; box-shadow:0 0 24px rgba(72,210,180,0.2);">
         <div class="card-body position-relative">
-          <div class="cancel-title">Cancellation Rate</div>
-          <div class="cancel-subtitle">Our average cancellation rate month over month is decreasing at a good rate.</div>
-          <div class="cancel-chart-area">
-            <canvas id="cancellationChart" height="220"></canvas>
+          <h5 class="card-title mb-3" style="color:#48d2b4; font-weight:700;">Cancellation rate (last 6 months)</h5>
+          <div style="height: 260px;">
+            <canvas id="cancellationChart" height="260"></canvas>
           </div>
-          <div class="cancel-divider cancel-div1"></div>
-          <div class="cancel-divider cancel-div2"></div>
-          <div class="cancel-info">
-            <div class="cancel-circle">✓</div>
-            <p>We have seen a <strong>400% decrease</strong> in the last 6 months.</p>
-          </div>
+          <p class="mt-2 mb-0 small text-white-50 text-center">We have seen a <strong class="text-success">significant decrease</strong> in cancellations over the last 6 months.</p>
         </div>
       </div>
     </div>
@@ -470,39 +537,100 @@
           <a href="{% url 'dashboard:reports_sales' %}" class="btn btn-sm btn-outline-primary">View report</a>
         </div>
       </div>
-      <!-- Customer Feedback (green analytics - second image) -->
-      <div class="green-widget green-widget-feedback flex-grow-1">
-        <div class="gw-row">
-          <div class="gw-results-card">
-            <p class="gw-card-title">RESULTS IN {% now "Y" %}</p>
-            <div class="gw-star-line"><span class="gw-stars">★</span> Bad</div>
-            <div class="gw-star-line"><span class="gw-stars">★★</span> Poor</div>
-            <div class="gw-star-line"><span class="gw-stars">★★★</span> Average</div>
-            <div class="gw-star-line"><span class="gw-stars">★★★★</span> Good</div>
-            <div class="gw-star-line"><span class="gw-stars">★★★★★</span> Excellent</div>
+      <!-- Customer Feedback (timeline bars + recent reviews) -->
+      <div class="cfb-widget flex-grow-1">
+        <div class="cfb-header">
+          <div class="cfb-header-top">
+            <div class="cfb-title">Customer Feedback</div>
+            <div class="cfb-live-dot">{% now "Y" %}</div>
           </div>
-          <div class="gw-gauge-wrap">
-            <p class="gw-gauge-title">Customer Feedback</p>
-            <svg class="gw-gauge-svg" id="balanceRowGaugeSvg" width="220" height="130" viewBox="0 0 220 130"></svg>
-            <div class="gw-gauge-legend">
-              <span><span class="gw-legend-sq" style="background:#5eead4"></span> Bad {{ feedback_pct.0 }}%</span>
-              <span><span class="gw-legend-sq" style="background:#2dd4bf"></span> Poor {{ feedback_pct.1 }}%</span>
-              <span><span class="gw-legend-sq" style="background:#14b8a6"></span> Average {{ feedback_pct.2 }}%</span>
-              <span><span class="gw-legend-sq" style="background:#0d9488"></span> Good {{ feedback_pct.3 }}%</span>
-              <span><span class="gw-legend-sq" style="background:#0f766e"></span> Excellent {{ feedback_pct.4 }}%</span>
+          <div class="cfb-subtitle">Results in {% now "Y" %} &nbsp;·&nbsp; {{ total_reviews|default:0 }} response{{ total_reviews|pluralize }}</div>
+        </div>
+        <div class="cfb-timeline">
+          <div class="cfb-tl-row">
+            <div class="cfb-tl-dot" style="background:#ef4444;box-shadow:0 0 7px rgba(239,68,68,0.55);border-color:rgba(239,68,68,0.3)"></div>
+            <div class="cfb-tl-label">Bad</div>
+            <div class="cfb-tl-bar-outer">
+              <div class="cfb-tl-bar-fill" data-w="{{ feedback_pct.0|default:0 }}" style="background:linear-gradient(90deg,rgba(239,68,68,0.28),rgba(239,68,68,0.18));border:1px solid rgba(239,68,68,0.25)">
+                <span class="cfb-tl-bar-text">{% if feedback_pct.0 %}{{ feedback_pct.0 }}%{% endif %}</span>
+              </div>
+              {% if not feedback_pct.0 %}<span class="cfb-tl-zero-label">0%</span>{% endif %}
             </div>
-            <span class="gw-vertical-label">GAUGE {% now "Y" %}</span>
           </div>
+          <div class="cfb-tl-row">
+            <div class="cfb-tl-dot" style="background:#f97316;box-shadow:0 0 7px rgba(249,115,22,0.45);border-color:rgba(249,115,22,0.3)"></div>
+            <div class="cfb-tl-label">Poor</div>
+            <div class="cfb-tl-bar-outer">
+              <div class="cfb-tl-bar-fill" data-w="{{ feedback_pct.1|default:0 }}" style="background:linear-gradient(90deg,rgba(249,115,22,0.28),rgba(249,115,22,0.18));border:1px solid rgba(249,115,22,0.22)">
+                <span class="cfb-tl-bar-text">{% if feedback_pct.1 %}{{ feedback_pct.1 }}%{% endif %}</span>
+              </div>
+              {% if not feedback_pct.1 %}<span class="cfb-tl-zero-label">0%</span>{% endif %}
+            </div>
+          </div>
+          <div class="cfb-tl-row">
+            <div class="cfb-tl-dot" style="background:#eab308;box-shadow:0 0 7px rgba(234,179,8,0.35);border-color:rgba(234,179,8,0.25)"></div>
+            <div class="cfb-tl-label">Avg</div>
+            <div class="cfb-tl-bar-outer">
+              <div class="cfb-tl-bar-fill" data-w="{{ feedback_pct.2|default:0 }}" style="background:rgba(234,179,8,0.2);border:1px solid rgba(234,179,8,0.2)">
+                <span class="cfb-tl-bar-text">{% if feedback_pct.2 %}{{ feedback_pct.2 }}%{% endif %}</span>
+              </div>
+              {% if not feedback_pct.2 %}<span class="cfb-tl-zero-label">0%</span>{% endif %}
+            </div>
+          </div>
+          <div class="cfb-tl-row">
+            <div class="cfb-tl-dot" style="background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,0.35);border-color:rgba(34,197,94,0.25)"></div>
+            <div class="cfb-tl-label">Good</div>
+            <div class="cfb-tl-bar-outer">
+              <div class="cfb-tl-bar-fill" data-w="{{ feedback_pct.3|default:0 }}" style="background:rgba(34,197,94,0.2);border:1px solid rgba(34,197,94,0.2)">
+                <span class="cfb-tl-bar-text">{% if feedback_pct.3 %}{{ feedback_pct.3 }}%{% endif %}</span>
+              </div>
+              {% if not feedback_pct.3 %}<span class="cfb-tl-zero-label">0%</span>{% endif %}
+            </div>
+          </div>
+          <div class="cfb-tl-row">
+            <div class="cfb-tl-dot" style="background:#48d2b4;box-shadow:0 0 7px rgba(72,210,180,0.5);border-color:rgba(72,210,180,0.3)"></div>
+            <div class="cfb-tl-label">Excellent</div>
+            <div class="cfb-tl-bar-outer">
+              <div class="cfb-tl-bar-fill" data-w="{{ feedback_pct.4|default:0 }}" style="background:linear-gradient(90deg,rgba(72,210,180,0.25),rgba(72,210,180,0.15));border:1px solid rgba(72,210,180,0.22)">
+                <span class="cfb-tl-bar-text">{% if feedback_pct.4 %}{{ feedback_pct.4 }}%{% endif %}</span>
+              </div>
+              {% if not feedback_pct.4 %}<span class="cfb-tl-zero-label">0%</span>{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="cfb-sep"></div>
+        <div class="cfb-reviews-label">Recent Reviews</div>
+        <div class="cfb-rc-list">
+          {% for r in recent_reviews %}
+          <div class="cfb-rc">
+            <div class="cfb-rc-head">
+              <div class="cfb-rc-avatar-name">
+                <div class="cfb-rc-avatar" style="{% if r.rating >= 4 %}background:rgba(72,210,180,0.12);color:#48d2b4;border:1px solid rgba(72,210,180,0.2){% elif r.rating <= 2 %}background:rgba(239,68,68,0.1);color:#f87171;border:1px solid rgba(239,68,68,0.18){% else %}background:rgba(249,115,22,0.1);color:#fb923c;border:1px solid rgba(249,115,22,0.18){% endif %}">{% if r.user.first_name %}{{ r.user.first_name|slice:":1" }}{{ r.user.last_name|slice:":1"|default:"" }}{% else %}{{ r.user.email|slice:":2"|upper }}{% endif %}</div>
+                <div class="cfb-rc-name">{% firstof r.user.first_name r.user.email %} {{ r.user.last_name|slice:":1" }}.</div>
+              </div>
+              <div class="cfb-rc-stars" style="color:{% if r.rating >= 4 %}#f5c842{% elif r.rating <= 2 %}#ef4444{% else %}#f97316{% endif %}">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</div>
+            </div>
+            <div class="cfb-rc-body">"{{ r.review|truncatewords:15|default:r.subject }}"</div>
+            <div class="cfb-rc-date">{{ r.created_at|date:"M d, Y" }}</div>
+          </div>
+          {% empty %}
+          <div class="cfb-rc">
+            <div class="cfb-rc-body" style="font-style:normal;opacity:0.7;">No reviews yet.</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="cfb-sep"></div>
+        <div class="cfb-footer">
+          <div class="cfb-footer-text">GAUGE {% now "Y" %} &nbsp;·&nbsp; Customer Satisfaction Index</div>
+          <div class="cfb-footer-score"><span>{{ feedback_avg_score|default:1.4 }}</span>/5</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 4 analytics widgets: 1 per row, full-width display (333, 99, 00, 43) -->
+  <!-- 3 analytics widgets: account balance, revenue lost, sales vs profits (cancellation chart is above) -->
   <div class="row g-3 mb-4 analytics-full-rows">
-    <div class="col-12"><h5 class="mb-2">Analytics</h5><p class="text-muted small mb-3">Account balance, cancellation rate, revenue lost &amp; sales vs profits.</p></div>
     <div class="col-12">{% include "dashboard/includes/widget_333.html" %}</div>
-    <div class="col-12">{% include "dashboard/includes/widget_99.html" %}</div>
     <div class="col-12">{% include "dashboard/includes/widget_00.html" %}</div>
     <div class="col-12">{% include "dashboard/includes/widget_43.html" %}</div>
   </div>
@@ -630,18 +758,38 @@
 
     (function greenWidgets() {
       var gridColor = 'rgba(56, 167, 171, 0.2)';
-      var textColor = '#e6e8ec';
+      var textColor = '#48d2b4';
       if (document.getElementById('dw333Chart') && typeof ApexCharts !== 'undefined') {
         var candlestickData = [{% for d in account_balance_daily %}{ x: "{{ d.x }}", y: [{{ d.y.0 }}, {{ d.y.1 }}, {{ d.y.2 }}, {{ d.y.3 }}] }{% if not forloop.last %},{% endif %}{% endfor %}];
         if (candlestickData.length === 0) candlestickData = [{ x: '1', y: [23000, 30000, 21000, 28000] }, { x: '2', y: [28000, 29000, 25000, 26000] }];
         var chartH = document.querySelector('.analytics-full-rows #dw333Chart') ? 380 : 220;
-        new ApexCharts(document.querySelector("#dw333Chart"), { chart: { type: 'candlestick', height: chartH, background: 'transparent', toolbar: { show: false } }, series: [{ data: candlestickData }], theme: { mode: 'dark' }, grid: { borderColor: '#123', strokeDashArray: 3 }, xaxis: { type: 'category', labels: { style: { colors: '#aaa' } } }, yaxis: { labels: { style: { colors: '#aaa' } } }, plotOptions: { candlestick: { colors: { upward: '#00ffff', downward: '#c600ff' } } } }).render();
-      }
-      if (document.getElementById('dw99Chart') && typeof Chart !== 'undefined') {
-        var cancelLabels = [{% for l in cancellation_labels %}"{{ l }}"{% if not forloop.last %},{% endif %}{% endfor %}];
-        var cancelData = [{% for v in cancellation_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
-        if (cancelData.length === 0) { cancelLabels = ['Jan','Feb','Mar','Apr','May','Jun']; cancelData = [18,12,6,5,4,2]; }
-        new Chart(document.getElementById('dw99Chart').getContext('2d'), { type: 'line', data: { labels: cancelLabels, datasets: [{ data: cancelData, borderColor: '#ffffff', backgroundColor: 'transparent', tension: 0.25, pointRadius: 3.5, pointBackgroundColor: '#ffffff', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#ffffff', font: { size: 12 } } }, y: { min: 0, max: Math.max(20, Math.max.apply(null, cancelData) + 2) || 20, ticks: { stepSize: 2, color: '#ffffff' }, grid: { color: 'rgba(255,255,255,0.35)' } } } } });
+        var yMax = candlestickData.reduce(function(m, d) { var h = d.y[1]; return h > m ? h : m; }, 0);
+        var yMin = candlestickData.reduce(function(m, d) { var l = d.y[2]; return l < m ? l : m; }, Infinity);
+        if (!isFinite(yMin)) yMin = 0;
+        var yPadding = Math.max(5000, (yMax - yMin) * 0.15);
+        new ApexCharts(document.querySelector("#dw333Chart"), {
+          chart: { type: 'candlestick', height: chartH, background: 'transparent', toolbar: { show: false } },
+          series: [{ data: candlestickData }],
+          theme: { mode: 'dark' },
+          grid: { borderColor: '#123', strokeDashArray: 3 },
+          xaxis: {
+            type: 'category',
+            labels: { style: { colors: '#aaa' } },
+            tickAmount: Math.max(6, candlestickData.length),
+            range: undefined
+          },
+          yaxis: {
+            labels: { style: { colors: '#aaa' } },
+            min: Math.max(0, yMin - yPadding),
+            max: yMax + yPadding,
+            tickAmount: 8,
+            forceNiceScale: true
+          },
+          plotOptions: {
+            bar: { columnWidth: '35%' },
+            candlestick: { colors: { upward: '#00ffff', downward: '#c600ff' } }
+          }
+        }).render();
       }
       if (document.getElementById('dw00Chart') && typeof Chart !== 'undefined') {
         var revLabels = [{% for l in revenue_lost_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
@@ -814,35 +962,23 @@
         }
       });
     }
-    // Cancellation Rate (99 file) - line chart with value labels
+    // Cancellation Rate — same style as Sales Report "Daily sales" (line/area, teal, grid)
     if (document.getElementById('cancellationChart') && typeof Chart !== 'undefined') {
       var cancelLabels = [{% for l in cancellation_labels %}"{{ l|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
       var cancelData = [{% for v in cancellation_data %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
-      var valueLabelPlugin = {
-        id: 'valueLabel',
-        afterDatasetsDraw: function(chart) {
-          var ctx = chart.ctx;
-          ctx.save();
-          chart.getDatasetMeta(0).data.forEach(function(point, index) {
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold 14px Segoe UI';
-            ctx.textAlign = 'center';
-            ctx.fillText(chart.data.datasets[0].data[index], point.x, point.y - 12);
-          });
-          ctx.restore();
-        }
-      };
-      new Chart(document.getElementById('cancellationChart'), {
+      new Chart(document.getElementById('cancellationChart').getContext('2d'), {
         type: 'line',
         data: {
           labels: cancelLabels,
           datasets: [{
+            label: 'Cancellation rate (%)',
             data: cancelData,
-            borderColor: '#ffffff',
-            backgroundColor: 'transparent',
-            tension: 0.25,
-            pointRadius: 3.5,
-            pointBackgroundColor: '#ffffff',
+            borderColor: '#48d2b4',
+            backgroundColor: 'rgba(72,210,180,0.2)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            pointBackgroundColor: '#48d2b4',
             borderWidth: 2
           }]
         },
@@ -851,20 +987,19 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { grid: { display: false }, ticks: { color: '#ffffff', font: { size: 12 } } },
+            x: { grid: { color: 'rgba(72,210,180,0.2)' }, ticks: { color: '#48d2b4', maxRotation: 45 } },
             y: {
-              min: 0,
-              max: Math.max(20, Math.max.apply(null, cancelData.length ? cancelData : [2]) + 2),
-              ticks: { stepSize: 2, color: '#ffffff' },
-              grid: { color: 'rgba(255,255,255,0.35)' }
+              beginAtZero: true,
+              max: Math.max(20, (cancelData.length ? Math.max.apply(null, cancelData) : 2) + 2),
+              grid: { color: 'rgba(72,210,180,0.2)' },
+              ticks: { color: '#48d2b4', stepSize: 2 }
             }
           }
-        },
-        plugins: [valueLabelPlugin]
+        }
       });
     }
 
-    // My sales: bar (Units Sold) + line (Total Transactions), dual Y-axis
+    // My sales: bar chart (no lines) + stat widgets
     if (document.getElementById('mySalesChart') && typeof Chart !== 'undefined') {
       var mySalesData = [
         {% for d in my_sales_months %}
@@ -875,9 +1010,6 @@
       var unitsData = mySalesData.map(function(d) { return d.units; });
       var transactionsData = mySalesData.map(function(d) { return d.transactions; });
       var ctxSales = document.getElementById('mySalesChart').getContext('2d');
-      var isDark = document.documentElement.classList.contains('dark-style') || document.body.classList.contains('dark-style');
-      var gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-      var textColor = isDark ? '#a1acb8' : '#566a7f';
       new Chart(ctxSales, {
         type: 'bar',
         data: {
@@ -886,58 +1018,76 @@
             {
               label: 'Units Sold',
               data: unitsData,
-              type: 'bar',
-              backgroundColor: 'rgba(74, 127, 231, 0.8)',
-              borderColor: '#4A7FE7',
+              backgroundColor: 'rgba(45,212,191,0.7)',
+              borderColor: '#2dd4bf',
               borderWidth: 1,
-              yAxisID: 'y',
-              order: 2
+              borderRadius: 4,
+              barPercentage: 0.45,
+              categoryPercentage: 0.8,
+              yAxisID: 'y'
             },
             {
-              label: 'Total Transactions',
+              label: 'Transactions (Rs)',
               data: transactionsData,
-              type: 'line',
-              borderColor: '#FF7043',
-              backgroundColor: 'rgba(255, 112, 67, 0.1)',
-              fill: true,
-              tension: 0.3,
-              borderWidth: 2.5,
-              pointBackgroundColor: '#FF7043',
-              pointRadius: 4,
-              pointHoverRadius: 6,
-              yAxisID: 'y1',
-              order: 1
+              backgroundColor: 'rgba(245,158,11,0.7)',
+              borderColor: '#f59e0b',
+              borderWidth: 1,
+              borderRadius: 4,
+              barPercentage: 0.45,
+              categoryPercentage: 0.8,
+              yAxisID: 'y1'
             }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: animOpts,
+          animation: { duration: 1000 },
           interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: {
+                color: 'rgba(255,255,255,0.9)',
+                usePointStyle: true,
+                pointStyle: 'rect'
+              }
+            }
+          },
           scales: {
-            x: { grid: { display: false }, ticks: { color: textColor } },
+            x: {
+              grid: { color: 'rgba(45,212,191,0.12)' },
+              ticks: { color: 'rgba(255,255,255,0.7)', maxRotation: 0, font: { size: 11 } }
+            },
             y: {
               type: 'linear',
               position: 'left',
               beginAtZero: true,
-              grid: { color: gridColor },
-              ticks: { color: textColor },
-              title: { display: true, text: 'Units Sold', color: textColor }
+              grid: { color: 'rgba(45,212,191,0.1)' },
+              ticks: { color: 'rgba(45,212,191,0.9)', font: { size: 10 } },
+              title: { display: true, text: 'Units Sold', color: 'rgba(45,212,191,0.9)', font: { size: 11 } }
             },
             y1: {
               type: 'linear',
               position: 'right',
               beginAtZero: true,
               grid: { drawOnChartArea: false },
-              ticks: { color: textColor },
-              title: { display: true, text: 'Total Transactions (Rs)', color: textColor }
+              ticks: { color: 'rgba(245,158,11,0.9)', font: { size: 10 }, callback: function(v) { return v >= 1000 ? (v/1000)+'k' : v; } },
+              title: { display: true, text: 'Transactions (Rs)', color: 'rgba(245,158,11,0.9)', font: { size: 11 } }
             }
           }
         }
       });
     }
+
+    // Customer Feedback bar fill animation
+    setTimeout(function() {
+      document.querySelectorAll('.cfb-tl-bar-fill[data-w]').forEach(function(el) {
+        var w = parseFloat(el.getAttribute('data-w')) || 0;
+        el.style.width = w + '%';
+      });
+    }, 200);
 
   });
 </script>

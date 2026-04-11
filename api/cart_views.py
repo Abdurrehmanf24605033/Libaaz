@@ -346,20 +346,35 @@ def order_create(request):
 
 
 # =============================================================================
-# ORDER LIST & DETAIL (authenticated only – "my orders")
+# ORDER LIST & DETAIL
+# Authenticated users see their own orders.
+# Guests can pass ?email=... to look up orders placed with that email.
 # =============================================================================
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def order_list(request):
-    orders = Order.objects.filter(user=request.user, is_ordered=True).order_by('-created_at')
+    if request.user.is_authenticated:
+        orders = Order.objects.filter(user=request.user, is_ordered=True).order_by('-created_at')
+    else:
+        email = request.query_params.get('email', '').strip()
+        if not email:
+            return Response([], status=status.HTTP_200_OK)
+        orders = Order.objects.filter(email=email, is_ordered=True).order_by('-created_at')
     serializer = OrderSerializer(orders, many=True)
     return Response(serializer.data)
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def order_detail(request, order_id):
-    order = Order.objects.filter(id=order_id, user=request.user, is_ordered=True).first()
+    if request.user.is_authenticated:
+        order = Order.objects.filter(id=order_id, user=request.user, is_ordered=True).first()
+    else:
+        email = request.query_params.get('email', '').strip()
+        if email:
+            order = Order.objects.filter(id=order_id, email=email, is_ordered=True).first()
+        else:
+            order = Order.objects.filter(id=order_id, is_ordered=True).first()
     if not order:
         return Response({'detail': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
     serializer = OrderSerializer(order)

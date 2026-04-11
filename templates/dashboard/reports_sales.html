@@ -4,16 +4,16 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'dashboard/css/green-widgets.css' %}" />
 <style>
-.report-stat-card { background: #123035; border-radius: 16px; padding: 1.25rem; color: #fff; border: 1px solid rgba(160,201,165,0.25); box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15); transition: transform 0.2s, box-shadow 0.2s; }
-.report-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(56,167,171,0.45), 0 0 56px rgba(56,167,171,0.2); }
+.report-stat-card { background: #0a2828; border-radius: 16px; padding: 1.25rem; color: #48d2b4; border: 1px solid rgba(72,210,180,0.2); box-shadow: 0 0 20px rgba(72,210,180,0.35), 0 0 40px rgba(72,210,180,0.15); transition: transform 0.2s, box-shadow 0.2s; }
+.report-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(72,210,180,0.45), 0 0 56px rgba(72,210,180,0.2); }
 .report-stat-card .stat-value { font-size: 1.75rem; font-weight: 800; }
 .report-stat-card .stat-label { font-size: 0.8rem; opacity: 0.95; margin-top: 0.25rem; }
-.report-chart-card { background: #1a3639; border-radius: 16px; padding: 1.25rem; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); color: #e6e8ec; }
-.report-chart-card .card-title { color: #38A7AB; font-weight: 700; margin-bottom: 1rem; }
-.report-table-card { background: #1a3639; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
-.report-table-card .table { color: #e6e8ec; margin: 0; }
-.report-table-card .table thead th { background: #123035; color: #A0C9A5; border-color: rgba(56,167,171,0.3); }
-.report-table-card .table tbody tr:hover { background: rgba(56,167,171,0.1); }
+.report-chart-card { background: #1a3639; border-radius: 16px; padding: 1.25rem; border: 1px solid rgba(72,210,180,0.4); box-shadow: 0 0 24px rgba(72,210,180,0.35), 0 0 48px rgba(72,210,180,0.15); color: #48d2b4; }
+.report-chart-card .card-title { color: #48d2b4; font-weight: 700; margin-bottom: 1rem; }
+.report-table-card { background: #1a3639; border-radius: 16px; overflow: hidden; border: 1px solid rgba(72,210,180,0.4); box-shadow: 0 0 24px rgba(72,210,180,0.35), 0 0 48px rgba(72,210,180,0.15); }
+.report-table-card .table { color: #48d2b4; margin: 0; }
+.report-table-card .table thead th { background: #0a2828; color: #48d2b4; border-color: rgba(72,210,180,0.3); }
+.report-table-card .table tbody tr:hover { background: rgba(72,210,180,0.1); }
 /* Sneat-style tables (from tables-basic demo) */
 .sneat-table-card { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 6px 0 rgba(67,89,113,0.12); border: 1px solid rgba(67,89,113,0.12); }
 .sneat-table-card .card-header { font-weight: 600; padding: 1rem 1.25rem; border-bottom: 1px solid rgba(67,89,113,0.12); }
@@ -28,9 +28,9 @@
 .sneat-table-card .table tbody tr:nth-of-type(odd) td,
 .sneat-table-card .table tbody tr:nth-of-type(even) td { background-color: #1a3d42 !important; }
 .sneat-table-card .table-hover tbody tr:hover,
-.sneat-table-card .table-hover tbody tr:hover td { background-color: rgba(56,167,171,0.2) !important; }
+.sneat-table-card .table-hover tbody tr:hover td { background-color: rgba(72,210,180,0.2) !important; }
 .report-chart-card.sneat-chart { background: #fff; border: 1px solid rgba(67,89,113,0.12); color: #697a8d; }
-.report-chart-card.sneat-chart .card-title { color: #566a7f; }
+.report-chart-card.sneat-chart .card-title { color: #48d2b4; }
 </style>
 {% endblock %}
 {% block content %}
@@ -144,15 +144,15 @@
       type: 'line',
       data: {
         labels: labels,
-        datasets: [{ label: 'Revenue (Rs)', data: values, borderColor: '#38A7AB', backgroundColor: 'rgba(56,167,171,0.2)', fill: true, tension: 0.3, pointBackgroundColor: '#38A7AB' }]
+        datasets: [{ label: 'Revenue (Rs)', data: values, borderColor: '#48d2b4', backgroundColor: 'rgba(72,210,180,0.2)', fill: true, tension: 0.3, pointBackgroundColor: '#48d2b4' }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { color: 'rgba(56,167,171,0.2)' }, ticks: { color: '#e6e8ec', maxRotation: 45 } },
-          y: { beginAtZero: true, grid: { color: 'rgba(56,167,171,0.2)' }, ticks: { color: '#e6e8ec' } }
+          x: { grid: { color: 'rgba(72,210,180,0.2)' }, ticks: { color: '#48d2b4', maxRotation: 45 } },
+          y: { beginAtZero: true, grid: { color: 'rgba(72,210,180,0.2)' }, ticks: { color: '#48d2b4' } }
         }
       }
     });
@@ -165,8 +165,8 @@
   if (document.getElementById('weeklyBarChart')) {
     new Chart(document.getElementById('weeklyBarChart').getContext('2d'), {
       type: 'bar',
-      data: { labels: weeklyLabels, datasets: [{ label: 'Revenue (Rs)', data: weeklySales, backgroundColor: 'rgba(56,167,171,0.8)', borderColor: '#38A7AB', borderWidth: 1, borderRadius: 6 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#e6e8ec' } }, y: { beginAtZero: true, grid: { color: 'rgba(56,167,171,0.2)' }, ticks: { color: '#e6e8ec' } } } }
+      data: { labels: weeklyLabels, datasets: [{ label: 'Revenue (Rs)', data: weeklySales, backgroundColor: 'rgba(72,210,180,0.8)', borderColor: '#48d2b4', borderWidth: 1, borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#48d2b4' } }, y: { beginAtZero: true, grid: { color: 'rgba(72,210,180,0.2)' }, ticks: { color: '#48d2b4' } } } }
     });
   }
   if (document.getElementById('categoryDoughnutChart')) {
@@ -176,13 +176,13 @@
     var catColors = ['#0d9488','#22c55e','#0ea5e9','#f59e0b','#ef4444','#64748b'];
     var bgCat = catData.map(function(_, i) { return catColors[i % catColors.length]; });
     if (catData.length === 0) { catLabels = ['N/A']; catData = [100]; bgCat = ['#697a8d']; }
-    new Chart(ctxCat, { type: 'doughnut', data: { labels: catLabels, datasets: [{ data: catData, backgroundColor: bgCat, borderWidth: 2, borderColor: '#1a3639' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#e6e8ec', padding: 12 } } }, cutout: '55%' } });
+    new Chart(ctxCat, { type: 'doughnut', data: { labels: catLabels, datasets: [{ data: catData, backgroundColor: bgCat, borderWidth: 2, borderColor: '#1a3639' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#48d2b4', padding: 12 } } }, cutout: '55%' } });
   }
   if (document.getElementById('weeklyOrdersChart')) {
     new Chart(document.getElementById('weeklyOrdersChart').getContext('2d'), {
       type: 'bar',
       data: { labels: weeklyLabels, datasets: [{ label: 'Orders', data: weeklyOrders, backgroundColor: 'rgba(244,196,48,0.8)', borderColor: '#f4c430', borderWidth: 1, borderRadius: 6 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#e6e8ec' } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: '#e6e8ec' }, grid: { color: 'rgba(56,167,171,0.2)' } } } }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#48d2b4' } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: '#48d2b4' }, grid: { color: 'rgba(72,210,180,0.2)' } } } }
     });
   }
 })();

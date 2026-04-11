@@ -6,27 +6,27 @@
 <style>
 .od-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.75rem; }
 .od-meta { display:flex; flex-direction:column; gap:0.35rem; }
-.od-order-num { font-size:1.45rem; font-weight:700; color:#A0C9A5; letter-spacing:0.5px; margin:0; }
-.od-meta-row { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; font-size:0.8rem; color:#A0C9A5; opacity:0.85; }
+.od-order-num { font-size:1.45rem; font-weight:700; color:#48d2b4; letter-spacing:0.5px; margin:0; }
+.od-meta-row { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; font-size:0.8rem; color:#48d2b4; opacity:0.85; }
 .od-meta-row .od-sep { opacity:0.4; }
 .od-badge { display:inline-flex; align-items:center; padding:0.2rem 0.65rem; border-radius:20px; font-size:0.75rem; font-weight:600; letter-spacing:0.3px; }
-.od-badge-status { background:rgba(123,180,129,0.18); color:#7BB481; border:1px solid rgba(123,180,129,0.35); }
-.od-badge-paid   { background:rgba(56,167,171,0.15); color:#38A7AB; border:1px solid rgba(56,167,171,0.3); }
+.od-badge-status { background:rgba(72,210,180,0.18); color:#48d2b4; border:1px solid rgba(72,210,180,0.35); }
+.od-badge-paid   { background:rgba(72,210,180,0.15); color:#48d2b4; border:1px solid rgba(72,210,180,0.3); }
 .od-badge-unpaid { background:rgba(220,80,80,0.15);  color:#e06b6b; border:1px solid rgba(220,80,80,0.25); }
 
 /* Stat cards */
 .od-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.5rem; }
 @media(max-width:576px){ .od-cards{ grid-template-columns:1fr 1fr; } }
-.od-card { background:#123035; border:1px solid rgba(160,201,165,0.18); border-radius:14px; padding:1.1rem 1.25rem; display:flex; flex-direction:column; gap:0.25rem; position:relative; overflow:hidden; }
+.od-card { background:linear-gradient(170deg, #0e3333 0%, #0a2828 100%); border:1px solid rgba(72,210,180,0.18); border-radius:14px; padding:1.1rem 1.25rem; display:flex; flex-direction:column; gap:0.25rem; position:relative; overflow:hidden; }
 .od-card::before { content:''; position:absolute; top:-18px; right:-18px; width:64px; height:64px; border-radius:50%; opacity:0.07; }
-.od-card-price::before  { background:#7BB481; }
-.od-card-items::before  { background:#38A7AB; }
-.od-card-num::before    { background:#A0C9A5; }
-.od-card__label { font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:#A0C9A5; opacity:0.65; font-weight:600; }
-.od-card__value { font-size:1.55rem; font-weight:700; color:#E0E0E0; line-height:1.1; }
-.od-card-price .od-card__value { color:#7BB481; }
-.od-card-items .od-card__value { color:#38A7AB; }
-.od-card-num   .od-card__value { font-size:1.1rem; color:#A0C9A5; letter-spacing:0.5px; }
+.od-card-price::before  { background:#48d2b4; }
+.od-card-items::before  { background:#48d2b4; }
+.od-card-num::before    { background:#48d2b4; }
+.od-card__label { font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:#48d2b4; opacity:0.65; font-weight:600; }
+.od-card__value { font-size:1.55rem; font-weight:700; color:#48d2b4; line-height:1.1; }
+.od-card-price .od-card__value { color:#48d2b4; }
+.od-card-items .od-card__value { color:#48d2b4; }
+.od-card-num   .od-card__value { font-size:1.1rem; color:#48d2b4; letter-spacing:0.5px; }
 </style>
 
   <!-- Header -->

@@ -1,3 +1,7 @@
+# Dashboard heavy stats cache TTL: 6 hours to avoid hangs when cache expires.
+# Extend to 8 hours (28800) if you need longer sessions.
+DASHBOARD_CACHE_TTL = 6 * 3600  # 21600 seconds
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,7 +19,7 @@ from accounts.models import Account, UserProfile
 from category.models import Category
 from core.models import Coupon, Setting
 from carts.models import Cart, CartItem
-from store.models import HeroSliderProduct, Product, ReviewRating, Wishlist
+from store.models import HeroSliderProduct, Product, ReviewRating, Wishlist, TeamMember, MegaSale
 from orders.models import Order as OrderModel, OrderProduct
 from .models import DeliveryBoy
 
@@ -28,6 +32,8 @@ from .forms import (
     OrderAdminForm,
     ProductForm,
     UserAdminForm,
+    TeamMemberForm,
+    MegaSaleForm,
 )
 
 
@@ -38,32 +44,38 @@ def index(request):
     # if not getattr(request.user, "is_dashboard_admin", False):
     #     return render(request, "dashboard/access_denied.html", status=403)
 
-    # Cache only heavy stats/chart data (no model instances) for 5 min; always fetch recent lists fresh
+    # Cache only heavy stats/chart data (no model instances); always fetch recent lists fresh
     cache_key = "dashboard_index_heavy"
-    cached_heavy = cache.get(cache_key)
+    try:
+        cached_heavy = cache.get(cache_key)
+    except Exception:
+        cached_heavy = None  # if cache unavailable (e.g. table missing), skip cache
 
     if cached_heavy is not None:
-        # Fast path: 4 quick queries only
-        recent_orders = list(OrderModel.objects.filter(is_ordered=True).order_by('-created_at')[:10])
-        order_items = list(
+        # Fast path: stats are cached; only fetch the small live lists (5 quick queries)
+        context = dict(cached_heavy)
+        context['recent_orders'] = list(
+            OrderModel.objects.filter(is_ordered=True).order_by('-created_at')[:10]
+        )
+        context['order_items'] = list(
             OrderProduct.objects.filter(order__is_ordered=True)
-            .select_related("order", "product", "product__category", "payment")
+            .select_related("order", "product", "product__category")
             .order_by("-created_at")[:15]
         )
-        latest_products = list(Product.objects.select_related('category').order_by('-id')[:8])
-        top_rated = list(
+        context['latest_products'] = list(
+            Product.objects.select_related('category').order_by('-id')[:8]
+        )
+        context['top_rated_products'] = list(
             Product.objects.filter(reviewrating__status=True)
             .annotate(avg_rating=_dm.Avg('reviewrating__rating'), countReview=Count('reviewrating__id'))
             .filter(avg_rating__isnull=False)
             .order_by('-avg_rating')[:5]
         )
-        context = {
-            **cached_heavy,
-            'recent_orders': recent_orders,
-            'order_items': order_items,
-            'latest_products': latest_products,
-            'top_rated_products': top_rated,
-        }
+        context['recent_reviews'] = list(
+            ReviewRating.objects.filter(status=True)
+            .select_related('user', 'product')
+            .order_by('-created_at')[:3]
+        )
         return render(request, "dashboard/index.html", context)
 
     # Calculate stats (cache miss – full computation)
@@ -127,18 +139,22 @@ def index(request):
         total = month_to_total.get(month_start, 0)
         yearly_sales.append({"month": month_start.strftime("%b"), "total": total})
     
-    # Top selling products (evaluate for cache)
-    top_products = list(OrderProduct.objects.values('product__product_name').annotate(
-        total_sold=Sum('quantity')
-    ).order_by('-total_sold')[:5])
+    # Top selling products (evaluate for cache) - limit to last 12 months
+    top_products = list(
+        OrderProduct.objects.filter(order__is_ordered=True, order__created_at__date__gte=year_ago)
+        .values('product__product_name')
+        .annotate(total_sold=Sum('quantity'))
+        .order_by('-total_sold')[:5]
+    )
     
     # Conversion-style metrics (orders vs total users)
     total_cart_items = CartItem.objects.filter(is_active=True).count()
     
-    # Market share by category (revenue % per category)
+    # Market share by category (revenue % per category) - limit to last 12 months
     from django.db.models import F
     cat_revenue = (
-        OrderProduct.objects.values('product__category__category_name')
+        OrderProduct.objects.filter(order__is_ordered=True, order__created_at__date__gte=year_ago)
+        .values('product__category__category_name')
         .annotate(revenue=Sum(F('product_price') * F('quantity')))
         .order_by('-revenue')
     )
@@ -214,11 +230,11 @@ def index(request):
         .annotate(t=Sum("order_total"))
         .order_by("month")
     )
-    order_ids_in_range = OrderModel.objects.filter(
-        is_ordered=True, created_at__date__gte=six_months_ago
-    ).values_list("id", flat=True)
     units_by_month = list(
-        OrderProduct.objects.filter(order_id__in=order_ids_in_range)
+        OrderProduct.objects.filter(
+            order__is_ordered=True,
+            order__created_at__date__gte=six_months_ago
+        )
         .annotate(month=TruncMonth("order__created_at"))
         .values("month")
         .annotate(u=Sum("quantity"))
@@ -241,6 +257,9 @@ def index(request):
             'total_transactions': month_to_rev.get(month_start, 0),
         })
     
+    my_sales_units_total = sum(m['units_sold'] for m in my_sales_months)
+    my_sales_transactions_total = sum(m['total_transactions'] for m in my_sales_months)
+
     # Latest products for quick product table (Product Name, Product ID, Category)
     latest_products = list(Product.objects.select_related('category').order_by('-id')[:8])
 
@@ -349,6 +368,8 @@ def index(request):
     # Customer Acquisition pyramid (fixed %)
     acquisition_pct = [10, 12, 15, 18, 20, 25]
     # Customer Feedback - from ReviewRating if available, else dummy
+    total_reviews = 0
+    feedback_avg_score = 1.4
     try:
         rating_dist = list(
             ReviewRating.objects.filter(status=True)
@@ -358,17 +379,31 @@ def index(request):
         )
         total_reviews = sum(r['cnt'] for r in rating_dist)
         if total_reviews > 0:
-            feedback_pct = [0, 0, 0, 0, 0]
+            # Accumulate counts per star bucket (1-5); multiple rating values can map to same bucket
+            feedback_counts = [0, 0, 0, 0, 0]
             for r in rating_dist:
-                idx = min(5, max(1, int(r['rating']))) - 1
-                feedback_pct[idx] = round(r['cnt'] / total_reviews * 100, 1)
-            if sum(feedback_pct) < 100:
-                feedback_pct[2] += 100 - sum(feedback_pct)
+                star = min(5, max(1, round(float(r['rating']))))
+                idx = star - 1
+                feedback_counts[idx] += r['cnt']
+            feedback_pct = [round(c / total_reviews * 100, 1) for c in feedback_counts]
+            # Fix rounding so percentages sum to 100
+            diff = round(100 - sum(feedback_pct), 1)
+            if diff != 0:
+                feedback_pct[2] += diff
+            feedback_avg_score = round(
+                sum((i + 1) * feedback_pct[i] for i in range(5)) / 100, 1
+            )
         else:
             feedback_pct = [5, 10, 38, 29, 19]
     except Exception:
         feedback_pct = [5, 10, 38, 29, 19]
-    
+
+    recent_reviews = list(
+        ReviewRating.objects.filter(status=True)
+        .select_related('user', 'product')
+        .order_by('-created_at')[:3]
+    )
+
     context = {
         'total_sales': total_sales,
         'today_sales': today_sales,
@@ -400,6 +435,8 @@ def index(request):
         'expense_estimate': expense_estimate,
         'profit_estimate': profit_estimate,
         'my_sales_months': my_sales_months,
+        'my_sales_units_total': my_sales_units_total,
+        'my_sales_transactions_total': my_sales_transactions_total,
         'latest_products': latest_products,
         'options_five': options_five,
         'sales_vs_profits_months': sales_vs_profits_months,
@@ -412,6 +449,9 @@ def index(request):
         'contacts_social': contacts_social,
         'acquisition_pct': acquisition_pct,
         'feedback_pct': feedback_pct,
+        'total_reviews': total_reviews,
+        'feedback_avg_score': feedback_avg_score,
+        'recent_reviews': recent_reviews,
         'cancellation_labels': cancellation_labels,
         'cancellation_data': cancellation_data,
         'cancellation_decrease_pct': cancellation_decrease_pct,
@@ -421,27 +461,51 @@ def index(request):
         'revenue_lost_data': revenue_lost_data,
         'revenue_lost_highlight': revenue_lost_highlight,
     }
-    # Cache only heavy data (no model instances) so cache get/set stays fast and small
-    heavy_context = {k: v for k, v in context.items() if k not in ('recent_orders', 'order_items', 'latest_products', 'top_rated_products')}
-    cache.set(cache_key, heavy_context, 900)  # 15 min – persistent cache (DatabaseCache) keeps admin fast
+    # Cache only scalar/serializable stats — NOT model instances
+    heavy_context = {k: v for k, v in context.items()
+                     if k not in ('recent_orders', 'order_items', 'latest_products',
+                                  'top_rated_products', 'recent_reviews')}
+    try:
+        cache.set(cache_key, heavy_context, DASHBOARD_CACHE_TTL)
+    except Exception:
+        pass  # if cache fails, page still renders (slower)
     return render(request, 'dashboard/index.html', context)
+
+
+
+
+
+
+
+
+
+
 
 
 def _chart_data_for_analytics(request):
     """Shared chart data for green/black analytics dashboards."""
+    cached = cache.get('dashboard_chart_analytics')
+    if cached:
+        return cached
     today = timezone.now().date()
     months = []
     sales_k = []
     profits = []
+    six_months_ago_chart = (today.replace(day=1) - timedelta(days=30 * 5)).replace(day=1)
+    _monthly_rev = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=six_months_ago_chart)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(t=Sum("order_total"))
+        .order_by("month")
+    )
+    _month_rev_map = {}
+    for r in _monthly_rev:
+        m = r["month"].date().replace(day=1) if hasattr(r["month"], "date") else r["month"]
+        _month_rev_map[m] = float(r["t"] or 0)
     for i in range(5, -1, -1):
         month_start = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        orders_in_month = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=month_start,
-            created_at__date__lte=month_end,
-        )
-        revenue = orders_in_month.aggregate(t=Sum('order_total'))['t'] or 0
+        revenue = _month_rev_map.get(month_start, 0)
         months.append(month_start.strftime("%b").lower())
         sales_k.append(round((revenue / 1000) if revenue else 0, 1))
         profits.append(round((revenue * 0.15) if revenue else 0, 0))
@@ -456,12 +520,20 @@ def _chart_data_for_analytics(request):
 
     # Account balance: last 8 days daily revenue as bar chart + highlight (last 4 days) sum
     total_sales = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum('order_total'))['t'] or 0
+    _eight_days_ago = today - timedelta(days=7)
+    _daily_rev_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=_eight_days_ago)
+        .annotate(day=TruncDate("created_at"))
+        .values("day")
+        .annotate(t=Sum("order_total"))
+        .order_by("day")
+    )
+    _daily_rev_map = {r["day"]: float(r["t"] or 0) for r in _daily_rev_rows}
     account_balance_labels = []
     account_balance_values = []
     for i in range(7, -1, -1):
         d = today - timedelta(days=i)
-        day_orders = OrderModel.objects.filter(is_ordered=True, created_at__date=d)
-        rev = float(day_orders.aggregate(t=Sum('order_total'))['t'] or 0)
+        rev = _daily_rev_map.get(d, 0)
         account_balance_labels.append(d.strftime('%d %b'))
         account_balance_values.append(round(rev, 0))
     if not account_balance_values or max(account_balance_values) == 0:
@@ -484,12 +556,15 @@ def _chart_data_for_analytics(request):
     )
     total_reviews = sum(r['cnt'] for r in rating_dist)
     if total_reviews:
-        feedback_pct = [0, 0, 0, 0, 0]
+        feedback_counts = [0, 0, 0, 0, 0]
         for r in rating_dist:
-            idx = min(5, max(1, int(round(float(r['rating']))))) - 1
-            feedback_pct[idx] = round(r['cnt'] / total_reviews * 100, 1)
-        if sum(feedback_pct) < 100:
-            feedback_pct[2] += round(100 - sum(feedback_pct), 1)
+            star = min(5, max(1, round(float(r['rating']))))
+            idx = star - 1
+            feedback_counts[idx] += r['cnt']
+        feedback_pct = [round(c / total_reviews * 100, 1) for c in feedback_counts]
+        diff = round(100 - sum(feedback_pct), 1)
+        if diff != 0:
+            feedback_pct[2] += diff
         avg_rating = sum(float(r['rating']) * r['cnt'] for r in rating_dist) / total_reviews
         feedback_needle = min(100, max(0, round(avg_rating / 5.0 * 100, 0)))
     else:
@@ -501,13 +576,12 @@ def _chart_data_for_analytics(request):
     quarterly_labels = []
     quarterly_values = []
     quarterly_decline = []
-    prev_q_rev = None
+    # Build quarter date ranges for last 7 quarters, then fetch all in ONE query
+    _q_ranges = []
     for q_off in range(6, -1, -1):
-        # quarter end: e.g. today's year/month, go back q_off quarters
         y = today.year
         m = today.month
-        q = (m - 1) // 3 + 1
-        q -= q_off
+        q = (m - 1) // 3 + 1 - q_off
         while q <= 0:
             q += 4
             y -= 1
@@ -515,12 +589,23 @@ def _chart_data_for_analytics(request):
         end_m = q * 3
         start_d = date(y, start_m, 1)
         end_d = (date(y, end_m + 1, 1) - timedelta(days=1)) if end_m < 12 else date(y, 12, 31)
-        rev = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date__gte=start_d,
-            created_at__date__lte=end_d,
-        ).aggregate(t=Sum('order_total'))['t'] or 0
-        rev = round(float(rev) / 1000, 2)  # in thousands for scale
+        _q_ranges.append((q, start_d, end_d))
+    if _q_ranges:
+        _q_min = min(r[1] for r in _q_ranges)
+        _q_max = max(r[2] for r in _q_ranges)
+        _q_rows = list(
+            OrderModel.objects.filter(is_ordered=True, created_at__date__gte=_q_min, created_at__date__lte=_q_max)
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(t=Sum("order_total"))
+        )
+        _q_day_map = {r["day"]: float(r["t"] or 0) for r in _q_rows}
+    else:
+        _q_day_map = {}
+    prev_q_rev = None
+    for q, start_d, end_d in _q_ranges:
+        rev = sum(_q_day_map.get(start_d + timedelta(days=i), 0) for i in range((end_d - start_d).days + 1))
+        rev = round(float(rev) / 1000, 2)
         quarterly_labels.append('Q%d' % q)
         quarterly_values.append(rev)
         is_decline = prev_q_rev is not None and rev < prev_q_rev
@@ -582,7 +667,7 @@ def _chart_data_for_analytics(request):
             {'name': 'Shawl', 'value': 73.1, 'unit': 'K'}, {'name': 'T-Shirt', 'value': 180.2, 'unit': 'K'}, {'name': 'Shoes', 'value': 19.8, 'unit': 'K'}, {'name': 'Bags', 'value': 64.7, 'unit': 'K'}, {'name': 'Sandal', 'value': 237.6, 'unit': 'K'}, {'name': 'Accessories', 'value': 30.2, 'unit': 'K'}, {'name': 'Apparel', 'value': 85.5, 'unit': 'K'}, {'name': 'Other', 'value': 122.9, 'unit': 'K'}
         ]
 
-    return {
+    result = {
         'chart_months': months,
         'chart_sales': sales_k,
         'chart_profits': profits,
@@ -612,6 +697,21 @@ def _chart_data_for_analytics(request):
         'throughput_total': throughput_total,
         'throughput_list': throughput_list,
     }
+    cache.set('dashboard_chart_analytics', result, DASHBOARD_CACHE_TTL)
+    return result
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 def dashboard_green(request):
@@ -620,14 +720,15 @@ def dashboard_green(request):
     return render(request, 'dashboard/dashboard_green.html', data)
 
 
-def dashboard_black(request):
-    """Analytics dashboard with black/dark theme: Sales vs Profits (glass) + Revenue lost / CustomerChurnRate."""
-    data = _chart_data_for_analytics(request)
-    return render(request, 'dashboard/dashboard_black.html', data)
+
+
 
 
 def _dashboard_common_stats():
-    """Shared stats for dashboard sub-pages."""
+    """Shared stats for dashboard sub-pages — cached for 5 minutes."""
+    cached = cache.get('dashboard_common_stats')
+    if cached:
+        return cached
     today = timezone.now().date()
     last_7 = today - timedelta(days=7)
     last_30 = today - timedelta(days=30)
@@ -635,7 +736,7 @@ def _dashboard_common_stats():
     total_orders = OrderModel.objects.filter(is_ordered=True).count()
     total_customers = Account.objects.filter(role=Account.Role.CUSTOMER).count()
     total_products = Product.objects.count()
-    return {
+    result = {
         'total_sales': total_sales,
         'total_orders': total_orders,
         'total_customers': total_customers,
@@ -644,6 +745,18 @@ def _dashboard_common_stats():
         'last_7_days': last_7,
         'last_30_days': last_30,
     }
+    cache.set('dashboard_common_stats', result, DASHBOARD_CACHE_TTL)
+    return result
+
+
+
+
+
+
+
+
+
+
 
 
 def dashboard_products(request):
@@ -672,6 +785,10 @@ def dashboard_products(request):
     return render(request, 'dashboard/dashboard_products.html', context)
 
 
+
+
+
+
 def dashboard_categories(request):
     """Category-focused dashboard: products per category, revenue by category."""
     stats = _dashboard_common_stats()
@@ -691,6 +808,15 @@ def dashboard_categories(request):
         'revenue_by_cat': list(revenue_by_cat),
     }
     return render(request, 'dashboard/dashboard_categories.html', context)
+
+
+
+
+
+
+
+
+
 
 
 def dashboard_orders(request):
@@ -726,15 +852,20 @@ def dashboard_orders(request):
     return render(request, 'dashboard/dashboard_orders.html', context)
 
 
+
+
+
+
+
+
+
 def orders_list(request):
     """List all orders with filtering"""
-    # if not request.user.is_authenticated:
-    #     return redirect("login")
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return render(request, "dashboard/access_denied.html", status=403)
-    
     # Show ALL orders (paid + pending) so checkout orders appear immediately
-    orders = OrderModel.objects.select_related('user').all().order_by('-created_at')
+    orders = OrderModel.objects.select_related('user').defer(
+        'address_line_1', 'address_line_2', 'state', 'country', 'ip',
+        'address_lat', 'address_lng'
+    ).all().order_by('-created_at')
 
     # Filter by status
     status_filter = request.GET.get('status', '')
@@ -777,10 +908,16 @@ def orders_list(request):
             low = max(1, num_pages - 4)
         paginator_display_pages = list(range(low, high + 1))
 
-    total_orders = OrderModel.objects.count()
-    orders_new = OrderModel.objects.filter(status='New').count()
-    orders_completed = OrderModel.objects.filter(status='Completed').count()
-    orders_cancelled = OrderModel.objects.filter(status='Cancelled').count()
+    _orders_stats_key = 'dashboard_orders_stats'
+    orders_stats = cache.get(_orders_stats_key)
+    if orders_stats is None:
+        orders_stats = {
+            'total_orders': OrderModel.objects.count(),
+            'orders_new': OrderModel.objects.filter(status='New').count(),
+            'orders_completed': OrderModel.objects.filter(status='Completed').count(),
+            'orders_cancelled': OrderModel.objects.filter(status='Cancelled').count(),
+        }
+        cache.set(_orders_stats_key, orders_stats, DASHBOARD_CACHE_TTL)
     context = {
         'orders': page_obj.object_list,
         'page_obj': page_obj,
@@ -790,12 +927,17 @@ def orders_list(request):
         'per_page': per_page,
         'per_page_options': per_page_options,
         'paginator_display_pages': paginator_display_pages,
-        'total_orders': total_orders,
-        'orders_new': orders_new,
-        'orders_completed': orders_completed,
-        'orders_cancelled': orders_cancelled,
+        **orders_stats,
     }
     return render(request, 'dashboard/orders.html', context)
+
+
+
+
+
+
+
+
 
 
 def products_list(request):
@@ -815,7 +957,7 @@ def products_list(request):
             "low_stock_products": Product.objects.filter(stock__lte=10, is_available=True).count(),
             "total_categories": Category.objects.count(),
         }
-        cache.set(stats_key, stats, 300)
+        cache.set(stats_key, stats, DASHBOARD_CACHE_TTL)
 
     products = (
         Product.objects.all()
@@ -882,6 +1024,12 @@ def products_list(request):
     return render(request, 'dashboard/products.html', context)
 
 
+
+
+
+
+
+
 def users_list(request):
     """List all users"""
     # if not request.user.is_authenticated:
@@ -932,10 +1080,16 @@ def users_list(request):
             low = max(1, num_pages - 4)
         paginator_display_pages = list(range(low, high + 1))
 
-    total_users = Account.objects.count()
-    total_customers = Account.objects.filter(role=Account.Role.CUSTOMER).count()
-    total_sellers = Account.objects.filter(role=Account.Role.SELLER).count()
-    total_admins = Account.objects.filter(role=Account.Role.ADMIN).count()
+    _users_stats_key = 'dashboard_users_stats'
+    users_stats = cache.get(_users_stats_key)
+    if users_stats is None:
+        users_stats = {
+            'total_users': Account.objects.count(),
+            'total_customers': Account.objects.filter(role=Account.Role.CUSTOMER).count(),
+            'total_sellers': Account.objects.filter(role=Account.Role.SELLER).count(),
+            'total_admins': Account.objects.filter(role=Account.Role.ADMIN).count(),
+        }
+        cache.set(_users_stats_key, users_stats, DASHBOARD_CACHE_TTL)
     context = {
         'users': page_obj.object_list,
         'page_obj': page_obj,
@@ -946,72 +1100,98 @@ def users_list(request):
         'per_page_options': per_page_options,
         'paginator_display_pages': paginator_display_pages,
         'scroll_position': request.GET.get('scroll'),
-        'total_users': total_users,
-        'total_customers': total_customers,
-        'total_sellers': total_sellers,
-        'total_admins': total_admins,
+        **users_stats,
     }
     return render(request, 'dashboard/users.html', context)
 
 
-def analytics_data(request):
-    """API endpoint for chart data"""
-    # if not request.user.is_authenticated:
-    #     return JsonResponse({"error": "Unauthorized"}, status=403)
-    # if not getattr(request.user, "is_dashboard_admin", False):
-    #     return JsonResponse({"error": "Forbidden"}, status=403)
-    
-    # Sales over last 30 days
-    sales_data = []
-    for i in range(30):
-        date = timezone.now().date() - timedelta(days=29-i)
-        day_sales = OrderModel.objects.filter(
-            is_ordered=True,
-            created_at__date=date
-        ).aggregate(total=Sum('order_total'))['total'] or 0
-        sales_data.append({
-            'date': date.strftime('%Y-%m-%d'),
-            'sales': float(day_sales)
-        })
-    
-    # Orders by status
-    orders_by_status = OrderModel.objects.filter(is_ordered=True).values('status').annotate(
-        count=Count('id')
-    )
 
-    # Category-wise product distribution
-    category_qs = (
-        Category.objects.all()
-        .annotate(product_count=Count("product"))
-        .values("category_name", "product_count")
+
+
+
+
+
+
+
+def analytics_data(request):
+    """API endpoint for chart data — fully cached for 5 minutes."""
+    cached = cache.get('dashboard_analytics_data')
+    if cached is not None:
+        return JsonResponse(cached)
+
+    today = timezone.now().date()
+    thirty_days_ago = today - timedelta(days=29)
+
+    # Sales over last 30 days — ONE query instead of 30
+    daily_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=thirty_days_ago)
+        .annotate(day=TruncDate('created_at'))
+        .values('day')
+        .annotate(total=Sum('order_total'))
+        .order_by('day')
     )
-    category_distribution = [
-        {"name": c["category_name"], "count": c["product_count"]} for c in category_qs if c["product_count"] > 0
+    day_to_sales = {r['day']: float(r['total'] or 0) for r in daily_rows}
+    sales_data = [
+        {'date': (today - timedelta(days=29 - i)).strftime('%Y-%m-%d'),
+         'sales': day_to_sales.get(today - timedelta(days=29 - i), 0)}
+        for i in range(30)
     ]
 
-    # New products per month (last 6 months)
+    orders_by_status = list(
+        OrderModel.objects.filter(is_ordered=True).values('status').annotate(count=Count('id'))
+    )
+
+    category_qs = list(
+        Category.objects.annotate(product_count=Count('product'))
+        .values('category_name', 'product_count')
+    )
+    category_distribution = [
+        {'name': c['category_name'], 'count': c['product_count']}
+        for c in category_qs if c['product_count'] > 0
+    ]
+
+    # New products per month — ONE query instead of 6
+    six_months_ago = (today.replace(day=1) - timedelta(days=30 * 5)).replace(day=1)
+    monthly_new = list(
+        Product.objects.filter(created_date__date__gte=six_months_ago)
+        .annotate(month=TruncMonth('created_date'))
+        .values('month')
+        .annotate(count=Count('id'))
+        .order_by('month')
+    )
+    month_to_count = {}
+    for r in monthly_new:
+        m = r['month'].date().replace(day=1) if hasattr(r['month'], 'date') else r['month']
+        month_to_count[m] = r['count']
     new_products_per_month = []
-    today = timezone.now().date()
     for i in range(5, -1, -1):
         first_day = (today.replace(day=1) - timedelta(days=30 * i)).replace(day=1)
-        last_day = (first_day + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        count = Product.objects.filter(created_date__date__gte=first_day, created_date__date__lte=last_day).count()
-        new_products_per_month.append(
-            {
-                "month": first_day.strftime("%b %Y"),
-                "count": count,
-            }
-        )
+        new_products_per_month.append({
+            'month': first_day.strftime('%b %Y'),
+            'count': month_to_count.get(first_day, 0),
+        })
 
-    return JsonResponse({
+    result = {
         'sales_data': sales_data,
-        'orders_by_status': list(orders_by_status),
+        'orders_by_status': orders_by_status,
         'category_distribution': category_distribution,
         'new_products_per_month': new_products_per_month,
-    })
+    }
+    cache.set('dashboard_analytics_data', result, DASHBOARD_CACHE_TTL)
+    return JsonResponse(result)
 
 
 # --- CRUD VIEWS ---
+
+
+
+
+
+
+
+
+
+
 
 
 def product_create(request):
@@ -1029,6 +1209,9 @@ def product_create(request):
     else:
         form = ProductForm()
     return render(request, "dashboard/product_form.html", {"form": form, "mode": "create"})
+
+
+
 
 
 def product_edit(request, product_id):
@@ -1049,6 +1232,18 @@ def product_edit(request, product_id):
     return render(request, "dashboard/product_form.html", {"form": form, "mode": "edit", "product": product})
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 def product_delete(request, product_id):
     # if not request.user.is_authenticated:
     #     return redirect("login")
@@ -1061,6 +1256,12 @@ def product_delete(request, product_id):
         cache.delete("dashboard_products_stats")
         return redirect("dashboard:products")
     return render(request, "dashboard/confirm_delete.html", {"object": product, "type": "Product"})
+
+
+
+
+
+
 
 
 def categories_list(request):
@@ -1115,6 +1316,14 @@ def categories_list(request):
     return render(request, "dashboard/categories.html", context)
 
 
+
+
+
+
+
+
+
+
 def category_create(request):
     # if not request.user.is_authenticated:
     #     return redirect("login")
@@ -1130,6 +1339,19 @@ def category_create(request):
     else:
         form = CategoryForm()
     return render(request, "dashboard/category_form.html", {"form": form, "mode": "create"})
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 def category_edit(request, category_id):
@@ -1150,6 +1372,18 @@ def category_edit(request, category_id):
     return render(request, "dashboard/category_form.html", {"form": form, "mode": "edit", "category": category})
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 def category_delete(request, category_id):
     # if not request.user.is_authenticated:
     #     return redirect("login")
@@ -1162,6 +1396,12 @@ def category_delete(request, category_id):
         cache.delete("dashboard_products_stats")
         return redirect("dashboard:categories")
     return render(request, "dashboard/confirm_delete.html", {"object": category, "type": "Category"})
+
+
+
+
+
+
 
 
 def user_edit(request, user_id):
@@ -1179,6 +1419,9 @@ def user_edit(request, user_id):
     else:
         form = UserAdminForm(instance=user)
     return render(request, "dashboard/user_form.html", {"form": form, "user_obj": user})
+
+
+
 
 
 def order_edit(request, order_id):
@@ -1216,6 +1459,11 @@ def order_edit(request, order_id):
     return render(request, "dashboard/order_form.html", {"form": form, "order": order})
 
 
+
+
+
+
+
 def order_detail(request, order_id):
     """
     Admin order detail:
@@ -1251,6 +1499,9 @@ def order_detail(request, order_id):
         "scan_url": scan_url,
     }
     return render(request, "dashboard/order_detail.html", context)
+
+
+
 
 
 def scan_delivery(request):
@@ -1292,6 +1543,15 @@ def scan_delivery(request):
         "can_mark_delivered": request.user.is_authenticated and request.user.is_staff,
     }
     return render(request, "dashboard/scan_delivery.html", context)
+
+
+
+
+
+
+
+
+
 
 
 def calendar_page(request):
@@ -1369,6 +1629,10 @@ def calendar_page(request):
     return render(request, "dashboard/calendar.html", context)
 
 
+
+
+
+
 # --- Delivery boys ---
 def delivery_list(request):
     boys_qs = DeliveryBoy.objects.all().order_by("-created_at")
@@ -1415,6 +1679,11 @@ def delivery_list(request):
     return render(request, "dashboard/delivery_list.html", context)
 
 
+
+
+
+
+
 def delivery_create(request):
     if request.method == "POST":
         form = DeliveryBoyForm(request.POST, request.FILES)
@@ -1424,6 +1693,15 @@ def delivery_create(request):
     else:
         form = DeliveryBoyForm()
     return render(request, "dashboard/delivery_form.html", {"form": form, "mode": "create"})
+
+
+
+
+
+
+
+
+
 
 
 def delivery_edit(request, boy_id):
@@ -1438,6 +1716,14 @@ def delivery_edit(request, boy_id):
     return render(request, "dashboard/delivery_form.html", {"form": form, "mode": "edit", "delivery_boy": boy})
 
 
+
+
+
+
+
+
+
+
 def delivery_delete(request, boy_id):
     boy = get_object_or_404(DeliveryBoy, id=boy_id)
     if request.method == "POST":
@@ -1445,6 +1731,16 @@ def delivery_delete(request, boy_id):
         boy.save()
         return redirect("dashboard:delivery_list")
     return render(request, "dashboard/confirm_delete.html", {"object": boy, "type": "Delivery boy"})
+
+
+
+
+
+
+
+
+
+
 
 
 # --- Reviews (moderation) ---
@@ -1460,11 +1756,26 @@ def reviews_list(request):
         reviews_qs = reviews_qs.filter(
             Q(subject__icontains=search) | Q(review__icontains=search) | Q(product__product_name__icontains=search)
         )
-    total_reviews = ReviewRating.objects.count()
-    approved_reviews = ReviewRating.objects.filter(status=True).count()
-    pending_reviews = ReviewRating.objects.filter(status=False).count()
-    avg_rating_result = ReviewRating.objects.aggregate(avg=Avg('rating'))
-    avg_rating = round(avg_rating_result['avg'] or 0, 1)
+    _reviews_stats_key = 'dashboard_reviews_stats'
+    reviews_stats = cache.get(_reviews_stats_key)
+    if reviews_stats is None:
+        agg = ReviewRating.objects.aggregate(
+            total=Count('id'),
+            approved=Count('id', filter=Q(status=True)),
+            pending=Count('id', filter=Q(status=False)),
+            avg=Avg('rating'),
+        )
+        reviews_stats = {
+            'total_reviews': agg['total'] or 0,
+            'approved_reviews': agg['approved'] or 0,
+            'pending_reviews': agg['pending'] or 0,
+            'avg_rating': round(agg['avg'] or 0, 1),
+        }
+        cache.set(_reviews_stats_key, reviews_stats, DASHBOARD_CACHE_TTL)
+    total_reviews = reviews_stats['total_reviews']
+    approved_reviews = reviews_stats['approved_reviews']
+    pending_reviews = reviews_stats['pending_reviews']
+    avg_rating = reviews_stats['avg_rating']
     per_page_options = [10, 20, 50]
     try:
         per_page = int(request.GET.get('per_page', 20))
@@ -1511,6 +1822,13 @@ def reviews_list(request):
     })
 
 
+
+
+
+
+
+
+
 def review_approve(request, review_id):
     review = get_object_or_404(ReviewRating, id=review_id)
     review.status = True
@@ -1518,11 +1836,16 @@ def review_approve(request, review_id):
     return redirect("dashboard:reviews")
 
 
+
+
+
 def review_reject(request, review_id):
     review = get_object_or_404(ReviewRating, id=review_id)
     review.status = False
     review.save()
     return redirect("dashboard:reviews")
+
+
 
 
 # --- Coupons ---
@@ -1570,6 +1893,12 @@ def coupons_list(request):
     })
 
 
+
+
+
+
+
+
 def coupon_create(request):
     if request.method == "POST":
         form = CouponForm(request.POST)
@@ -1579,6 +1908,15 @@ def coupon_create(request):
     else:
         form = CouponForm()
     return render(request, "dashboard/coupon_form.html", {"form": form, "mode": "create"})
+
+
+
+
+
+
+
+
+
 
 
 def coupon_edit(request, coupon_id):
@@ -1593,12 +1931,21 @@ def coupon_edit(request, coupon_id):
     return render(request, "dashboard/coupon_form.html", {"form": form, "mode": "edit", "coupon": coupon})
 
 
+
+
+
+
+
+
+
+
 def coupon_delete(request, coupon_id):
     coupon = get_object_or_404(Coupon, id=coupon_id)
     if request.method == "POST":
         coupon.delete()
         return redirect("dashboard:coupons")
     return render(request, "dashboard/confirm_delete.html", {"object": coupon, "type": "Coupon"})
+
 
 
 # --- Hero Slider (homepage sale slider products) ---
@@ -1633,6 +1980,13 @@ def hero_slider_list(request):
         "hero_badge_sub": _get_setting("hero_slider_badge_sub", "60% OFF"),
     }
     return render(request, "dashboard/hero_slider.html", context)
+
+
+
+
+
+
+
 
 
 def hero_slider_add(request):
@@ -1674,6 +2028,17 @@ def hero_slider_add(request):
     return render(request, "dashboard/hero_slider_form.html", {"form": HeroSliderProductForm(), "mode": "add"})
 
 
+
+
+
+
+
+
+
+
+
+
+
 def hero_slider_edit(request, item_id):
     """Edit hero slider item (discount, order)."""
     item = get_object_or_404(HeroSliderProduct, id=item_id)
@@ -1688,6 +2053,12 @@ def hero_slider_edit(request, item_id):
     return render(request, "dashboard/hero_slider_form.html", {"form": form, "mode": "edit", "item": item})
 
 
+
+
+
+
+
+
 def hero_slider_remove(request, item_id):
     """Remove a product from the hero slider."""
     item = get_object_or_404(HeroSliderProduct, id=item_id)
@@ -1697,6 +2068,15 @@ def hero_slider_remove(request, item_id):
         messages.success(request, f"Removed {name} from hero slider.")
         return redirect("dashboard:hero_slider_list")
     return render(request, "dashboard/confirm_delete.html", {"object": item, "type": "Hero slider item"})
+
+
+
+
+
+
+
+
+
 
 
 def hero_slider_reorder(request):
@@ -1712,12 +2092,21 @@ def hero_slider_reorder(request):
     return JsonResponse({"ok": False}, status=400)
 
 
+
+
+
+
+
+
 # --- Cart / Wishlist overview (admin read-only) ---
 @login_required(login_url="/accounts/login/")
 def cart_overview(request):
     # Show all active cart items (by user or session cart)
     cart_items = CartItem.objects.filter(is_active=True).select_related("product", "user", "cart").order_by("-id")[:500]
     return render(request, "dashboard/cart_overview.html", {"cart_items": cart_items})
+
+
+
 
 
 @login_required(login_url="/accounts/login/")
@@ -1735,6 +2124,11 @@ def wishlist_overview(request):
     )
 
 
+
+
+
+
+
 @login_required(login_url="/accounts/login/")
 def wishlist_remove_admin(request, item_id):
     """Remove a wishlist item from the admin dashboard (on behalf of the customer)."""
@@ -1746,9 +2140,20 @@ def wishlist_remove_admin(request, item_id):
     return redirect("dashboard:wishlist_overview")
 
 
+
+
+
+
+
+
+
+
 # --- Reports ---
 def _desktop_widgets_context(today):
-    """Shared context for report-style widgets: Weekly Sales, Total Orders, Market Share."""
+    """Shared context for report-style widgets — cached 5 min."""
+    cached = cache.get('dashboard_desktop_widgets')
+    if cached:
+        return cached
     days_ago_6 = today - timedelta(days=6)
     from django.db.models import F
 
@@ -1790,7 +2195,7 @@ def _desktop_widgets_context(today):
          'pct': round((c['revenue'] or 0) / total_rev * 100, 1) if total_rev else 0}
         for c in cat_revenue[:8]
     ]
-    return {
+    result = {
         'last_7_days_labels': last_7_days_labels,
         'last_7_days_sales_per_day': last_7_days_sales_per_day,
         'last_7_days_sales': last_7_days_sales,
@@ -1798,10 +2203,22 @@ def _desktop_widgets_context(today):
         'total_orders': total_orders,
         'market_share': market_share,
     }
+    cache.set('dashboard_desktop_widgets', result, DASHBOARD_CACHE_TTL)
+    return result
+
+
+
+
+
+
+
 
 
 def _analytics_four_widgets_context(today):
-    """Context for 333/99/00/43 widgets — uses bulk queries instead of per-day/month loops."""
+    """Context for 333/99/00/43 widgets — cached 5 min."""
+    cached = cache.get('dashboard_analytics_four_widgets')
+    if cached:
+        return cached
     six_m_ago = (today.replace(day=1) - timedelta(days=30 * 5)).replace(day=1)
     eight_days_ago = today - timedelta(days=7)
 
@@ -1888,7 +2305,7 @@ def _analytics_four_widgets_context(today):
     if not sales_vs_profits_profits or max(sales_vs_profits_profits) == 0:
         sales_vs_profits_profits = [30, 35, 28, 42, 38, 45]
 
-    return {
+    result = {
         'account_balance_daily': account_balance_daily,
         'account_balance_bubble': account_balance_bubble,
         'cancellation_labels': cancellation_labels,
@@ -1901,33 +2318,48 @@ def _analytics_four_widgets_context(today):
         'sales_vs_profits_sales': sales_vs_profits_sales,
         'sales_vs_profits_profits': sales_vs_profits_profits,
     }
+    cache.set('dashboard_analytics_four_widgets', result, DASHBOARD_CACHE_TTL)
+    return result
+
+
+
+
+
+
+
 
 
 def reports_sales(request):
     today = timezone.now().date()
     last_30 = today - timedelta(days=30)
     last_7 = today - timedelta(days=7)
-    orders = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30).order_by("created_at")
-    daily_totals = {}
-    for o in orders:
-        d = o.created_at.date().isoformat()
-        daily_totals[d] = daily_totals.get(d, 0) + float(o.order_total)
-    sales_data = [{"date": d, "total": t} for d, t in sorted(daily_totals.items())]
-    total_revenue = sum(t for t in daily_totals.values())
-    orders_count_30 = orders.count()
-    revenue_7d = sum(
-        t for d, t in daily_totals.items() if d >= last_7.isoformat()
+    # ONE query for daily totals instead of loading all orders into Python
+    daily_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30)
+        .annotate(day=TruncDate('created_at'))
+        .values('day').annotate(total=Sum('order_total')).order_by('day')
     )
+    sales_data = [{'date': r['day'].isoformat(), 'total': float(r['total'] or 0)} for r in daily_rows]
+    total_revenue = sum(r['total'] or 0 for r in daily_rows)
+    agg = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30).aggregate(
+        cnt=Count('id'),
+        rev7=Sum('order_total', filter=Q(created_at__date__gte=last_7)),
+    )
+    orders_count_30 = agg['cnt'] or 0
+    revenue_7d = float(agg['rev7'] or 0)
     context = {
         "sales_data": sales_data,
-        "total_revenue": total_revenue,
+        "total_revenue": float(total_revenue),
         "orders_count_30": orders_count_30,
         "revenue_7d": revenue_7d,
-        "avg_order_value": total_revenue / orders_count_30 if orders_count_30 else 0,
+        "avg_order_value": float(total_revenue) / orders_count_30 if orders_count_30 else 0,
     }
     context.update(_desktop_widgets_context(today))
     context.update(_analytics_four_widgets_context(today))
     return render(request, "dashboard/reports_sales.html", context)
+
+
+
 
 
 def reports_products(request):
@@ -1948,39 +2380,63 @@ def reports_products(request):
     })
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 def reports_orders(request):
     today = timezone.now().date()
     last_7 = today - timedelta(days=7)
     last_30 = today - timedelta(days=30)
-    total_orders = OrderModel.objects.filter(is_ordered=True).count()
-    total_revenue = OrderModel.objects.filter(is_ordered=True).aggregate(t=Sum("order_total"))["t"] or 0
-    orders_7d = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_7)
-    orders_30d = OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30)
-    revenue_7d = orders_7d.aggregate(t=Sum("order_total"))["t"] or 0
-    revenue_30d = orders_30d.aggregate(t=Sum("order_total"))["t"] or 0
-    by_status = list(
-        OrderModel.objects.filter(is_ordered=True).values("status").annotate(count=Count("id")).order_by("-count")
+    # Single aggregate query covers all stats
+    agg = OrderModel.objects.filter(is_ordered=True).aggregate(
+        total_orders=Count('id'),
+        total_revenue=Sum('order_total'),
+        cnt_7d=Count('id', filter=Q(created_at__date__gte=last_7)),
+        rev_7d=Sum('order_total', filter=Q(created_at__date__gte=last_7)),
+        cnt_30d=Count('id', filter=Q(created_at__date__gte=last_30)),
+        rev_30d=Sum('order_total', filter=Q(created_at__date__gte=last_30)),
     )
-    daily_counts = {}
-    for o in orders_30d:
-        d = o.created_at.date().isoformat()
-        daily_counts[d] = daily_counts.get(d, 0) + 1
-    daily_order_data = [{"date": d, "count": c} for d, c in sorted(daily_counts.items())]
-    recent_orders = OrderModel.objects.filter(is_ordered=True).select_related("user").order_by("-created_at")[:20]
+    by_status = list(
+        OrderModel.objects.filter(is_ordered=True).values('status').annotate(count=Count('id')).order_by('-count')
+    )
+    # ONE query for daily counts instead of Python loop
+    daily_rows = list(
+        OrderModel.objects.filter(is_ordered=True, created_at__date__gte=last_30)
+        .annotate(day=TruncDate('created_at'))
+        .values('day').annotate(count=Count('id')).order_by('day')
+    )
+    daily_order_data = [{'date': r['day'].isoformat(), 'count': r['count']} for r in daily_rows]
+    recent_orders = OrderModel.objects.filter(is_ordered=True).select_related('user').only(
+        'id', 'order_number', 'order_total', 'status', 'created_at', 'is_ordered',
+        'user__email', 'user__first_name', 'user__last_name'
+    ).order_by('-created_at')[:20]
     context = {
-        "total_orders": total_orders,
-        "total_revenue": total_revenue,
-        "revenue_7d": revenue_7d,
-        "revenue_30d": revenue_30d,
-        "orders_7d_count": orders_7d.count(),
-        "orders_30d_count": orders_30d.count(),
-        "by_status": by_status,
-        "daily_order_data": daily_order_data,
-        "recent_orders": recent_orders,
+        'total_orders': agg['total_orders'] or 0,
+        'total_revenue': float(agg['total_revenue'] or 0),
+        'revenue_7d': float(agg['rev_7d'] or 0),
+        'revenue_30d': float(agg['rev_30d'] or 0),
+        'orders_7d_count': agg['cnt_7d'] or 0,
+        'orders_30d_count': agg['cnt_30d'] or 0,
+        'by_status': by_status,
+        'daily_order_data': daily_order_data,
+        'recent_orders': recent_orders,
     }
     context.update(_desktop_widgets_context(today))
     context.update(_analytics_four_widgets_context(today))
-    return render(request, "dashboard/reports_orders.html", context)
+    return render(request, 'dashboard/reports_orders.html', context)
+
+
+
+
 
 
 # --- Settings (key-value from core.Setting) ---
@@ -1991,12 +2447,17 @@ def _get_setting(key, default=""):
         return default
 
 
+
+
+
 def _set_setting(key, value, description=""):
     obj, _ = Setting.objects.get_or_create(key=key, defaults={"value": value, "description": description})
     obj.value = value
     if description:
         obj.description = description
     obj.save()
+
+
 
 
 def settings_general(request):
@@ -2012,6 +2473,13 @@ def settings_general(request):
     })
 
 
+
+
+
+
+
+
+
 def settings_store(request):
     if request.method == "POST":
         _set_setting("store_name", request.POST.get("store_name", ""), "Store display name")
@@ -2025,6 +2493,11 @@ def settings_store(request):
         "map_lat": _get_setting("map_lat", "48.8584"),
         "map_lng": _get_setting("map_lng", "2.2945"),
     })
+
+
+
+
+
 
 
 def settings_payment(request):
@@ -2052,6 +2525,11 @@ def settings_payment(request):
     })
 
 
+
+
+
+
+
 def settings_shipping(request):
     if request.method == "POST":
         _set_setting("shipping_flat_rate", request.POST.get("shipping_flat_rate", "0"), "Flat rate")
@@ -2061,6 +2539,15 @@ def settings_shipping(request):
         "shipping_flat_rate": _get_setting("shipping_flat_rate", "0"),
         "free_shipping_min": _get_setting("free_shipping_min", ""),
     })
+
+
+
+
+
+
+
+
+
 
 
 def settings_notifications(request):
@@ -2074,8 +2561,23 @@ def settings_notifications(request):
     })
 
 
+
+
+
+
+
+
+
+
+
 def support(request):
     return render(request, "dashboard/support.html")
+
+
+
+
+
+
 
 
 def roles(request):
@@ -2089,10 +2591,20 @@ TABLE_STYLES = ("basic", "dark", "dark-head", "light-head", "striped", "bordered
 TABLE_ENTITIES = ("products", "orders", "categories", "users")
 
 
+
+
+
+
+
+
+
+
+
 def tables_display(request, entity, style):
-    """Display a database table (products, orders, categories, users, deals) with chosen Sneat style."""
-    if entity not in TABLE_ENTITIES or style not in TABLE_STYLES:
+    """Display a database table (products, orders, categories, users) — basic style only."""
+    if entity not in TABLE_ENTITIES:
         return redirect("dashboard:index")
+    style = "basic"  # Only basic style for database tables
     # Fetch data from Django DB
     if entity == "products":
         object_list = Product.objects.all().select_related("category").order_by("-created_date")[:100]
@@ -2116,3 +2628,105 @@ def tables_display(request, entity, style):
             "object_list": object_list,
         },
     )
+
+
+# ─── Team Members ───────────────────────────────────────────────────────────
+
+def team_members_list(request):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    members = TeamMember.objects.only(
+        'id', 'name', 'role', 'city', 'experience_years', 'sort_order', 'is_active', 'photo', 'slug'
+    ).order_by('sort_order', 'id')
+    return render(request, 'dashboard/team_members.html', {'members': members})
+
+
+def team_member_create(request):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    if request.method == 'POST':
+        form = TeamMemberForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Team member added successfully.')
+            return redirect('dashboard:team_members')
+    else:
+        form = TeamMemberForm()
+    return render(request, 'dashboard/team_member_form.html', {'form': form, 'action': 'Add'})
+
+
+def team_member_edit(request, member_id):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    member = get_object_or_404(TeamMember, id=member_id)
+    if request.method == 'POST':
+        form = TeamMemberForm(request.POST, request.FILES, instance=member)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Team member updated successfully.')
+            return redirect('dashboard:team_members')
+    else:
+        form = TeamMemberForm(instance=member)
+    return render(request, 'dashboard/team_member_form.html', {'form': form, 'action': 'Edit', 'member': member})
+
+
+def team_member_delete(request, member_id):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    member = get_object_or_404(TeamMember, id=member_id)
+    if request.method == 'POST':
+        member.delete()
+        messages.success(request, 'Team member deleted.')
+        return redirect('dashboard:team_members')
+    return render(request, 'dashboard/confirm_delete.html', {'object': member, 'cancel_url': 'dashboard:team_members'})
+
+
+# ─── Mega Sales ─────────────────────────────────────────────────────────────
+
+def mega_sales_list(request):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    sales = MegaSale.objects.annotate(
+        product_count=Count('featured_products')
+    ).order_by('-created_at')
+    return render(request, 'dashboard/mega_sales.html', {'sales': sales})
+
+
+def mega_sale_create(request):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    if request.method == 'POST':
+        form = MegaSaleForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Mega sale created.')
+            return redirect('dashboard:mega_sales')
+    else:
+        form = MegaSaleForm()
+    return render(request, 'dashboard/mega_sale_form.html', {'form': form, 'action': 'Create'})
+
+
+def mega_sale_edit(request, sale_id):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    sale = get_object_or_404(MegaSale.objects.prefetch_related('featured_products'), id=sale_id)
+    if request.method == 'POST':
+        form = MegaSaleForm(request.POST, request.FILES, instance=sale)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Mega sale updated.')
+            return redirect('dashboard:mega_sales')
+    else:
+        form = MegaSaleForm(instance=sale)
+    return render(request, 'dashboard/mega_sale_form.html', {'form': form, 'action': 'Edit', 'sale': sale})
+
+
+def mega_sale_delete(request, sale_id):
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=' + request.path)
+    sale = get_object_or_404(MegaSale, id=sale_id)
+    if request.method == 'POST':
+        sale.delete()
+        messages.success(request, 'Mega sale deleted.')
+        return redirect('dashboard:mega_sales')
+    return render(request, 'dashboard/confirm_delete.html', {'object': sale, 'cancel_url': 'dashboard:mega_sales'})

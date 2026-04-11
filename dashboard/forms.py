@@ -4,7 +4,7 @@ from accounts.models import Account
 from category.models import Category
 from core.models import Coupon, Setting
 from orders.models import Order as OrderModel
-from store.models import Deal, HeroSliderProduct, Product
+from store.models import Deal, HeroSliderProduct, Product, TeamMember, MegaSale
 
 from .models import DeliveryBoy
 
@@ -32,6 +32,7 @@ class ProductForm(forms.ModelForm):
             "stock",
             "is_available",
             "category",
+            "season",
         ]
 
     def __init__(self, *args, **kwargs):
@@ -125,6 +126,66 @@ class CouponForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _add_bootstrap_classes(self)
+
+
+class TeamMemberForm(forms.ModelForm):
+    class Meta:
+        model = TeamMember
+        fields = [
+            'name', 'role', 'short_bio', 'bio', 'photo',
+            'experience_years', 'specialization',
+            'address', 'city', 'location', 'phone', 'email',
+            'whatsapp', 'instagram', 'facebook', 'youtube',
+            'available_hours', 'available_days',
+            'languages', 'achievements', 'services_offered',
+            'is_active', 'sort_order',
+        ]
+        widgets = {
+            'bio': forms.Textarea(attrs={'rows': 4}),
+            'achievements': forms.Textarea(attrs={'rows': 3}),
+            'services_offered': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+
+    def save(self, commit=True):
+        from django.utils.text import slugify
+        instance = super().save(commit=False)
+        if not instance.slug:
+            base = slugify(instance.name)
+            slug = base
+            counter = 1
+            while TeamMember.objects.filter(slug=slug).exclude(pk=instance.pk).exists():
+                slug = f"{base}-{counter}"
+                counter += 1
+            instance.slug = slug
+        if commit:
+            instance.save()
+        return instance
+
+
+class MegaSaleForm(forms.ModelForm):
+    class Meta:
+        model = MegaSale
+        fields = [
+            'name', 'title', 'slug', 'tagline', 'description',
+            'discount_label', 'banner_image', 'highlight_color',
+            'featured_products', 'is_active', 'start_date', 'end_date', 'terms',
+        ]
+        widgets = {
+            'start_date': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+            'end_date': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+            'description': forms.Textarea(attrs={'rows': 3}),
+            'terms': forms.Textarea(attrs={'rows': 3}),
+            'highlight_color': forms.TextInput(attrs={'type': 'color'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _add_bootstrap_classes(self)
+        self.fields['featured_products'].queryset = Product.objects.filter(is_available=True).select_related('category')
 
 
 class DeliveryBoyForm(forms.ModelForm):

@@ -3,8 +3,8 @@
   Usage: {% block extra_css %}{% include "dashboard/includes/sneat_list_css.html" %}{% endblock %}
 {% endcomment %}
 <style>
-.list-stat-card { background: #123035; border-radius: 16px; padding: 1.25rem; color: #fff; border: 1px solid rgba(160,201,165,0.25); box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15); transition: transform 0.2s, box-shadow 0.2s; }
-.list-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(56,167,171,0.45), 0 0 56px rgba(56,167,171,0.2); }
+.list-stat-card { background: linear-gradient(170deg, #0e3333 0%, #0a2828 100%); border-radius: 16px; padding: 1.25rem; color: #48d2b4; border: 1px solid rgba(72,210,180,0.2); box-shadow: 0 0 20px rgba(72,210,180,0.2), 0 0 40px rgba(72,210,180,0.1); transition: transform 0.2s, box-shadow 0.2s; }
+.list-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(72,210,180,0.3), 0 0 56px rgba(72,210,180,0.15); }
 .list-stat-card .stat-value { font-size: 1.75rem; font-weight: 800; }
 .list-stat-card .stat-label { font-size: 0.8rem; opacity: 0.95; margin-top: 0.25rem; }
 .sneat-table-card { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 6px 0 rgba(67,89,113,0.12); border: 1px solid rgba(67,89,113,0.12); }
@@ -17,9 +17,9 @@
 .sneat-table-card .table tbody tr:nth-of-type(odd),
 .sneat-table-card .table tbody tr:nth-of-type(even) { background-color: transparent; }
 .sneat-table-card .table-hover tbody tr:hover { background-color: rgba(67,89,113,0.08); }
-.dark-style .sneat-table-card { background: #123035; border-color: rgba(160,201,165,0.2); }
-.dark-style .sneat-table-card .card-header { background: #123035; border-color: rgba(160,201,165,0.2); color: #fff; }
-.dark-style .sneat-table-card .table { color: #E0E0E0; }
+.dark-style .sneat-table-card { background: #0a2828; border-color: rgba(72,210,180,0.2); }
+.dark-style .sneat-table-card .card-header { background: #0a2828; border-color: rgba(72,210,180,0.2); color: #48d2b4; }
+.dark-style .sneat-table-card .table { color: #48d2b4; }
 .dark-style .sneat-table-card .table tbody tr,
 .dark-style .sneat-table-card .table tbody tr:nth-of-type(odd),
 .dark-style .sneat-table-card .table tbody tr:nth-of-type(even),
@@ -28,8 +28,8 @@
 .dark-style .sneat-table-card .table-striped tbody tr:nth-of-type(even),
 .dark-style .sneat-table-card .table tbody tr td,
 .dark-style .sneat-table-card .table tbody tr:nth-of-type(odd) td,
-.dark-style .sneat-table-card .table tbody tr:nth-of-type(even) td { background-color: #1a3d42 !important; }
+.dark-style .sneat-table-card .table tbody tr:nth-of-type(even) td { background-color: #0e3333 !important; }
 .dark-style .sneat-table-card .table-hover tbody tr:hover,
-.dark-style .sneat-table-card .table-hover tbody tr:hover td { background-color: rgba(56,167,171,0.2) !important; }
-.dark-style .sneat-table-card .table-dark th { background: #123035 !important; color: #fff; border-color: rgba(160,201,165,0.3); }
+.dark-style .sneat-table-card .table-hover tbody tr:hover td { background-color: rgba(72,210,180,0.15) !important; }
+.dark-style .sneat-table-card .table-dark th { background: #0a2828 !important; color: #48d2b4; border-color: rgba(72,210,180,0.25); }
 </style>

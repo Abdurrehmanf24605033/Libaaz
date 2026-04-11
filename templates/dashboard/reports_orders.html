@@ -4,29 +4,29 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'dashboard/css/green-widgets.css' %}" />
 <style>
-.report-stat-card { background: #123035; border-radius: 16px; padding: 1.25rem; color: #fff; border: 1px solid rgba(160,201,165,0.25); box-shadow: 0 0 20px rgba(56,167,171,0.35), 0 0 40px rgba(56,167,171,0.15); transition: transform 0.2s, box-shadow 0.2s; }
-.report-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(56,167,171,0.45), 0 0 56px rgba(56,167,171,0.2); }
+.report-stat-card { background: #0a2828; border-radius: 16px; padding: 1.25rem; color: #48d2b4; border: 1px solid rgba(72,210,180,0.2); box-shadow: 0 0 20px rgba(72,210,180,0.35), 0 0 40px rgba(72,210,180,0.15); transition: transform 0.2s, box-shadow 0.2s; }
+.report-stat-card:hover { transform: translateY(-4px); box-shadow: 0 0 28px rgba(72,210,180,0.45), 0 0 56px rgba(72,210,180,0.2); }
 .report-stat-card .stat-value { font-size: 1.75rem; font-weight: 800; }
 .report-stat-card .stat-label { font-size: 0.8rem; opacity: 0.95; margin-top: 0.25rem; }
-.report-chart-card { background: #1a3639; border-radius: 16px; padding: 1.25rem; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); color: #e6e8ec; }
-.report-chart-card .card-title { color: #38A7AB; font-weight: 700; margin-bottom: 1rem; }
-.report-table-card { background: #1a3639; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56,167,171,0.4); box-shadow: 0 0 24px rgba(56,167,171,0.35), 0 0 48px rgba(56,167,171,0.15); }
-.report-table-card .card-header { background: rgba(0,0,0,0.2); color: #38A7AB; font-weight: 700; padding: 0.75rem 1rem; border-bottom: 1px solid rgba(56,167,171,0.3); }
-.report-table-card .table { color: #e6e8ec; margin: 0; }
-.report-table-card .table thead th { background: #123035; color: #A0C9A5; border-color: rgba(56,167,171,0.3); }
-.report-table-card .table tbody tr:hover { background: rgba(56,167,171,0.1); }
+.report-chart-card { background: #1a3639; border-radius: 16px; padding: 1.25rem; border: 1px solid rgba(72,210,180,0.4); box-shadow: 0 0 24px rgba(72,210,180,0.35), 0 0 48px rgba(72,210,180,0.15); color: #48d2b4; }
+.report-chart-card .card-title { color: #48d2b4; font-weight: 700; margin-bottom: 1rem; }
+.report-table-card { background: #1a3639; border-radius: 16px; overflow: hidden; border: 1px solid rgba(72,210,180,0.4); box-shadow: 0 0 24px rgba(72,210,180,0.35), 0 0 48px rgba(72,210,180,0.15); }
+.report-table-card .card-header { background: rgba(0,0,0,0.2); color: #48d2b4; font-weight: 700; padding: 0.75rem 1rem; border-bottom: 1px solid rgba(72,210,180,0.3); }
+.report-table-card .table { color: #48d2b4; margin: 0; }
+.report-table-card .table thead th { background: #0a2828; color: #48d2b4; border-color: rgba(72,210,180,0.3); }
+.report-table-card .table tbody tr:hover { background: rgba(72,210,180,0.1); }
 .report-status-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; }
 .report-status-badge.New { background: #fbbf24; color: #1a3639; }
 .report-status-badge.Completed { background: #22c55e; color: #fff; }
 .report-status-badge.Cancelled { background: #ef4444; color: #fff; }
-.report-status-badge.Processing { background: #38A7AB; color: #fff; }
+.report-status-badge.Processing { background: #48d2b4; color: #fff; }
 /* Concentric radial chart (orders by status) */
 .radial-orders-wrap { padding: 0 8px; }
 .radial-center-label { pointer-events: none; }
 .radial-center-title { font-size: 1rem; font-weight: 600; color: rgba(255,255,255,0.9); line-height: 1.2; }
-.radial-center-value { font-size: 1.25rem; font-weight: 800; color: #38A7AB; margin-top: 0.15rem; }
+.radial-center-value { font-size: 1.25rem; font-weight: 800; color: #48d2b4; margin-top: 0.15rem; }
 .radial-legend { font-size: 0.8rem; }
-.radial-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; color: #e6e8ec; }
+.radial-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; color: #48d2b4; }
 .radial-legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 /* Sneat-style tables (from tables-basic demo) */
 .sneat-table-card { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 6px 0 rgba(67,89,113,0.12); border: 1px solid rgba(67,89,113,0.12); }
@@ -42,7 +42,7 @@
 .sneat-table-card .table tbody tr:nth-of-type(odd) td,
 .sneat-table-card .table tbody tr:nth-of-type(even) td { background-color: #1a3d42 !important; }
 .sneat-table-card .table-hover tbody tr:hover,
-.sneat-table-card .table-hover tbody tr:hover td { background-color: rgba(56,167,171,0.2) !important; }
+.sneat-table-card .table-hover tbody tr:hover td { background-color: rgba(72,210,180,0.2) !important; }
 </style>
 {% endblock %}
 {% block content %}
@@ -96,7 +96,7 @@
       <div class="radial-legend d-flex flex-wrap justify-content-center gap-3 mt-2 mb-2" id="ordersByStatusLegend"></div>
       <div class="mt-2 small">
         {% for s in by_status %}
-        <div class="d-flex justify-content-between align-items-center mb-1"><span class="text-body-secondary">{{ s.status }}</span><span class="fw-bold" style="color: #38A7AB;">{{ s.count }}</span></div>
+        <div class="d-flex justify-content-between align-items-center mb-1"><span class="text-body-secondary">{{ s.status }}</span><span class="fw-bold" style="color: #48d2b4;">{{ s.count }}</span></div>
         {% empty %}
         <p class="text-muted mb-0">No orders.</p>
         {% endfor %}
@@ -166,15 +166,15 @@
 <script>
 (function() {
   if (typeof Chart === 'undefined') return;
-  var gridColor = 'rgba(56,167,171,0.2)';
-  var textColor = '#e6e8ec';
+  var gridColor = 'rgba(72,210,180,0.2)';
+  var textColor = '#48d2b4';
   var dailyData = [{% for d in daily_order_data %}{ date: "{{ d.date }}", count: {{ d.count }} }{% if not forloop.last %},{% endif %}{% endfor %}];
   if (document.getElementById('ordersPerDayChart')) {
     new Chart(document.getElementById('ordersPerDayChart').getContext('2d'), {
       type: 'bar',
       data: {
         labels: dailyData.map(function(x) { return x.date.slice(5); }),
-        datasets: [{ label: 'Orders', data: dailyData.map(function(x) { return x.count; }), backgroundColor: 'rgba(56,167,171,0.7)', borderColor: '#38A7AB', borderWidth: 1 }]
+        datasets: [{ label: 'Orders', data: dailyData.map(function(x) { return x.count; }), backgroundColor: 'rgba(72,210,180,0.7)', borderColor: '#48d2b4', borderWidth: 1 }]
       },
       options: {
         responsive: true,
@@ -187,7 +187,7 @@
   var statusData = [{% for s in by_status %}{ status: "{{ s.status|escapejs }}", count: {{ s.count }} }{% if not forloop.last %},{% endif %}{% endfor %}];
   var totalOrdersStatus = statusData.reduce(function(s, x) { return s + x.count; }, 0);
   if (document.getElementById('ordersByStatusTotal')) document.getElementById('ordersByStatusTotal').textContent = totalOrdersStatus;
-  var statusColors = ['#38A7AB', '#0d9488', '#22c55e', '#14b8a6', '#0f766e'];
+  var statusColors = ['#48d2b4', '#0d9488', '#22c55e', '#14b8a6', '#0f766e'];
   var statusInactive = 'rgba(120, 140, 145, 0.35)';
   if (document.getElementById('ordersByStatusChart') && statusData.length) {
     var reversed = statusData.slice().reverse();
@@ -248,7 +248,7 @@
   if (document.getElementById('weeklyOrdersBarChart')) {
     new Chart(document.getElementById('weeklyOrdersBarChart').getContext('2d'), {
       type: 'bar',
-      data: { labels: weeklyLabels, datasets: [{ label: 'Orders', data: weeklyOrdersData, backgroundColor: 'rgba(56,167,171,0.8)', borderColor: '#38A7AB', borderWidth: 1, borderRadius: 6 }] },
+      data: { labels: weeklyLabels, datasets: [{ label: 'Orders', data: weeklyOrdersData, backgroundColor: 'rgba(72,210,180,0.8)', borderColor: '#48d2b4', borderWidth: 1, borderRadius: 6 }] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: textColor } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } } } }
     });
   }
@@ -259,7 +259,7 @@
       type: 'line',
       data: {
         labels: last14.map(function(x) { return x.date.slice(5); }),
-        datasets: [{ label: 'Orders', data: last14.map(function(x) { return x.count; }), borderColor: '#38A7AB', backgroundColor: 'rgba(56,167,171,0.2)', fill: true, tension: 0.3, pointBackgroundColor: '#38A7AB' }]
+        datasets: [{ label: 'Orders', data: last14.map(function(x) { return x.count; }), borderColor: '#48d2b4', backgroundColor: 'rgba(72,210,180,0.2)', fill: true, tension: 0.3, pointBackgroundColor: '#48d2b4' }]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: gridColor }, ticks: { color: textColor, maxRotation: 45 } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1 } } } }
     });

@@ -12,6 +12,17 @@ from django.http import JsonResponse, HttpResponse
 MAX_QTY_PER_ITEM = 10
 
 
+def _cart_redirect(request, default="cart"):
+    """Redirect to /app/cart/ when coming from Sellify app, else cart."""
+    ref = request.META.get("HTTP_REFERER", "") or ""
+    next_url = request.GET.get("next") or request.POST.get("next") or ""
+    if next_url and next_url.startswith("/"):
+        return next_url
+    if "/app/" in ref:
+        return "/app/cart/"
+    return default
+
+
 def _is_ajax(request) -> bool:
     return request.headers.get("x-requested-with") == "XMLHttpRequest"
 
@@ -50,7 +61,7 @@ def add_cart(request, product_id):
                 {"ok": False, "message": "Product is out of stock.", "cart_count": _cart_count_for_request(request)},
                 status=400,
             )
-        return redirect("cart")
+        return redirect(_cart_redirect(request))
 
     # If the user is authenticated
     if current_user.is_authenticated:
@@ -92,7 +103,7 @@ def add_cart(request, product_id):
                             },
                             status=400,
                         )
-                    return redirect("cart")
+                    return redirect(_cart_redirect(request))
                 item.quantity += 1
                 item.save()
 
@@ -117,7 +128,7 @@ def add_cart(request, product_id):
                 {"ok": True, "message": "Added to cart.", "product_name": product.product_name, "cart_count": _cart_count_for_request(request)},
                 status=200,
             )
-        return redirect('cart')
+        return redirect(_cart_redirect(request))
     # If the user is not authenticated
     else:
         product_variation = []
@@ -171,7 +182,7 @@ def add_cart(request, product_id):
                             },
                             status=400,
                         )
-                    return redirect("cart")
+                    return redirect(_cart_redirect(request))
                 item.quantity += 1
                 item.save()
 
@@ -196,7 +207,7 @@ def add_cart(request, product_id):
                 {"ok": True, "message": "Added to cart.", "product_name": product.product_name, "cart_count": _cart_count_for_request(request)},
                 status=200,
             )
-        return redirect('cart')
+        return redirect(_cart_redirect(request))
 
 
 def decrease_cart_quantity(request, cart_item_id):
@@ -211,20 +222,20 @@ def decrease_cart_quantity(request, cart_item_id):
         try:
             cart = Cart.objects.get(cart_id=_cart_id(request))
         except Cart.DoesNotExist:
-            return redirect('cart')
+            return redirect(_cart_redirect(request))
         cart_item = CartItem.objects.filter(
             id=cart_item_id,
             cart=cart,
             is_active=True,
         ).select_related('product').first()
     if not cart_item:
-        return redirect('cart')
+        return redirect(_cart_redirect(request))
     if cart_item.quantity > 1:
         cart_item.quantity -= 1
         cart_item.save()
     else:
         cart_item.delete()
-    return redirect('cart')
+    return redirect(_cart_redirect(request))
 
 
 def remove_cart(request, product_id, cart_item_id):
@@ -240,7 +251,7 @@ def remove_cart(request, product_id, cart_item_id):
         try:
             cart = Cart.objects.get(cart_id=_cart_id(request))
         except Cart.DoesNotExist:
-            return redirect('cart')
+            return redirect(_cart_redirect(request))
         cart_item = CartItem.objects.filter(
             id=cart_item_id,
             product=product,
@@ -248,13 +259,13 @@ def remove_cart(request, product_id, cart_item_id):
             is_active=True,
         ).first()
     if not cart_item:
-        return redirect('cart')
+        return redirect(_cart_redirect(request))
     if cart_item.quantity > 1:
         cart_item.quantity -= 1
         cart_item.save()
     else:
         cart_item.delete()
-    return redirect('cart')
+    return redirect(_cart_redirect(request))
 
 
 def remove_cart_item(request, product_id, cart_item_id):
@@ -265,7 +276,7 @@ def remove_cart_item(request, product_id, cart_item_id):
         cart = Cart.objects.get(cart_id=_cart_id(request))
         cart_item = CartItem.objects.get(product=product, cart=cart, id=cart_item_id)
     cart_item.delete()
-    return redirect('cart')
+    return redirect(_cart_redirect(request))
 
 
 def _get_cart_totals(request):
@@ -312,17 +323,17 @@ def _get_cart_totals(request):
 def apply_coupon(request):
     """Apply coupon code (POST code=). Stores in session and redirects to cart."""
     if request.method != 'POST':
-        return redirect('cart')
+        return redirect(_cart_redirect(request))
     code = (request.POST.get('code') or '').strip().upper()
     if not code:
         messages.warning(request, 'Please enter a coupon code.')
-        return redirect('cart')
+        return redirect(_cart_redirect(request))
     from core.models import Coupon
     try:
         coupon = Coupon.objects.get(code__iexact=code, is_active=True)
         if not coupon.is_valid():
             messages.error(request, 'This coupon has expired or reached its usage limit.')
-            return redirect('cart')
+            return redirect(_cart_redirect(request))
         total = 0
         if request.user.is_authenticated:
             for item in CartItem.objects.filter(user=request.user, is_active=True):
@@ -336,20 +347,20 @@ def apply_coupon(request):
                 pass
         if coupon.min_purchase and total < float(coupon.min_purchase):
             messages.warning(request, f'Minimum purchase of Rs {coupon.min_purchase} required for this coupon.')
-            return redirect('cart')
+            return redirect(_cart_redirect(request))
         request.session['applied_coupon_code'] = coupon.code
         messages.success(request, f'Coupon "{coupon.code}" applied successfully.')
     except Coupon.DoesNotExist:
         request.session.pop('applied_coupon_code', None)
         messages.error(request, 'Invalid coupon code.')
-    return redirect('cart')
+    return redirect(_cart_redirect(request))
 
 
 def remove_coupon(request):
     """Remove applied coupon from session."""
     request.session.pop('applied_coupon_code', None)
     messages.info(request, 'Coupon removed.')
-    return redirect('cart')
+    return redirect(_cart_redirect(request))
 
 
 def cart(request, total=0, quantity=0, cart_items=None):
