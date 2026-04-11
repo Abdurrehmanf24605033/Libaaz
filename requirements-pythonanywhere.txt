@@ -1,0 +1,26 @@
+# Minimal deps for PythonAnywhere free tier (small disk). Use:
+#   pip install --no-cache-dir -r requirements-pythonanywhere.txt
+# Full list: requirements.txt
+
+Django==4.2.7
+Pillow==10.4.0
+djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.1
+django-cors-headers==4.3.1
+django-storages==1.14.4
+django-ratelimit==4.1.0
+python-decouple==3.8
+stripe==7.5.0
+reportlab==4.0.8
+PyPDF2==3.0.1
+html5lib==1.1
+defusedxml==0.7.1
+gunicorn==21.2.0
+whitenoise==6.6.0
+psycopg2-binary==2.9.9
+dj-database-url==2.1.0
+openpyxl==3.1.2
+six==1.16.0
+asgiref>=3.6
+sqlparse>=0.3
+typing_extensions>=4.0
