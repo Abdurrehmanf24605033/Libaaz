@@ -47,6 +47,15 @@ if _render_host and _render_host not in ALLOWED_HOSTS:
 elif config('DATABASE_URL', default='') and '.onrender.com' not in ','.join(ALLOWED_HOSTS):
     ALLOWED_HOSTS.append('.onrender.com')
 
+# Railway.app: allow RAILWAY_STATIC_URL or *.up.railway.app
+_railway_host = os.environ.get('RAILWAY_STATIC_URL')
+if _railway_host:
+    _railway_host_clean = _railway_host.replace('https://', '').replace('http://', '').split('/')[0]
+    if _railway_host_clean not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_railway_host_clean)
+if '.up.railway.app' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.up.railway.app')
+
 
 # ---------- APPLICATION DEFINITION ----------
 # Every Django app (our code + Django's + third-party) must be listed here.

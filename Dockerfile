@@ -20,5 +20,5 @@ RUN python manage.py collectstatic --noinput || true
 # Expose port
 EXPOSE 8000
 
-# Run gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "libaaz.wsgi:application"]
+# Run migrations and start gunicorn
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py createcachetable --skip-checks || true && gunicorn --bind 0.0.0.0:8000 --workers 3 libaaz.wsgi:application"]
