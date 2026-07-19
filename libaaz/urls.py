@@ -11,10 +11,11 @@ CONCEPTS:
   - name='home' lets us refer to this URL in templates: {% url 'home' %}
   - static(...) serves uploaded media files (e.g. /media/photos/products/...) in dev.
 """
-from django.urls import path, include
+from django.urls import path, include, re_path
 from . import views
 from django.conf.urls.static import static
 from django.conf import settings
+from django.views.static import serve
 
 
 urlpatterns = [
@@ -52,4 +53,9 @@ urlpatterns = [
     path('team/<slug:slug>/', views.team_member_detail, name='team_member_detail'),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+if not settings.DEBUG:
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]
 

@@ -1234,16 +1234,6 @@ def product_edit(request, product_id):
 
 
 
-
-
-
-
-
-
-
-
-
-
 def product_delete(request, product_id):
     # if not request.user.is_authenticated:
     #     return redirect("login")

@@ -1,890 +1,961 @@
-{% extends "base.html" %} 
+{% extends "base.html" %}
 {% load static store_extras %}
 
 {% block content %}
 
-    <!--=============== MAIN ===============-->
-    <main class="main">
-      <!-- Hero Slider (replaces Hot Promotions) -->
-      {% include "includes/hero_slider.html" %}
+<!--=============== MAIN ===============-->
+<main class="main">
+  <!-- Hero Slider (replaces Hot Promotions) -->
+  {% include "includes/hero_slider.html" %}
 
-      <!--=============== CATEGORIES ===============-->
-      <section class="categories container section">
-        <div class="categories__header">
-          <h3 class="section__title"><span>Popular</span> Categories</h3>
-          <div class="categories__nav">
-            <button class="nav-arr swiper-button-prev categories__arrow" aria-label="Previous">
-              <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
-            </button>
-            <button class="nav-arr swiper-button-next categories__arrow" aria-label="Next">
-              <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
-            </button>
-          </div>
-        </div>
-        <div class="categories__container swiper">
-           <div class="swiper-wrapper">
-            {% for category in Categories %}
-            <a href="{{ category.get_url }}" class="category__item swiper-slide">
-              <img src="{{ category.cat_image.url }}" alt="" class="category__img" />
-              <h3 class="category__title">{{ category.category_name }}</h3>
-            </a>
-            {% endfor %}
-          </div>
-        </div>
-      </section>
+  <!--=============== CATEGORIES ===============-->
+  <section class="categories container section">
+    <div class="categories__header">
+      <h3 class="section__title"><span>Popular</span> Categories</h3>
+      <div class="categories__nav">
+        <button class="nav-arr swiper-button-prev categories__arrow" aria-label="Previous">
+          <svg viewBox="0 0 24 24">
+            <polyline points="15,18 9,12 15,6" />
+          </svg>
+        </button>
+        <button class="nav-arr swiper-button-next categories__arrow" aria-label="Next">
+          <svg viewBox="0 0 24 24">
+            <polyline points="9,18 15,12 9,6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="categories__container swiper">
+      <div class="swiper-wrapper">
+        {% for category in Categories %}
+        <a href="{{ category.get_url }}" class="category__item swiper-slide">
+          <img src="{{ category.cat_image.url }}" alt="" class="category__img" />
+          <h3 class="category__title">{{ category.category_name }}</h3>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
 
-      <!--=============== PRODUCTS ===============-->
-      <section class="products container section">
-        <div class="tab__btns">
-          <span class="tab__btn active-tab" data-target="#featured">Featured</span>
-          <span class="tab__btn" data-target="#popular">Popular</span>
-          <span class="tab__btn" data-target="#new-added">New Added</span>
-        </div>
+  <!--=============== PRODUCTS ===============-->
+  <section class="products container section">
+    <div class="tab__btns">
+      <span class="tab__btn active-tab" data-target="#featured">Featured</span>
+      <span class="tab__btn" data-target="#popular">Popular</span>
+      <span class="tab__btn" data-target="#new-added">New Added</span>
+    </div>
 
-        <div class="tab__items">
-          <div class="tab__item active-tab" content id="featured">
-            <div class="products__container grid">
-              {% for product in products %}
-              <div class="product__item">
-                <div class="product__banner">
-                  <a href="{{ product.get_url }}" class="product__images">
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
-                  </a>
-                  <div class="product__actions">
-                    <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
-                      <i class="fi fi-rs-eye"></i>
-                    </a>
-                    {% if user.is_authenticated %}
-                    <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
-                      <i class="fi fi-rs-heart"></i>
-                    </a>
-                    {% else %}
-                    <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn" aria-label="Login to add to Wishlist">
-                      <i class="fi fi-rs-heart"></i>
-                    </a>
-                    {% endif %}
-                    <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
-                      <i class="fi fi-rs-shuffle"></i>
-                    </a>
-                  </div>
-                  {% if not product.is_available %}
-                    <div class="product__badge light-red">Sold Out</div>
-                  {% elif product.stock <= 10 %}
-                    <div class="product__badge light-orange">Low Stock</div>
-                  {% else %}
-                    <div class="product__badge light-green">Hot</div>
-                  {% endif %}
-                </div>
-                <div class="product__content">
-                  <span class="product__category">{{ product.category.category_name }}</span>
-                  <a href="{{ product.get_url }}">
-                    <h3 class="product__title">{{ product.product_name }}</h3>
-                  </a>
-                  <div class="product__rating">
-                    {% with stars_filled=product.averageReview|filled_stars %}
-                      {% for i in "12345" %}
-                        {% if forloop.counter <= stars_filled %}
-                          <i class="fi fi-rs-star"></i>
-                        {% else %}
-                          <i class="fi fi-rs-star empty"></i>
-                        {% endif %}
-                      {% endfor %}
-                      <span class="rating-count">({{ product.countReview|default:0 }})</span>
-                    {% endwith %}
-                  </div>
-                  <div class="product__price flex">
-                    <span class="new__price">${{ product.price }}</span>
-                  </div>
-                  {% if product.stock <= 0 or not product.is_available %}
-                    <a href="#" class="action__btn cart__btn" style="background-color:#dc3545" aria-label="Out of Stock">
-                      <i class="fi fi-rs-ban"></i>
-                    </a>
-                  {% else %}
-                    <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" data-ajax-cart="1" aria-label="Add To Cart">
-                      <i class="fi fi-rs-shopping-bag-add"></i>
-                    </a>
-                  {% endif %}
-                </div>
-              </div>
-              {% endfor %}
-            </div>
-            
-              {% include "includes/paginator_user.html" with page_obj=products pagination_query_string=pagination_query_string per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
-          </div>
-
-          <div class="tab__item" content id="popular">
-            <div class="products__container grid">
-              {% for product in popular_products %}
-              <div class="product__item">
-                <div class="product__banner">
-                  <a href="{{ product.get_url }}" class="product__images">
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
-                  </a>
-                  <div class="product__actions">
-                    <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
-                      <i class="fi fi-rs-eye"></i>
-                    </a>
-                    {% if user.is_authenticated %}
-                    <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
-                      <i class="fi fi-rs-heart"></i>
-                    </a>
-                    {% else %}
-                    <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn" aria-label="Login to add to Wishlist">
-                      <i class="fi fi-rs-heart"></i>
-                    </a>
-                    {% endif %}
-                    <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
-                      <i class="fi fi-rs-shuffle"></i>
-                    </a>
-                  </div>
-                  {% if not product.is_available %}
-                    <div class="product__badge light-red">Sold Out</div>
-                  {% elif product.stock <= 10 %}
-                    <div class="product__badge light-orange">Low Stock</div>
-                  {% else %}
-                    <div class="product__badge light-green">Hot</div>
-                  {% endif %}
-                </div>
-                <div class="product__content">
-                  <span class="product__category">{{ product.category.category_name }}</span>
-                  <a href="{{ product.get_url }}">
-                    <h3 class="product__title">{{ product.product_name }}</h3>
-                  </a>
-                  <div class="product__rating">
-                    {% with stars_filled=product.averageReview|filled_stars %}
-                      {% for i in "12345" %}
-                        {% if forloop.counter <= stars_filled %}
-                          <i class="fi fi-rs-star"></i>
-                        {% else %}
-                          <i class="fi fi-rs-star empty"></i>
-                        {% endif %}
-                      {% endfor %}
-                      <span class="rating-count">({{ product.countReview|default:0 }})</span>
-                    {% endwith %}
-                  </div>
-                  <div class="product__price flex">
-                    <span class="new__price">${{ product.price }}</span>
-                  </div>
-                  {% if product.stock <= 0 or not product.is_available %}
-                    <a href="#" class="action__btn cart__btn" style="background-color:#dc3545" aria-label="Out of Stock">
-                      <i class="fi fi-rs-ban"></i>
-                    </a>
-                  {% else %}
-                    <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" data-ajax-cart="1" aria-label="Add To Cart">
-                      <i class="fi fi-rs-shopping-bag-add"></i>
-                    </a>
-                  {% endif %}
-                </div>
-              </div>
-              {% empty %}
-              <p class="section__title">No popular products yet. Shop to see bestsellers here!</p>
-              {% endfor %}
-            </div>
-          </div>
-
-          <div class="tab__item" content id="new-added">
-            <div class="products__container grid">
-              {% for product in new_added_products %}
-              <div class="product__item">
-                <div class="product__banner">
-                  <a href="{{ product.get_url }}" class="product__images">
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
-                    <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
-                  </a>
-                  <div class="product__actions">
-                    <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
-                      <i class="fi fi-rs-eye"></i>
-                    </a>
-                    {% if user.is_authenticated %}
-                    <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
-                      <i class="fi fi-rs-heart"></i>
-                    </a>
-                    {% else %}
-                    <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn" aria-label="Login to add to Wishlist">
-                      <i class="fi fi-rs-heart"></i>
-                    </a>
-                    {% endif %}
-                    <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
-                      <i class="fi fi-rs-shuffle"></i>
-                    </a>
-                  </div>
-                  {% if not product.is_available %}
-                    <div class="product__badge light-red">Sold Out</div>
-                  {% elif product.stock <= 10 %}
-                    <div class="product__badge light-orange">Low Stock</div>
-                  {% else %}
-                    <div class="product__badge light-green">New</div>
-                  {% endif %}
-                </div>
-                <div class="product__content">
-                  <span class="product__category">{{ product.category.category_name }}</span>
-                  <a href="{{ product.get_url }}">
-                    <h3 class="product__title">{{ product.product_name }}</h3>
-                  </a>
-                  <div class="product__rating">
-                    {% with stars_filled=product.averageReview|filled_stars %}
-                      {% for i in "12345" %}
-                        {% if forloop.counter <= stars_filled %}
-                          <i class="fi fi-rs-star"></i>
-                        {% else %}
-                          <i class="fi fi-rs-star empty"></i>
-                        {% endif %}
-                      {% endfor %}
-                      <span class="rating-count">({{ product.countReview|default:0 }})</span>
-                    {% endwith %}
-                  </div>
-                  <div class="product__price flex">
-                    <span class="new__price">${{ product.price }}</span>
-                  </div>
-                  {% if product.stock <= 0 or not product.is_available %}
-                    <a href="#" class="action__btn cart__btn" style="background-color:#dc3545" aria-label="Out of Stock">
-                      <i class="fi fi-rs-ban"></i>
-                    </a>
-                  {% else %}
-                    <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" data-ajax-cart="1" aria-label="Add To Cart">
-                      <i class="fi fi-rs-shopping-bag-add"></i>
-                    </a>
-                  {% endif %}
-                </div>
-              </div>
-              {% empty %}
-              <p class="section__title">No new products yet.</p>
-              {% endfor %}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!--=============== DEALS ===============-->
-      {% if deals %}
-      <section class="deals section">
-        <div class="deals__container container grid">
-          {% for deal in deals %}
-          <div class="deals__item">
-            <div class="deals__group">
-              <h3 class="deals__brand">Deal of the Day</h3>
-              <span class="deals__category">{{ deal.get_deal_type_display }}</span>
-            </div>
-            <h4 class="deals__title">{{ deal.title }}</h4>
-            <div class="deals__price flex">
-              {% if deal.product %}
-                {% if deal.discount_percent %}
-                  <span class="new__price">${{ deal.current_price|floatformat:0 }}</span>
-                  <span class="old__price">${{ deal.product.price }}</span>
+    <div class="tab__items">
+      <div class="tab__item active-tab" content id="featured">
+        <div class="products__container grid">
+          {% for product in products %}
+          <div class="product__item">
+            <div class="product__banner">
+              <a href="{{ product.get_url }}" class="product__images">
+                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default"
+                  width="300" height="300" loading="lazy" />
+                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"
+                  width="300" height="300" loading="lazy" />
+              </a>
+              <div class="product__actions">
+                <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
+                  <i class="fi fi-rs-eye"></i>
+                </a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
+                  <i class="fi fi-rs-heart"></i>
+                </a>
                 {% else %}
-                  <span class="new__price">${{ deal.product.price }}</span>
+                <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn"
+                  aria-label="Login to add to Wishlist">
+                  <i class="fi fi-rs-heart"></i>
+                </a>
                 {% endif %}
-              {% endif %}
+                <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
+                  <i class="fi fi-rs-shuffle"></i>
+                </a>
+              </div>
+              {% if not product.is_available %}
+              <div class="product__badge light-red">Sold Out</div>
+              {% elif product.stock <= 10 %} <div class="product__badge light-orange">Low Stock
             </div>
-            <div class="deals__btn">
-              {% if deal.product %}
-              <a href="{{ deal.product.get_url }}" class="btn btn--md">Shop Now</a>
+            {% else %}
+            <div class="product__badge light-green">Hot</div>
+            {% endif %}
+          </div>
+          <div class="product__content">
+            <span class="product__category">{{ product.category.category_name }}</span>
+            <a href="{{ product.get_url }}">
+              <h3 class="product__title">{{ product.product_name }}</h3>
+            </a>
+            <div class="product__rating">
+              {% with stars_filled=product.averageReview|filled_stars %}
+              {% for i in "12345" %}
+              {% if forloop.counter <= stars_filled %} <i class="fi fi-rs-star"></i>
+                {% else %}
+                <i class="fi fi-rs-star empty"></i>
+                {% endif %}
+                {% endfor %}
+                <span class="rating-count">({{ product.countReview|default:0 }})</span>
+                {% endwith %}
+            </div>
+            <div class="product__price flex">
+              <span class="new__price">${{ product.price }}</span>
+            </div>
+            {% if product.stock <= 0 or not product.is_available %} <a href="#" class="action__btn cart__btn"
+              style="background-color:#dc3545" aria-label="Out of Stock">
+              <i class="fi fi-rs-ban"></i>
+              </a>
               {% else %}
-              <a href="{% url 'store' %}" class="btn btn--md">Shop Now</a>
+              <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" data-ajax-cart="1"
+                aria-label="Add To Cart">
+                <i class="fi fi-rs-shopping-bag-add"></i>
+              </a>
               {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% include "includes/paginator_user.html" with page_obj=products pagination_query_string=pagination_query_string
+      per_page=per_page per_page_options=per_page_options paginator_display_pages=paginator_display_pages %}
+    </div>
+
+    <div class="tab__item" content id="popular">
+      <div class="products__container grid">
+        {% for product in popular_products %}
+        <div class="product__item">
+          <div class="product__banner">
+            <a href="{{ product.get_url }}" class="product__images">
+              <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default"
+                width="300" height="300" loading="lazy" />
+              <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"
+                width="300" height="300" loading="lazy" />
+            </a>
+            <div class="product__actions">
+              <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
+                <i class="fi fi-rs-eye"></i>
+              </a>
+              {% if user.is_authenticated %}
+              <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+              {% else %}
+              <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn"
+                aria-label="Login to add to Wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+              {% endif %}
+              <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
+                <i class="fi fi-rs-shuffle"></i>
+              </a>
+            </div>
+            {% if not product.is_available %}
+            <div class="product__badge light-red">Sold Out</div>
+            {% elif product.stock <= 10 %} <div class="product__badge light-orange">Low Stock
+          </div>
+          {% else %}
+          <div class="product__badge light-green">Hot</div>
+          {% endif %}
+        </div>
+        <div class="product__content">
+          <span class="product__category">{{ product.category.category_name }}</span>
+          <a href="{{ product.get_url }}">
+            <h3 class="product__title">{{ product.product_name }}</h3>
+          </a>
+          <div class="product__rating">
+            {% with stars_filled=product.averageReview|filled_stars %}
+            {% for i in "12345" %}
+            {% if forloop.counter <= stars_filled %} <i class="fi fi-rs-star"></i>
+              {% else %}
+              <i class="fi fi-rs-star empty"></i>
+              {% endif %}
+              {% endfor %}
+              <span class="rating-count">({{ product.countReview|default:0 }})</span>
+              {% endwith %}
+          </div>
+          <div class="product__price flex">
+            <span class="new__price">${{ product.price }}</span>
+          </div>
+          {% if product.stock <= 0 or not product.is_available %} <a href="#" class="action__btn cart__btn"
+            style="background-color:#dc3545" aria-label="Out of Stock">
+            <i class="fi fi-rs-ban"></i>
+            </a>
+            {% else %}
+            <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" data-ajax-cart="1"
+              aria-label="Add To Cart">
+              <i class="fi fi-rs-shopping-bag-add"></i>
+            </a>
+            {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p class="section__title">No popular products yet. Shop to see bestsellers here!</p>
+      {% endfor %}
+    </div>
+    </div>
+
+    <div class="tab__item" content id="new-added">
+      <div class="products__container grid">
+        {% for product in new_added_products %}
+        <div class="product__item">
+          <div class="product__banner">
+            <a href="{{ product.get_url }}" class="product__images">
+              <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default"
+                width="300" height="300" loading="lazy" />
+              <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"
+                width="300" height="300" loading="lazy" />
+            </a>
+            <div class="product__actions">
+              <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
+                <i class="fi fi-rs-eye"></i>
+              </a>
+              {% if user.is_authenticated %}
+              <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+              {% else %}
+              <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn"
+                aria-label="Login to add to Wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+              {% endif %}
+              <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
+                <i class="fi fi-rs-shuffle"></i>
+              </a>
+            </div>
+            {% if not product.is_available %}
+            <div class="product__badge light-red">Sold Out</div>
+            {% elif product.stock <= 10 %} <div class="product__badge light-orange">Low Stock
+          </div>
+          {% else %}
+          <div class="product__badge light-green">New</div>
+          {% endif %}
+        </div>
+        <div class="product__content">
+          <span class="product__category">{{ product.category.category_name }}</span>
+          <a href="{{ product.get_url }}">
+            <h3 class="product__title">{{ product.product_name }}</h3>
+          </a>
+          <div class="product__rating">
+            {% with stars_filled=product.averageReview|filled_stars %}
+            {% for i in "12345" %}
+            {% if forloop.counter <= stars_filled %} <i class="fi fi-rs-star"></i>
+              {% else %}
+              <i class="fi fi-rs-star empty"></i>
+              {% endif %}
+              {% endfor %}
+              <span class="rating-count">({{ product.countReview|default:0 }})</span>
+              {% endwith %}
+          </div>
+          <div class="product__price flex">
+            <span class="new__price">${{ product.price }}</span>
+          </div>
+          {% if product.stock <= 0 or not product.is_available %} <a href="#" class="action__btn cart__btn"
+            style="background-color:#dc3545" aria-label="Out of Stock">
+            <i class="fi fi-rs-ban"></i>
+            </a>
+            {% else %}
+            <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" data-ajax-cart="1"
+              aria-label="Add To Cart">
+              <i class="fi fi-rs-shopping-bag-add"></i>
+            </a>
+            {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p class="section__title">No new products yet.</p>
+      {% endfor %}
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <!--=============== DEALS ===============-->
+  {% if deals %}
+  <section class="deals section">
+    <div class="deals__container container grid">
+      {% for deal in deals %}
+      <div class="deals__item">
+        <div class="deals__group">
+          <h3 class="deals__brand">Deal of the Day</h3>
+          <span class="deals__category">{{ deal.get_deal_type_display }}</span>
+        </div>
+        <h4 class="deals__title">{{ deal.title }}</h4>
+        <div class="deals__price flex">
+          {% if deal.product %}
+          {% if deal.discount_percent %}
+          <span class="new__price">${{ deal.current_price|floatformat:0 }}</span>
+          <span class="old__price">${{ deal.product.price }}</span>
+          {% else %}
+          <span class="new__price">${{ deal.product.price }}</span>
+          {% endif %}
+          {% endif %}
+        </div>
+        <div class="deals__btn">
+          {% if deal.product %}
+          <a href="{{ deal.product.get_url }}" class="btn btn--md">Shop Now</a>
+          {% else %}
+          <a href="{% url 'store' %}" class="btn btn--md">Shop Now</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+
+
+
+  <!--=============== NEW ARRIVALS ===============-->
+  {% if new_arrivals %}
+  <section class="new__arrivals container section">
+    <div class="new__header">
+      <h3 class="section__title"><span>New</span> Arrivals</h3>
+      <div class="new__nav">
+        <div id="newPrev" class="new__arrow" aria-label="Previous">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15,18 9,12 15,6" />
+          </svg>
+        </div>
+        <div id="newNext" class="new__arrow" aria-label="Next">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9,18 15,12 9,6" />
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="new__container swiper">
+      <div class="swiper-wrapper">
+        {% for product in new_arrivals %}
+        <div class="product__item swiper-slide">
+          <div class="product__banner">
+            <a href="{{ product.get_url }}" class="product__images">
+              <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default"
+                width="300" height="300" loading="lazy" />
+              <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover"
+                width="300" height="300" loading="lazy" />
+            </a>
+            <div class="product__actions">
+              <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
+                <i class="fi fi-rs-eye"></i>
+              </a>
+              {% if user.is_authenticated %}
+              <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+              {% else %}
+              <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn"
+                aria-label="Login to add to Wishlist">
+                <i class="fi fi-rs-heart"></i>
+              </a>
+              {% endif %}
+              <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
+                <i class="fi fi-rs-shuffle"></i>
+              </a>
+            </div>
+          </div>
+          <div class="product__content">
+            <span class="product__category">{{ product.category.category_name }}</span>
+            <a href="{{ product.get_url }}">
+              <h3 class="product__title">{{ product.product_name }}</h3>
+            </a>
+            <div class="product__price flex">
+              <span class="new__price">${{ product.price }}</span>
+            </div>
+            <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" aria-label="Add To Cart">
+              <i class="fi fi-rs-shopping-bag-add"></i>
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!--=============== SHOWCASE ===============-->
+  <section class="showcase section">
+    <div class="showcase__container container grid">
+
+      <!-- Hot Releases -->
+      <div class="showcase__wrapper">
+        <h3 class="section__title">Hot Releases</h3>
+        {% for product in hot_releases %}
+        <div class="showcase__item">
+          <a href="{{ product.get_url }}" class="showcase__img-box">
+            <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
+          </a>
+          <div class="showcase__content">
+            <a href="{{ product.get_url }}">
+              <h4 class="showcase__title">{{ product.product_name }}</h4>
+            </a>
+            <div class="showcase__price flex">
+              <span class="new__price">${{ product.price }}</span>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="showcase__empty">No products yet.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Deals & Outlet -->
+      <div class="showcase__wrapper">
+        <h3 class="section__title">Deals &amp; Outlet</h3>
+        {% for product in deals_outlet_showcase %}
+        <div class="showcase__item">
+          <a href="{{ product.get_url }}" class="showcase__img-box">
+            <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
+          </a>
+          <div class="showcase__content">
+            <a href="{{ product.get_url }}">
+              <h4 class="showcase__title">{{ product.product_name }}</h4>
+            </a>
+            <div class="showcase__price flex">
+              <span class="new__price">${{ product.price }}</span>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="showcase__empty">No products yet.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Top Selling -->
+      <div class="showcase__wrapper">
+        <h3 class="section__title">Top Selling</h3>
+        {% for product in top_selling_showcase %}
+        <div class="showcase__item">
+          <a href="{{ product.get_url }}" class="showcase__img-box">
+            <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
+          </a>
+          <div class="showcase__content">
+            <a href="{{ product.get_url }}">
+              <h4 class="showcase__title">{{ product.product_name }}</h4>
+            </a>
+            <div class="showcase__price flex">
+              <span class="new__price">${{ product.price }}</span>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="showcase__empty">No products yet.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Trendy -->
+      <div class="showcase__wrapper">
+        <h3 class="section__title">Trendy</h3>
+        {% for product in trendy_showcase %}
+        <div class="showcase__item">
+          <a href="{{ product.get_url }}" class="showcase__img-box">
+            <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
+          </a>
+          <div class="showcase__content">
+            <a href="{{ product.get_url }}">
+              <h4 class="showcase__title">{{ product.product_name }}</h4>
+            </a>
+            <div class="showcase__price flex">
+              <span class="new__price">${{ product.price }}</span>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="showcase__empty">No products yet.</p>
+        {% endfor %}
+      </div>
+
+    </div>
+  </section>
+  <!--=============== SEASONAL COLLECTION ===============-->
+  {% if seasonal_products %}
+  <section class="seasonal-section section" id="seasonalCollection">
+    <div class="container">
+      <div class="seasonal-header">
+        <div class="seasonal-header__left">
+          <h2 class="seasonal-title"><span class="seasonal-season-label">{{ current_season|capfirst }}</span> Collection
+          </h2>
+          <div class="section-underline" style="margin:0.5rem 0 0;"></div>
+        </div>
+      </div>
+
+      <div class="seasonal-grid">
+        {% for product in seasonal_products %}
+        <a href="{{ product.get_url }}" class="seasonal-card">
+          <!-- Left dark image block -->
+          <div class="seasonal-card__img-wrap">
+            <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="seasonal-card__img"
+              loading="lazy" />
+          </div>
+          <!-- Right body -->
+          <div class="seasonal-card__body">
+            <span class="seasonal-card__cat">{{ product.category.category_name }}</span>
+            <h4 class="seasonal-card__name">{{ product.product_name }}</h4>
+            <p class="seasonal-card__desc">{{ product.description|truncatewords:7 }}</p>
+            <span class="seasonal-card__price">${{ product.price }}</span>
+          </div>
+          <!-- 3 icon circles bottom-right -->
+          <div class="seasonal-card__actions">
+            <span class="seasonal-icon-btn" title="Add to Cart">
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+            </span>
+            <span class="seasonal-icon-btn" title="View">
+              <svg viewBox="0 0 24 24">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+            <span class="seasonal-icon-btn" title="Wishlist">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  <div class="about-sep"></div>
+  {% endif %}
+
+  <!--=============== MEGA SALES ===============-->
+  {% if mega_sale %}
+  <section class="mega-sale-section section" id="megaSales">
+    <div class="container">
+      <!-- Header row: title left — timer right -->
+      <div class="mega-sale-top">
+        <div class="mega-sale-info">
+          <h2 class="mega-sale-title">{{ mega_sale.title }}</h2>
+        </div>
+        {% if mega_sale.end_date %}
+        <div class="mega-sale-timer-right">
+          <div class="mega-sale-timer">
+            <span class="timer-label">Ends in</span>
+            <div class="timer-blocks" id="megaSaleTimer" data-end="{{ mega_sale.end_date|date:'c' }}">
+              <div class="timer-block"><span class="timer-num" id="tDays">00</span><span class="timer-unit">Days</span>
+              </div>
+              <div class="timer-sep">:</div>
+              <div class="timer-block"><span class="timer-num" id="tHrs">00</span><span class="timer-unit">Hrs</span>
+              </div>
+              <div class="timer-sep">:</div>
+              <div class="timer-block"><span class="timer-num" id="tMin">00</span><span class="timer-unit">Min</span>
+              </div>
+              <div class="timer-sep">:</div>
+              <div class="timer-block"><span class="timer-num" id="tSec">00</span><span class="timer-unit">Sec</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Product cards — bs-card style -->
+      {% if mega_sale_products %}
+      <div class="mega-sale-products">
+        {% for product in mega_sale_products %}
+        <a href="{{ product.get_url }}" class="ms-card">
+          <!-- Left dark image block -->
+          <div class="ms-card__img-wrap">
+            <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="ms-card__img" loading="lazy" />
+          </div>
+          <!-- Right body -->
+          <div class="ms-card__body">
+            <span class="ms-card__cat">{{ product.category.category_name }}</span>
+            <h4 class="ms-card__name">{{ product.product_name }}</h4>
+            <p class="ms-card__desc">{{ product.description|truncatewords:8 }}</p>
+            <span class="ms-card__price">${{ product.price }}</span>
+          </div>
+          <!-- "+" flush bottom-right corner -->
+          <span class="ms-card__btn" aria-label="View product">+</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  <div class="about-sep"></div>
+  {% endif %}
+
+  <!--=============== REVIEWS ===============-->
+  {% if reviews %}
+  <section class="reviews-section">
+    <div class="rev-header" id="revHeader">
+      <div class="rev-eyebrow">Customer Reviews</div>
+      <h2 class="rev-title">What People Are Saying</h2>
+      <p class="rev-sub">Verified buyers across all our products</p>
+    </div>
+
+    <div class="rev-slider-wrap" id="revSliderWrap">
+      <div class="rev-track" id="revTrack">
+        {% for review in reviews %}
+        <div class="rc" data-delay="{% widthratio forloop.counter0 1 80 %}">
+          <div class="rc-top">
+            <div class="rc-stars">
+              {% for i in "12345" %}
+              {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %} {% endfor %} </div>
+                <p class="rc-text">"{{ review.review|default:review.subject }}"</p>
+            </div>
+            <div class="rc-bottom">
+              <div class="rc-product">{{ review.product.category.category_name|default:"Product" }}</div>
+              <div class="rc-footer">
+                <div class="av">
+                  {% if review.user %}
+                    {% if review.user.first_name %}{{ review.user.first_name|first|upper }}{% else %}{{ review.user.username|first|upper }}{% endif %}
+                  {% else %}
+                    A
+                  {% endif %}
+                </div>
+                <div>
+                  <div class="rname">
+                    {% if review.user %}
+                      {{ review.user.first_name|default:review.user.username }}
+                    {% else %}
+                      Anonymous
+                    {% endif %}
+                  </div>
+                  <div class="rtag">Verified Buyer · {{ review.created_at|date:"Y" }}</div>
+                </div>
+              </div>
             </div>
           </div>
           {% endfor %}
         </div>
-      </section>
-      {% endif %}
+      </div>
 
+      <div class="rev-nav">
+        <button class="rev-nbtn" id="revPrev">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <div class="rev-dots" id="revDots"></div>
+        <button class="rev-nbtn" id="revNext">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+  </section>
+  {% endif %}
 
-     
+  <div class="about-sep"></div>
 
-      <!--=============== NEW ARRIVALS ===============-->
-      {% if new_arrivals %}
-      <section class="new__arrivals container section">
-        <div class="new__header">
-          <h3 class="section__title"><span>New</span> Arrivals</h3>
-          <div class="new__nav">
-            <div id="newPrev" class="new__arrow" aria-label="Previous">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15,18 9,12 15,6"/></svg>
-            </div>
-            <div id="newNext" class="new__arrow" aria-label="Next">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9,18 15,12 9,6"/></svg>
-            </div>
+  <!--=============== ABOUT US ===============-->
+  <section class="about-section" id="about">
+    <div class="about-section-header">
+      <span class="about-section-eyebrow">Our Story</span>
+      <h2 class="about-section-title">About <span>Us</span></h2>
+      <div class="about-section-line"></div>
+    </div>
+    <div class="about-container">
+
+      <!-- Left: Text + Stats -->
+      <div class="about-left" id="aLeft">
+        <div class="about-eyebrow">Who We Are</div>
+        <h2 class="about-title">Built on Trust,<br>Driven by <span>Quality</span></h2>
+        <p class="about-desc">Since 2018, we've been on a simple mission — to bring you products that genuinely improve
+          everyday life. We carefully select, rigorously test, and proudly stand behind everything in our store.</p>
+        <p class="about-desc">From our team to your doorstep — thank you for being part of this journey.</p>
+        <div class="about-stats" id="statsWrap">
+          <div class="stat">
+            <div class="stat-num" data-target="50" data-suffix="K+">0</div>
+            <div class="stat-label">Happy Customers</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" data-target="1200" data-suffix="+">0</div>
+            <div class="stat-label">Products</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" data-target="7" data-suffix=" Yrs">0</div>
+            <div class="stat-label">Experience</div>
           </div>
         </div>
-        <div class="new__container swiper">
-          <div class="swiper-wrapper">
-            {% for product in new_arrivals %}
-            <div class="product__item swiper-slide">
-              <div class="product__banner">
-                <a href="{{ product.get_url }}" class="product__images">
-                  <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img default" width="300" height="300" loading="lazy" />
-                  <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="product__img hover" width="300" height="300" loading="lazy" />
-                </a>
-                <div class="product__actions">
-                  <a href="{{ product.get_url }}" class="action__btn" aria-label="Quick View">
-                    <i class="fi fi-rs-eye"></i>
-                  </a>
-                  {% if user.is_authenticated %}
-                  <a href="{% url 'wishlist_add' product.id %}" class="action__btn" aria-label="Add to Wishlist">
-                    <i class="fi fi-rs-heart"></i>
-                  </a>
-                  {% else %}
-                  <a href="{% url 'login' %}?next={{ request.path }}" class="action__btn" aria-label="Login to add to Wishlist">
-                    <i class="fi fi-rs-heart"></i>
-                  </a>
-                  {% endif %}
-                  <a href="{% url 'compare_add' product.id %}" class="action__btn" aria-label="Compare">
-                    <i class="fi fi-rs-shuffle"></i>
-                  </a>
-                </div>
-              </div>
-              <div class="product__content">
-                <span class="product__category">{{ product.category.category_name }}</span>
-                <a href="{{ product.get_url }}">
-                  <h3 class="product__title">{{ product.product_name }}</h3>
-                </a>
-                <div class="product__price flex">
-                  <span class="new__price">${{ product.price }}</span>
-                </div>
-                <a href="{% url 'add_cart' product.id %}" class="action__btn cart__btn" aria-label="Add To Cart">
-                  <i class="fi fi-rs-shopping-bag-add"></i>
-                </a>
-              </div>
+      </div>
+
+      <!-- Right: 4 Feature Cards -->
+      <div class="about-right" id="aRight">
+        <div class="feat-grid">
+          <div class="feat-card">
+            <div class="fc-icon-wrap">
+              <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
             </div>
-            {% endfor %}
+            <div class="fc-title">Quality Assured</div>
+            <div class="fc-desc">Every item passes our strict quality check before it reaches you.</div>
+          </div>
+          <div class="feat-card">
+            <div class="fc-icon-wrap">
+              <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+            </div>
+            <div class="fc-title">Fast Delivery</div>
+            <div class="fc-desc">Express shipping available. We get it to you as fast as possible.</div>
+          </div>
+          <div class="feat-card">
+            <div class="fc-icon-wrap">
+              <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </div>
+            <div class="fc-title">Customer First</div>
+            <div class="fc-desc">24/7 dedicated support. Your satisfaction is always our priority.</div>
+          </div>
+          <div class="feat-card">
+            <div class="fc-icon-wrap">
+              <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                <polyline points="17 6 23 6 23 12" />
+              </svg>
+            </div>
+            <div class="fc-title">Free Returns</div>
+            <div class="fc-desc">Not satisfied? Return it within 30 days — no questions asked.</div>
           </div>
         </div>
-      </section>
-      {% endif %}
+      </div>
 
-      <!--=============== SHOWCASE ===============-->
-      <section class="showcase section">
-        <div class="showcase__container container grid">
+    </div>
+  </section>
 
-          <!-- Hot Releases -->
-          <div class="showcase__wrapper">
-            <h3 class="section__title">Hot Releases</h3>
-            {% for product in hot_releases %}
-            <div class="showcase__item">
-              <a href="{{ product.get_url }}" class="showcase__img-box">
-                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
-              </a>
-              <div class="showcase__content">
-                <a href="{{ product.get_url }}">
-                  <h4 class="showcase__title">{{ product.product_name }}</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">${{ product.price }}</span>
-                </div>
-              </div>
-            </div>
-            {% empty %}
-            <p class="showcase__empty">No products yet.</p>
-            {% endfor %}
-          </div>
+  <div class="about-sep"></div>
 
-          <!-- Deals & Outlet -->
-          <div class="showcase__wrapper">
-            <h3 class="section__title">Deals &amp; Outlet</h3>
-            {% for product in deals_outlet_showcase %}
-            <div class="showcase__item">
-              <a href="{{ product.get_url }}" class="showcase__img-box">
-                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
-              </a>
-              <div class="showcase__content">
-                <a href="{{ product.get_url }}">
-                  <h4 class="showcase__title">{{ product.product_name }}</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">${{ product.price }}</span>
-                </div>
-              </div>
-            </div>
-            {% empty %}
-            <p class="showcase__empty">No products yet.</p>
-            {% endfor %}
-          </div>
+  <!--=============== OUR TEAM ===============-->
+  {% if team_members %}
+  <section class="team-section section" id="ourTeam">
+    <div class="container">
+      <div class="section-header-center">
+        <h2 class="section-main-title">Our <span>Team</span></h2>
+        <div class="section-underline"></div>
+      </div>
 
-          <!-- Top Selling -->
-          <div class="showcase__wrapper">
-            <h3 class="section__title">Top Selling</h3>
-            {% for product in top_selling_showcase %}
-            <div class="showcase__item">
-              <a href="{{ product.get_url }}" class="showcase__img-box">
-                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
-              </a>
-              <div class="showcase__content">
-                <a href="{{ product.get_url }}">
-                  <h4 class="showcase__title">{{ product.product_name }}</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">${{ product.price }}</span>
-                </div>
-              </div>
-            </div>
-            {% empty %}
-            <p class="showcase__empty">No products yet.</p>
-            {% endfor %}
-          </div>
-
-          <!-- Trendy -->
-          <div class="showcase__wrapper">
-            <h3 class="section__title">Trendy</h3>
-            {% for product in trendy_showcase %}
-            <div class="showcase__item">
-              <a href="{{ product.get_url }}" class="showcase__img-box">
-                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="showcase__img" />
-              </a>
-              <div class="showcase__content">
-                <a href="{{ product.get_url }}">
-                  <h4 class="showcase__title">{{ product.product_name }}</h4>
-                </a>
-                <div class="showcase__price flex">
-                  <span class="new__price">${{ product.price }}</span>
-                </div>
-              </div>
-            </div>
-            {% empty %}
-            <p class="showcase__empty">No products yet.</p>
-            {% endfor %}
-          </div>
-
-        </div>
-      </section>
-      <!--=============== SEASONAL COLLECTION ===============-->
-      {% if seasonal_products %}
-      <section class="seasonal-section section" id="seasonalCollection">
-        <div class="container">
-          <div class="seasonal-header">
-            <div class="seasonal-header__left">
-              <h2 class="seasonal-title"><span class="seasonal-season-label">{{ current_season|capfirst }}</span> Collection</h2>
-              <div class="section-underline" style="margin:0.5rem 0 0;"></div>
-            </div>
-          </div>
-
-          <div class="seasonal-grid">
-            {% for product in seasonal_products %}
-            <a href="{{ product.get_url }}" class="seasonal-card">
-              <!-- Left dark image block -->
-              <div class="seasonal-card__img-wrap">
-                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="seasonal-card__img" loading="lazy" />
-              </div>
-              <!-- Right body -->
-              <div class="seasonal-card__body">
-                <span class="seasonal-card__cat">{{ product.category.category_name }}</span>
-                <h4 class="seasonal-card__name">{{ product.product_name }}</h4>
-                <p class="seasonal-card__desc">{{ product.description|truncatewords:7 }}</p>
-                <span class="seasonal-card__price">${{ product.price }}</span>
-              </div>
-              <!-- 3 icon circles bottom-right -->
-              <div class="seasonal-card__actions">
-                <span class="seasonal-icon-btn" title="Add to Cart">
-                  <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                </span>
-                <span class="seasonal-icon-btn" title="View">
-                  <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </span>
-                <span class="seasonal-icon-btn" title="Wishlist">
-                  <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                </span>
-              </div>
-            </a>
-            {% endfor %}
-          </div>
-        </div>
-      </section>
-      <div class="about-sep"></div>
-      {% endif %}
-
-      <!--=============== MEGA SALES ===============-->
-      {% if mega_sale %}
-      <section class="mega-sale-section section" id="megaSales">
-        <div class="container">
-          <!-- Header row: title left — timer right -->
-          <div class="mega-sale-top">
-            <div class="mega-sale-info">
-              <h2 class="mega-sale-title">{{ mega_sale.title }}</h2>
-            </div>
-            {% if mega_sale.end_date %}
-            <div class="mega-sale-timer-right">
-              <div class="mega-sale-timer">
-                <span class="timer-label">Ends in</span>
-                <div class="timer-blocks" id="megaSaleTimer" data-end="{{ mega_sale.end_date|date:'c' }}">
-                  <div class="timer-block"><span class="timer-num" id="tDays">00</span><span class="timer-unit">Days</span></div>
-                  <div class="timer-sep">:</div>
-                  <div class="timer-block"><span class="timer-num" id="tHrs">00</span><span class="timer-unit">Hrs</span></div>
-                  <div class="timer-sep">:</div>
-                  <div class="timer-block"><span class="timer-num" id="tMin">00</span><span class="timer-unit">Min</span></div>
-                  <div class="timer-sep">:</div>
-                  <div class="timer-block"><span class="timer-num" id="tSec">00</span><span class="timer-unit">Sec</span></div>
-                </div>
-              </div>
+      <div class="team-grid">
+        {% for member in team_members %}
+        <a href="{{ member.get_absolute_url }}" class="team-card">
+          <!-- Image top area — mint bg -->
+          <div class="team-card__img-wrap">
+            {% if member.photo %}
+            <img src="{{ member.photo.url }}" alt="{{ member.name }}" class="team-card__img" loading="lazy" />
+            {% else %}
+            <div class="team-card__img-placeholder">
+              <svg width="72" height="72" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+              </svg>
             </div>
             {% endif %}
+            <div class="team-card__overlay"><span class="team-card__view-btn">View Profile</span></div>
           </div>
-
-          <!-- Product cards — bs-card style -->
-          {% if mega_sale_products %}
-          <div class="mega-sale-products">
-            {% for product in mega_sale_products %}
-            <a href="{{ product.get_url }}" class="ms-card">
-              <!-- Left dark image block -->
-              <div class="ms-card__img-wrap">
-                <img src="{{ product.images.url }}" alt="{{ product.product_name }}" class="ms-card__img" loading="lazy" />
+          <!-- White body bottom -->
+          <div class="team-card__body">
+            <h4 class="team-card__name">{{ member.name }}</h4>
+            <p class="team-card__role">{{ member.role }}</p>
+            {% if member.short_bio %}<p class="team-card__bio">{{ member.short_bio }}</p>{% endif %}
+            <div class="team-card__footer">
+              <div class="team-card__meta">
+                {% if member.city %}<span class="team-card__location"><svg width="11" height="11" fill="none"
+                    stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>{{ member.city }}</span>{% endif %}
+                {% if member.experience_years %}<span class="team-card__exp">{{ member.experience_years }} yrs</span>{% endif %}
               </div>
-              <!-- Right body -->
-              <div class="ms-card__body">
-                <span class="ms-card__cat">{{ product.category.category_name }}</span>
-                <h4 class="ms-card__name">{{ product.product_name }}</h4>
-                <p class="ms-card__desc">{{ product.description|truncatewords:8 }}</p>
-                <span class="ms-card__price">${{ product.price }}</span>
-              </div>
-              <!-- "+" flush bottom-right corner -->
-              <span class="ms-card__btn" aria-label="View product">+</span>
-            </a>
-            {% endfor %}
-          </div>
-          {% endif %}
-        </div>
-      </section>
-      <div class="about-sep"></div>
-      {% endif %}
-
-      <!--=============== REVIEWS ===============-->
-      {% if reviews %}
-      <section class="reviews-section">
-        <div class="rev-header" id="revHeader">
-          <div class="rev-eyebrow">Customer Reviews</div>
-          <h2 class="rev-title">What People Are Saying</h2>
-          <p class="rev-sub">Verified buyers across all our products</p>
-        </div>
-
-        <div class="rev-slider-wrap" id="revSliderWrap">
-          <div class="rev-track" id="revTrack">
-            {% for review in reviews %}
-            <div class="rc" data-delay="{% widthratio forloop.counter0 1 80 %}">
-              <div class="rc-top">
-                <div class="rc-stars">
-                  {% for i in "12345" %}
-                    {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
-                  {% endfor %}
-                </div>
-                <p class="rc-text">"{{ review.review|default:review.subject }}"</p>
-              </div>
-              <div class="rc-bottom">
-                <div class="rc-product">{{ review.product.category.category_name|default:"Product" }}</div>
-                <div class="rc-footer">
-                  <div class="av">{{ review.user.first_name|first|upper|default:review.user.username|first|upper }}</div>
-                  <div>
-                    <div class="rname">{{ review.user.first_name|default:review.user.username }}</div>
-                    <div class="rtag">Verified Buyer · {{ review.created_at|date:"Y" }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="rev-nav">
-          <button class="rev-nbtn" id="revPrev">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <div class="rev-dots" id="revDots"></div>
-          <button class="rev-nbtn" id="revNext">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
-        </div>
-      </section>
-      {% endif %}
-
-      <div class="about-sep"></div>
-
-      <!--=============== ABOUT US ===============-->
-      <section class="about-section" id="about">
-        <div class="about-section-header">
-          <span class="about-section-eyebrow">Our Story</span>
-          <h2 class="about-section-title">About <span>Us</span></h2>
-          <div class="about-section-line"></div>
-        </div>
-        <div class="about-container">
-
-          <!-- Left: Text + Stats -->
-          <div class="about-left" id="aLeft">
-            <div class="about-eyebrow">Who We Are</div>
-            <h2 class="about-title">Built on Trust,<br>Driven by <span>Quality</span></h2>
-            <p class="about-desc">Since 2018, we've been on a simple mission — to bring you products that genuinely improve everyday life. We carefully select, rigorously test, and proudly stand behind everything in our store.</p>
-            <p class="about-desc">From our team to your doorstep — thank you for being part of this journey.</p>
-            <div class="about-stats" id="statsWrap">
-              <div class="stat">
-                <div class="stat-num" data-target="50" data-suffix="K+">0</div>
-                <div class="stat-label">Happy Customers</div>
-              </div>
-              <div class="stat">
-                <div class="stat-num" data-target="1200" data-suffix="+">0</div>
-                <div class="stat-label">Products</div>
-              </div>
-              <div class="stat">
-                <div class="stat-num" data-target="7" data-suffix=" Yrs">0</div>
-                <div class="stat-label">Experience</div>
-              </div>
+              <span class="team-card__btn" aria-label="View profile">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </span>
             </div>
           </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  <div class="about-sep"></div>
+  {% endif %}
 
-          <!-- Right: 4 Feature Cards -->
-          <div class="about-right" id="aRight">
-            <div class="feat-grid">
-              <div class="feat-card">
-                <div class="fc-icon-wrap">
-                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </div>
-                <div class="fc-title">Quality Assured</div>
-                <div class="fc-desc">Every item passes our strict quality check before it reaches you.</div>
-              </div>
-              <div class="feat-card">
-                <div class="fc-icon-wrap">
-                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                </div>
-                <div class="fc-title">Fast Delivery</div>
-                <div class="fc-desc">Express shipping available. We get it to you as fast as possible.</div>
-              </div>
-              <div class="feat-card">
-                <div class="fc-icon-wrap">
-                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                </div>
-                <div class="fc-title">Customer First</div>
-                <div class="fc-desc">24/7 dedicated support. Your satisfaction is always our priority.</div>
-              </div>
-              <div class="feat-card">
-                <div class="fc-icon-wrap">
-                  <svg class="fc-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-                </div>
-                <div class="fc-title">Free Returns</div>
-                <div class="fc-desc">Not satisfied? Return it within 30 days — no questions asked.</div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <div class="about-sep"></div>
-
-      <!--=============== OUR TEAM ===============-->
-      {% if team_members %}
-      <section class="team-section section" id="ourTeam">
-        <div class="container">
-          <div class="section-header-center">
-            <h2 class="section-main-title">Our <span>Team</span></h2>
-            <div class="section-underline"></div>
-          </div>
-
-          <div class="team-grid">
-            {% for member in team_members %}
-            <a href="{{ member.get_absolute_url }}" class="team-card">
-              <!-- Image top area — mint bg -->
-              <div class="team-card__img-wrap">
-                {% if member.photo %}
-                  <img src="{{ member.photo.url }}" alt="{{ member.name }}" class="team-card__img" loading="lazy" />
-                {% else %}
-                  <div class="team-card__img-placeholder">
-                    <svg width="72" height="72" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                  </div>
-                {% endif %}
-                <div class="team-card__overlay"><span class="team-card__view-btn">View Profile</span></div>
-              </div>
-              <!-- White body bottom -->
-              <div class="team-card__body">
-                <h4 class="team-card__name">{{ member.name }}</h4>
-                <p class="team-card__role">{{ member.role }}</p>
-                {% if member.short_bio %}<p class="team-card__bio">{{ member.short_bio }}</p>{% endif %}
-                <div class="team-card__footer">
-                  <div class="team-card__meta">
-                    {% if member.city %}<span class="team-card__location"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ member.city }}</span>{% endif %}
-                    {% if member.experience_years %}<span class="team-card__exp">{{ member.experience_years }} yrs</span>{% endif %}
-                  </div>
-                  <span class="team-card__btn" aria-label="View profile">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                  </span>
-                </div>
-              </div>
-            </a>
-            {% endfor %}
-          </div>
-        </div>
-      </section>
-      <div class="about-sep"></div>
-      {% endif %}
-
-      <!--=============== NEWSLETTER ===============-->
-      <section class="newsletter section home__newsletter">
-        <div class="newsletter__container container grid">
-          <h3 class="newsletter__title flex">
-            <img
-              src="{% static 'img/icon-email.svg' %}"
-              alt=""
-              class="newsletter__icon"
-            />
-            Sign in to Newsletter
-          </h3>
-          <p class="newsletter__description">
-            ...and receive $25 coupon for first shopping.
-          </p>
-          <form action="" class="newsletter__form">
-            <input
-              type="text"
-              placeholder="Enter Your Email"
-              class="newsletter__input"
-            />
-            <button type="submit" class="newsletter__btn">Subscribe</button>
-          </form>
-        </div>
-      </section>
-    </main>
+  <!--=============== NEWSLETTER ===============-->
+  <section class="newsletter section home__newsletter">
+    <div class="newsletter__container container grid">
+      <h3 class="newsletter__title flex">
+        <img src="{% static 'img/icon-email.svg' %}" alt="" class="newsletter__icon" />
+        Sign in to Newsletter
+      </h3>
+      <p class="newsletter__description">
+        ...and receive $25 coupon for first shopping.
+      </p>
+      <form action="" class="newsletter__form">
+        <input type="text" placeholder="Enter Your Email" class="newsletter__input" />
+        <button type="submit" class="newsletter__btn">Subscribe</button>
+      </form>
+    </div>
+  </section>
+</main>
 
 {% endblock %}
 
 {% block extra_js %}
 <script>
-(function(){
+  (function () {
 
-  // ── Mega sale countdown ──
-  var timerEl = document.getElementById('megaSaleTimer');
-  if (timerEl) {
-    var endDate = new Date(timerEl.dataset.end);
-    function updateTimer() {
-      var now = new Date();
-      var diff = endDate - now;
-      if (diff <= 0) { clearInterval(timerInt); return; }
-      var days = Math.floor(diff / 86400000);
-      var hrs  = Math.floor((diff % 86400000) / 3600000);
-      var min  = Math.floor((diff % 3600000) / 60000);
-      var sec  = Math.floor((diff % 60000) / 1000);
-      function pad(n) { return String(n).padStart(2, '0'); }
-      var dEl = document.getElementById('tDays');
-      var hEl = document.getElementById('tHrs');
-      var mEl = document.getElementById('tMin');
-      var sEl = document.getElementById('tSec');
-      if (dEl) dEl.textContent = pad(days);
-      if (hEl) hEl.textContent = pad(hrs);
-      if (mEl) mEl.textContent = pad(min);
-      if (sEl) sEl.textContent = pad(sec);
-    }
-    updateTimer();
-    var timerInt = setInterval(updateTimer, 1000);
-  }
-
-  // ── Scroll reveal ──
-  function revealOnScroll(id, threshold){
-    var el = document.getElementById(id);
-    if(!el) return;
-    new IntersectionObserver(function(entries, io){
-      entries.forEach(function(e){
-        if(e.isIntersecting){ el.classList.add('show'); io.disconnect(); }
-      });
-    },{threshold: threshold||0.18}).observe(el);
-  }
-  revealOnScroll('aLeft');
-  revealOnScroll('aRight');
-  revealOnScroll('revHeader', 0.2);
-
-  // ── Count-up stats ──
-  var statsWrap = document.getElementById('statsWrap');
-  if(statsWrap){
-    new IntersectionObserver(function(entries, io){
-      if(!entries[0].isIntersecting) return;
-      io.disconnect();
-      document.querySelectorAll('.stat-num').forEach(function(el){
-        var target = +el.dataset.target, suffix = el.dataset.suffix, val = 0;
-        var inc = target / (1800/15);
-        var t = setInterval(function(){
-          val += inc;
-          if(val >= target){ val = target; clearInterval(t); }
-          el.textContent = Math.floor(val) + suffix;
-        }, 15);
-      });
-    },{threshold:0.4}).observe(statsWrap);
-  }
-
-  // ── Reviews slider ──
-  var track   = document.getElementById('revTrack');
-  var dotsEl  = document.getElementById('revDots');
-  if(!track) return;
-  var cards   = Array.from(track.querySelectorAll('.rc'));
-  var cur     = 0;
-  var autoInt = null;
-
-  // Reveal cards on scroll
-  cards.forEach(function(c, i){
-    new IntersectionObserver(function(entries, io){
-      if(entries[0].isIntersecting){
-        setTimeout(function(){ c.classList.add('show'); }, i * 80);
-        io.disconnect();
+    // ── Mega sale countdown ──
+    var timerEl = document.getElementById('megaSaleTimer');
+    if (timerEl) {
+      var endDate = new Date(timerEl.dataset.end);
+      function updateTimer() {
+        var now = new Date();
+        var diff = endDate - now;
+        if (diff <= 0) { clearInterval(timerInt); return; }
+        var days = Math.floor(diff / 86400000);
+        var hrs = Math.floor((diff % 86400000) / 3600000);
+        var min = Math.floor((diff % 3600000) / 60000);
+        var sec = Math.floor((diff % 60000) / 1000);
+        function pad(n) { return String(n).padStart(2, '0'); }
+        var dEl = document.getElementById('tDays');
+        var hEl = document.getElementById('tHrs');
+        var mEl = document.getElementById('tMin');
+        var sEl = document.getElementById('tSec');
+        if (dEl) dEl.textContent = pad(days);
+        if (hEl) hEl.textContent = pad(hrs);
+        if (mEl) mEl.textContent = pad(min);
+        if (sEl) sEl.textContent = pad(sec);
       }
-    },{threshold:0.05}).observe(c);
-  });
-
-  function getVis(){
-    return window.innerWidth < 560 ? 1 : window.innerWidth < 900 ? 2 : 3;
-  }
-  function totalGroups(){ return Math.ceil(cards.length / getVis()); }
-
-  function setCardSizes(){
-    var wrap = document.getElementById('revSliderWrap');
-    if(!wrap) return;
-    var vis = getVis(), gap = 22;
-    var w = (wrap.offsetWidth - gap*(vis-1)) / vis;
-    cards.forEach(function(c){
-      c.style.width    = w + 'px';
-      c.style.height   = Math.round(w * 0.52) + 'px';
-      c.style.minWidth = 'unset';
-    });
-  }
-
-  function buildDots(){
-    if(!dotsEl) return;
-    dotsEl.innerHTML = '';
-    var total = totalGroups();
-    for(var i=0; i<total; i++){
-      (function(idx){
-        var d = document.createElement('div');
-        d.className = 'rev-dot' + (idx===cur ? ' active':'');
-        d.onclick = function(){ go(idx); };
-        dotsEl.appendChild(d);
-      })(i);
+      updateTimer();
+      var timerInt = setInterval(updateTimer, 1000);
     }
-  }
 
-  function go(i){
-    var vis = getVis(), gap = 22;
-    var total = totalGroups();
-    cur = ((i % total) + total) % total;
-    setCardSizes();
-    var wrap = document.getElementById('revSliderWrap');
-    if(!wrap) return;
-    var w = (wrap.offsetWidth - gap*(vis-1)) / vis;
-    track.style.transform = 'translateX(-' + (cur * vis * (w+gap)) + 'px)';
-    document.querySelectorAll('.rev-dot').forEach(function(d,j){
-      d.classList.toggle('active', j===cur);
+    // ── Scroll reveal ──
+    function revealOnScroll(id, threshold) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      new IntersectionObserver(function (entries, io) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { el.classList.add('show'); io.disconnect(); }
+        });
+      }, { threshold: threshold || 0.18 }).observe(el);
+    }
+    revealOnScroll('aLeft');
+    revealOnScroll('aRight');
+    revealOnScroll('revHeader', 0.2);
+
+    // ── Count-up stats ──
+    var statsWrap = document.getElementById('statsWrap');
+    if (statsWrap) {
+      new IntersectionObserver(function (entries, io) {
+        if (!entries[0].isIntersecting) return;
+        io.disconnect();
+        document.querySelectorAll('.stat-num').forEach(function (el) {
+          var target = +el.dataset.target, suffix = el.dataset.suffix, val = 0;
+          var inc = target / (1800 / 15);
+          var t = setInterval(function () {
+            val += inc;
+            if (val >= target) { val = target; clearInterval(t); }
+            el.textContent = Math.floor(val) + suffix;
+          }, 15);
+        });
+      }, { threshold: 0.4 }).observe(statsWrap);
+    }
+
+    // ── Reviews slider ──
+    var track = document.getElementById('revTrack');
+    var dotsEl = document.getElementById('revDots');
+    if (!track) return;
+    var cards = Array.from(track.querySelectorAll('.rc'));
+    var cur = 0;
+    var autoInt = null;
+
+    // Reveal cards on scroll
+    cards.forEach(function (c, i) {
+      new IntersectionObserver(function (entries, io) {
+        if (entries[0].isIntersecting) {
+          setTimeout(function () { c.classList.add('show'); }, i * 80);
+          io.disconnect();
+        }
+      }, { threshold: 0.05 }).observe(c);
     });
-  }
 
-  function startAuto(){
-    stopAuto();
-    autoInt = setInterval(function(){ go(cur+1); }, 4500);
-  }
-  function stopAuto(){ if(autoInt){ clearInterval(autoInt); autoInt=null; } }
+    function getVis() {
+      return window.innerWidth < 560 ? 1 : window.innerWidth < 900 ? 2 : 3;
+    }
+    function totalGroups() { return Math.ceil(cards.length / getVis()); }
 
-  window.addEventListener('resize', function(){ setCardSizes(); buildDots(); go(cur); });
-  var prevBtn = document.getElementById('revPrev');
-  var nextBtn = document.getElementById('revNext');
-  if(prevBtn) prevBtn.onclick = function(){ stopAuto(); go(cur-1); startAuto(); };
-  if(nextBtn) nextBtn.onclick = function(){ stopAuto(); go(cur+1); startAuto(); };
+    function setCardSizes() {
+      var wrap = document.getElementById('revSliderWrap');
+      if (!wrap) return;
+      var vis = getVis(), gap = 22;
+      var w = (wrap.offsetWidth - gap * (vis - 1)) / vis;
+      cards.forEach(function (c) {
+        c.style.width = w + 'px';
+        c.style.height = Math.round(w * 0.52) + 'px';
+        c.style.minWidth = 'unset';
+      });
+    }
 
-  setCardSizes();
-  buildDots();
-  startAuto();
-})();
+    function buildDots() {
+      if (!dotsEl) return;
+      dotsEl.innerHTML = '';
+      var total = totalGroups();
+      for (var i = 0; i < total; i++) {
+        (function (idx) {
+          var d = document.createElement('div');
+          d.className = 'rev-dot' + (idx === cur ? ' active' : '');
+          d.onclick = function () { go(idx); };
+          dotsEl.appendChild(d);
+        })(i);
+      }
+    }
+
+    function go(i) {
+      var vis = getVis(), gap = 22;
+      var total = totalGroups();
+      cur = ((i % total) + total) % total;
+      setCardSizes();
+      var wrap = document.getElementById('revSliderWrap');
+      if (!wrap) return;
+      var w = (wrap.offsetWidth - gap * (vis - 1)) / vis;
+      track.style.transform = 'translateX(-' + (cur * vis * (w + gap)) + 'px)';
+      document.querySelectorAll('.rev-dot').forEach(function (d, j) {
+        d.classList.toggle('active', j === cur);
+      });
+    }
+
+    function startAuto() {
+      stopAuto();
+      autoInt = setInterval(function () { go(cur + 1); }, 4500);
+    }
+    function stopAuto() { if (autoInt) { clearInterval(autoInt); autoInt = null; } }
+
+    window.addEventListener('resize', function () { setCardSizes(); buildDots(); go(cur); });
+    var prevBtn = document.getElementById('revPrev');
+    var nextBtn = document.getElementById('revNext');
+    if (prevBtn) prevBtn.onclick = function () { stopAuto(); go(cur - 1); startAuto(); };
+    if (nextBtn) nextBtn.onclick = function () { stopAuto(); go(cur + 1); startAuto(); };
+
+    setCardSizes();
+    buildDots();
+    startAuto();
+  })();
 </script>
 {% endblock %}
 
 {% block scroll_restore %}
-  {% if scroll_position %}<script>window.scrollTo(0, parseInt('{{ scroll_position }}', 10));</script>{% endif %}
+{% if scroll_position %}
+<script>window.scrollTo(0, parseInt('{{ scroll_position }}', 10));</script>{% endif %}
 {% endblock %}
